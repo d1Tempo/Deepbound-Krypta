@@ -80,10 +80,10 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   eq('Durgan: um único slot largo para o montante', durganHands.length, 1);
   eq('Durgan: slot de duas mãos', [durganHands[0].className.includes('two-handed'), durganHands[0].attrs['data-hand']], [true, 'both']);
   eq('Durgan: ícone do montante e rótulo "2 mãos"', [byClass(durganHands[0], 'party-hand-icon')[0].src, byClass(durganHands[0], 'party-hand-badge')[0].textContent], ['assets/items/greatsword.png', '2 mãos']);
-  check('título explica as duas mãos', durganHands[0].attrs.title === 'Duas mãos: Montante (botão direito: guardar na bolsa)', durganHands[0].attrs.title);
+  check('título explica as duas mãos', durganHands[0].attrs.title === 'Duas mãos: Montante (↓ ou botão direito: guardar na bolsa)', durganHands[0].attrs.title);
   const helgaHands = byClass(slots[1], 'party-hand');
   eq('Helga: ícones da maça e do escudo', helgaHands.map(h => byClass(h, 'party-hand-icon')[0].src), ['assets/items/mace.png', 'assets/items/shield.png']);
-  check('título da mão traz o nome do item e a dica', helgaHands[1].attrs.title === 'Mão esquerda: Escudo (botão direito: guardar na bolsa)', helgaHands[1].attrs.title);
+  check('título da mão traz o nome do item e a dica', helgaHands[1].attrs.title === 'Mão esquerda: Escudo (↓ ou botão direito: guardar na bolsa)', helgaHands[1].attrs.title);
   const sylvarHands = byClass(slots[2], 'party-hand');
   eq('Sylvar: rapieira e adaga', sylvarHands.map(h => byClass(h, 'party-hand-icon')[0].src), ['assets/items/rapier.png', 'assets/items/dagger.png']);
   const aelHands = byClass(slots[3], 'party-hand');
@@ -186,6 +186,63 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   eq('trocar outros dois não mexe na seleção', [PartyState.getSelectedIndex(), selEvents.length], [2, 2]);
   await PartyState.init();
   await new Promise(r => setTimeout(r, 15));   // o aviso "acabou de arrastar" se desliga logo depois do arrasto
+
+  // --- Trocar de lugar por cliques (botão ⇄), sem arrastar nem botão direito
+  const swapBtn = i => byClass(byClass(rootEl, 'party-slot')[i], 'party-swap-btn')[0];
+  const faceTop = i => byClass(byClass(rootEl, 'party-slot')[i], 'party-slot-top')[0];
+  const isMark = n => n.className.split(' ').includes('swap-source');
+  const marks = () => byClass(rootEl, 'party-slot').map(isMark);
+  const nm = () => byClass(rootEl, 'party-name').map(n => n.textContent.split(' ')[0]);
+  eq('cada slot tem o botão ⇄ (botão de verdade, para o teclado)', byClass(rootEl, 'party-swap-btn').map(b => [b.textContent, b.attrs.type]), [['⇄', 'button'], ['⇄', 'button'], ['⇄', 'button'], ['⇄', 'button']]);
+  check('o botão ⇄ diz quem vai trocar', swapBtn(0).attrs['aria-label'] === 'Trocar Durgan Pedraforte de lugar com outro personagem', swapBtn(0).attrs['aria-label']);
+  const img0 = byClass(faceOf(0), 'party-portrait-img')[0];
+  let dragStartBlocked = false;
+  img0.fire('dragstart', { preventDefault() { dragStartBlocked = true; } });
+  eq('o arrasto nativo da imagem do navegador está desligado', [img0.attrs.draggable, dragStartBlocked], ['false', true]);
+
+  toasts.length = 0;
+  const slotsBefore = byClass(rootEl, 'party-slot');
+  swapBtn(2).fire('click');
+  eq('clicar no ⇄ marca a origem sem recriar os slots', [marks(), byClass(rootEl, 'party-slot').every((n, i) => n === slotsBefore[i])], [[false, false, true, false], true]);
+  check('o aviso explica o próximo passo', toasts[0].msg.startsWith('Troca de lugar:'), toasts[0].msg);
+  swapBtn(0).fire('click');
+  eq('clicar no ⇄ de outro personagem troca os dois', [nm(), marks()], [['Sylvar', 'Helga', 'Durgan', 'Aelindra'], [false, false, false, false]]);
+  eq('aviso da troca por cliques', toasts[1], { msg: 'Sylvar Ventofino e Durgan Pedraforte trocaram de lugar.', kind: 'info' });
+  eq('a seleção acompanha o personagem (Durgan, agora na posição 2)', PartyState.getSelectedIndex(), 2);
+  swapBtn(1).fire('click'); swapBtn(1).fire('click');
+  eq('o mesmo ⇄ outra vez cancela', [nm(), marks()], [['Sylvar', 'Helga', 'Durgan', 'Aelindra'], [false, false, false, false]]);
+  swapBtn(1).fire('click'); faceTop(3).fire('click');
+  eq('depois do ⇄, clicar no rosto de outro também troca (e não seleciona)', [nm(), PartyState.getSelectedIndex()], [['Sylvar', 'Aelindra', 'Durgan', 'Helga'], 2]);
+  swapBtn(0).fire('click'); fireDoc('keydown', { key: 'Escape' });
+  eq('Esc cancela o modo de troca', marks(), [false, false, false, false]);
+  faceTop(3).fire('click');
+  eq('depois de cancelar, clicar no rosto volta a selecionar', PartyState.getSelectedIndex(), 3);
+  swapBtn(0).fire('click'); PartyState.setVitals(0, 1, 1);
+  eq('o modo de troca resiste a uma nova renderização', marks(), [true, false, false, false]);
+  swapBtn(0).fire('click');
+  toasts.length = 0;
+  PartyState.setBattle(true);
+  swapBtn(0).fire('click');
+  eq('em batalha o ⇄ é recusado com aviso e não entra no modo', [toasts[0] && toasts[0].msg, marks()], ['Não é possível trocar de posição durante a batalha.', [false, false, false, false]]);
+  PartyState.setBattle(false);
+  swapBtn(0).fire('click'); PartyState.openSheet(1); PartyState.closeSheet();
+  eq('abrir a ficha desfaz o modo de troca', marks(), [false, false, false, false]);
+  swapBtn(0).fire('click'); await PartyState.init();
+  eq('recarregar a equipe desfaz o modo de troca', marks(), [false, false, false, false]);
+
+  // --- Botão ↓ nas mãos (guardar na bolsa), sem botão direito
+  const stowBtns = i => byClass(byClass(rootEl, 'party-slot')[i], 'party-stow-btn');
+  eq('só as mãos com item têm o botão ↓ (Durgan 1, Helga 2, Sylvar 2, Aelindra 1)', [0, 1, 2, 3].map(i => stowBtns(i).length), [1, 2, 2, 1]);
+  toasts.length = 0;
+  let stopped = false;
+  stowBtns(1)[1].fire('click', { stopPropagation() { stopped = true; } });
+  eq('↓ guarda o escudo da Helga na bolsa e não repassa o clique à mão', [PartyState.getMember(1).character.progress.hands.left, PartyState.getMember(1).character.progress.inventory, stopped], [null, ['potion_healing', 'shield'], true]);
+  eq('aviso do ↓', toasts[0], { msg: 'Helga Forjaluz guardou Escudo na bolsa.', kind: 'info' });
+  stowBtns(0)[0].fire('click');
+  eq('↓ no slot de duas mãos guarda o montante', [PartyState.getMember(0).character.progress.hands.right, PartyState.getMember(0).character.progress.inventory], [null, ['greatsword']]);
+  eq('o botão some junto com o item', [0, 1].map(i => stowBtns(i).length), [0, 1]);
+  await PartyState.init();
+  await new Promise(r => setTimeout(r, 15));
 
   // --- Ficha (duplo clique), no lugar dos 4 slots
   layout();
