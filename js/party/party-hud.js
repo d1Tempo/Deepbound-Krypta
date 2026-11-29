@@ -6,7 +6,8 @@
  * Mão livre mostra a silhueta de uma mão; arma de duas mãos ocupa um slot largo (as duas mãos).
  * Clicar no rosto seleciona o personagem (borda branca); duplo clique (ou Shift+Enter) abre a ficha, que ocupa o lugar
  * dos 4 slots até ser fechada (miniatura do rosto, X ou Esc); segurar e arrastar o rosto até outro slot troca os dois de lugar
- * (não vale em batalha). Botão direito numa mão com item guarda o item na bolsa
+ * (não vale em batalha). Sem arrastar: o botão ⇄ de um slot e depois o ⇄ (ou o rosto) de outro troca os dois de lugar.
+ * Botão ↓ na mão (ou botão direito) guarda o item na bolsa. O arrasto nativo de imagem do navegador fica desligado. Botão direito numa mão com item guarda o item na bolsa
  * (o clique normal da mão fica reservado para a ação do item no combate, ainda não implementada). Depende de PartyState e ItemCatalog.
  */
 const PartyHud = (function () {
@@ -17,6 +18,7 @@ const PartyHud = (function () {
   let root = null;
   let titleEl = null;
   let escBound = false;
+  let swapFrom = null;        // posição escolhida no botão ⇄ (modo de troca por cliques)
   let drag = null;            // arrasto em andamento: { index, startX, startY, active, ghost, src }
   let justDragged = false;    // o fim de um arrasto não conta como clique de seleção
   const DRAG_THRESHOLD = 6;   // pixels de movimento para começar a arrastar
@@ -38,6 +40,8 @@ const PartyHud = (function () {
     const wrap = el('div', 'party-portrait');
     const img = el('img', 'party-portrait-img');
     img.alt = name;
+    img.setAttribute('draggable', 'false');
+    img.addEventListener('dragstart', ev => { if (ev && ev.preventDefault) ev.preventDefault(); });
     img.addEventListener('error', () => {
       clear(wrap);
       wrap.appendChild(el('div', 'party-portrait-fallback', initials(name)));
@@ -95,6 +99,18 @@ const PartyHud = (function () {
     if (result.ok) toast(name + ' guardou ' + item.name + ' na bolsa.', 'info');
     else if (result.reason === 'bag_full') toast('A bolsa de ' + name + ' está cheia: não há espaço para guardar ' + item.name + '.', 'warn');
   }
+  // Botão visível ↓ no canto da mão: guarda o item na bolsa (não depende do botão direito nem de arrastar).
+  function addStowButton(hand, memberIndex, handId, item) {
+    const btn = el('button', 'party-stow-btn', '↓');
+    btn.setAttribute('type', 'button');
+    btn.setAttribute('title', 'Guardar ' + item.name + ' na bolsa');
+    btn.setAttribute('aria-label', 'Guardar ' + item.name + ' na bolsa');
+    btn.addEventListener('click', ev => {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      stowFromHand(memberIndex, handId, item);
+    });
+    hand.appendChild(btn);
+  }
   function onRightClick(node, memberIndex, handId, item) {
     node.addEventListener('contextmenu', ev => {
       if (ev && ev.preventDefault) ev.preventDefault();
@@ -110,8 +126,9 @@ const PartyHud = (function () {
     hand.appendChild(el('span', 'party-hand-label', HAND_LABELS[handId]));
     if (item) {
       hand.appendChild(buildItemIcon(item));
-      hand.setAttribute('title', HAND_NAMES[handId] + ': ' + item.name + ' (botão direito: guardar na bolsa)');
+      hand.setAttribute('title', HAND_NAMES[handId] + ': ' + item.name + ' (↓ ou botão direito: guardar na bolsa)');
       onRightClick(hand, memberIndex, handId, item);
+      addStowButton(hand, memberIndex, handId, item);
     } else {
       const sil = el('img', 'party-hand-empty');
       sil.alt = '';
@@ -129,8 +146,9 @@ const PartyHud = (function () {
     hand.appendChild(el('span', 'party-hand-label', 'D + E'));
     hand.appendChild(el('span', 'party-hand-badge', '2 mãos'));
     hand.appendChild(buildItemIcon(item));
-    hand.setAttribute('title', 'Duas mãos: ' + item.name + ' (botão direito: guardar na bolsa)');
+    hand.setAttribute('title', 'Duas mãos: ' + item.name + ' (↓ ou botão direito: guardar na bolsa)');
     onRightClick(hand, memberIndex, 'right', item);
+    addStowButton(hand, memberIndex, 'right', item);
     return hand;
   }
 
@@ -182,7 +200,7 @@ const PartyHud = (function () {
     if (!drag.active) {
       if (Math.hypot(ev.clientX - drag.startX, ev.clientY - drag.startY) < DRAG_THRESHOLD) return;
       if (!PartyState.canSwap()) {
-        toast(PartyState.isBattle() ? 'Não é possível trocar de posição durante a batalha.' : 'Não é possível trocar de posição agora.', 'warn');
+        toast(refuseSwapMessage(), 'warn');
         endDrag();
         return;
       }
@@ -199,6 +217,44 @@ const PartyHud = (function () {
     drag.ghost.style.top = (ev.clientY - 28) + 'px';
     highlightDrop(slotIndexAt(ev.clientX, ev.clientY));
   }
+  // Troca duas posições e avisa quem trocou (usado pelo arrasto e pelo botão ⇄).
+  function doSwap(a, b) {
+    const ma = PartyState.getMember(a);
+    const mb = PartyState.getMember(b);
+    if (!ma || !mb) return false;
+    const names = ma.character.identity.name + ' e ' + mb.character.identity.name;
+    if (!PartyState.swap(a, b)) return false;
+    toast(names + ' trocaram de lugar.', 'info');
+    return true;
+  }
+  function refuseSwapMessage() {
+    return PartyState.isBattle() ? 'Não é possível trocar de posição durante a batalha.' : 'Não é possível trocar de posição agora.';
+  }
+  function updateSwapMarks() {
+    if (!root) return;
+    for (const node of slotNodes()) setClass(node, 'swap-source', swapFrom !== null && Number(node.getAttribute('data-index')) === swapFrom);
+  }
+  // Escolhe o segundo personagem da troca (pelo ⇄ ou pelo rosto); escolher o mesmo cancela.
+  function chooseSwapTarget(index) {
+    const from = swapFrom;
+    swapFrom = null;
+    if (from !== null && from !== index) doSwap(from, index);
+    updateSwapMarks();
+  }
+  function onSwapButton(index) {
+    if (swapFrom !== null) {
+      chooseSwapTarget(index);
+      return;
+    }
+    if (!PartyState.canSwap()) {
+      toast(refuseSwapMessage(), 'warn');
+      return;
+    }
+    swapFrom = index;
+    updateSwapMarks();
+    toast('Troca de lugar: clique no ⇄ ou no rosto de outro personagem. Esc ou o mesmo ⇄ cancela.', 'info');
+  }
+
   function onPointerUp(ev) {
     if (!drag) return;
     const d = drag;
@@ -208,18 +264,14 @@ const PartyHud = (function () {
     justDragged = true;
     setTimeout(() => { justDragged = false; }, 0);
     if (target === null || target === d.index) return;
-    const a = PartyState.getMember(d.index);
-    const b = PartyState.getMember(target);
-    if (!a || !b) return;
-    const names = a.character.identity.name + ' e ' + b.character.identity.name;
-    if (PartyState.swap(d.index, target)) toast(names + ' trocaram de lugar.', 'info');
+    doSwap(d.index, target);
   }
 
   function buildSlot(index, member) {
     const ch = member.character;
     const d = member.derived;
     const selected = PartyState.getSelectedIndex() === index;
-    const slot = el('div', 'party-slot' + (selected ? ' selected' : ''));
+    const slot = el('div', 'party-slot' + (selected ? ' selected' : '') + (swapFrom === index ? ' swap-source' : ''));
     slot.setAttribute('data-index', String(index));
 
     // Rosto e nome: clicar (ou Enter/Espaço) seleciona o personagem.
@@ -229,7 +281,11 @@ const PartyHud = (function () {
     top.setAttribute('aria-label', 'Selecionar ' + ch.identity.name);
     top.setAttribute('aria-pressed', selected ? 'true' : 'false');
     top.setAttribute('title', 'Clique: selecionar · duplo clique: abrir a ficha · segurar e arrastar o rosto: trocar de lugar');
-    top.addEventListener('click', () => { if (!justDragged) PartyState.select(index); });
+    top.addEventListener('click', () => {
+      if (justDragged) return;
+      if (swapFrom !== null) chooseSwapTarget(index);
+      else PartyState.select(index);
+    });
     top.addEventListener('dblclick', () => PartyState.openSheet(index));
     top.addEventListener('keydown', ev => {
       if (ev && (ev.key === 'Enter' || ev.key === ' ')) {
@@ -248,6 +304,17 @@ const PartyHud = (function () {
     info.appendChild(cls);
     top.appendChild(info);
     slot.appendChild(top);
+
+    // Botão ⇄: trocar de lugar por cliques (sem arrastar), também em telas de toque.
+    const swapBtn = el('button', 'party-swap-btn', '⇄');
+    swapBtn.setAttribute('type', 'button');
+    swapBtn.setAttribute('title', 'Trocar de lugar: clique aqui e depois no ⇄ ou no rosto de outro personagem');
+    swapBtn.setAttribute('aria-label', 'Trocar ' + ch.identity.name + ' de lugar com outro personagem');
+    swapBtn.addEventListener('click', ev => {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      onSwapButton(index);
+    });
+    slot.appendChild(swapBtn);
 
     const bars = el('div', 'party-bars');
     bars.appendChild(buildBar('hp', 'Vida', ch.progress.hp, d.maxHp));
@@ -288,6 +355,7 @@ const PartyHud = (function () {
     if (titleEl) titleEl.textContent = sheetIndex === null ? 'Equipe' : 'Ficha do personagem';
     setClass(root, 'sheet-open', sheetIndex !== null);
     const status = PartyState.getStatus();
+    if (status !== 'ready' || sheetIndex !== null) swapFrom = null;
     if (status === 'loading' || status === 'idle') {
       root.appendChild(el('div', 'party-message', 'Carregando a equipe…'));
       return;
@@ -315,7 +383,11 @@ const PartyHud = (function () {
     titleEl = titleElement || document.getElementById('partyTitle');
     if (!escBound && document.addEventListener) {
       escBound = true;
-      document.addEventListener('keydown', ev => { if (ev && ev.key === 'Escape') PartyState.closeSheet(); });
+      document.addEventListener('keydown', ev => {
+        if (!ev || ev.key !== 'Escape') return;
+        if (swapFrom !== null) { swapFrom = null; updateSwapMarks(); }
+        PartyState.closeSheet();
+      });
     }
     if (!root) return false;
     PartyState.onChange(render);
