@@ -521,3 +521,80 @@ body.player-gui .workspace {
   font-size: 0.68rem;
   color: var(--text-muted);
 }
+
+/* Sem arrasto nativo de imagem do navegador, sem seleção de texto ao arrastar */
+.party-slot,
+.party-drag-ghost {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.party-portrait-img,
+.sheet-mini-img,
+.party-hand-icon,
+.party-hand-empty {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.party-slot {
+  position: relative;
+}
+
+/* Botão ⇄ (trocar de lugar por cliques) */
+.party-swap-btn {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #485466;
+  border-radius: 5px;
+  background: #0b0f15;
+  color: #c9d1d9;
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.party-swap-btn:hover,
+.party-swap-btn:focus-visible {
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.party-slot.swap-source {
+  border-color: #f2cc60;
+  box-shadow: 0 0 0 1px #f2cc60, 0 0 12px rgba(242, 204, 96, 0.35);
+}
+
+.party-slot.swap-source .party-swap-btn {
+  background: #f2cc60;
+  border-color: #f2cc60;
+  color: #0b0f15;
+}
+
+/* Botão ↓ (guardar o item da mão na bolsa) */
+.party-stow-btn {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid #485466;
+  border-radius: 4px;
+  background: rgba(11, 15, 21, 0.9);
+  color: #c9d1d9;
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.party-stow-btn:hover,
+.party-stow-btn:focus-visible {
+  border-color: #ffffff;
+  color: #ffffff;
+}
