@@ -280,8 +280,8 @@ No Safari, o recarregamento forçado é Shift + clique no botão de recarregar (
 11. **Equipamento e silhueta.** O jogador encontrará nas masmorras peças como botas, elmos, braceletes, peitorais, espadas e escudos. Cada personagem tem uma **silhueta de pessoa** com **slots nas partes do corpo** onde as peças se encaixam.
 
     - **Slots do corpo (proposta inicial):** cabeça (elmo), pescoço (amuleto), tronco (armadura, peitoral), braços (braceletes), mãos (luvas), pernas (grevas), pés (botas) e dois dedos (anéis). Costas (capa) e cintura (cinto) ficam para uma segunda versão. As **duas mãos** que seguram armas, escudos, scrolls e poções são as mesmas do slot do personagem e aparecem também na silhueta.
-    - **Onde aparece (proposta):** na ficha do personagem (duplo clique) e, em versão compacta, ao lado do inventário do personagem selecionado.
-    - **Como se equipa:** arrastar a peça do inventário até o slot compatível (os slots compatíveis se destacam) ou duplo clique na peça para equipar no slot dela.
+    - **Onde aparece (implementado):** no bloco "Equipamento" da ficha do personagem (duplo clique), logo abaixo do resumo e acima dos atributos: uma silhueta com **11 slots** ao redor, e linhas pontilhadas apontando para cada parte do corpo. À esquerda: cabeça, braços, mão direita, anel direito e pernas; à direita: pescoço, tronco, luvas, mão esquerda, anel esquerdo e pés.
+    - **Como se equipa (implementado):** **clique na peça na bolsa** (janela de inventário): ela vai para o slot dela, e o que estava lá volta para a bolsa. Os anéis vão para o primeiro dedo livre. **Clique numa peça vestida** na silhueta para guardá-la na bolsa. A Classe de Armadura da ficha é recalculada na hora.
     - **Classe de Armadura:** o SRD não tem armadura por peças (só uma armadura de corpo e um escudo). Proposta: o **tronco** define a base pela tabela de armaduras do SRD (leve, média, pesada, com os limites de Destreza), o **escudo** soma +2, e as **peças complementares** (elmo, braceletes, luvas, grevas, botas) somam +1 apenas se forem reforçadas ou mágicas, com um teto de Classe de Armadura para preservar o equilíbrio. Valores a calibrar.
     - **Proficiência:** usar armadura ou escudo sem proficiência impõe as penalidades do SRD.
     - **Itens** são dados puros, com modelo, espaço onde se encaixam e modificadores, e podem vir de um `ItemProvider` (predefinidos agora; NFTs no futuro).
@@ -311,7 +311,8 @@ No Safari, o recarregamento forçado é Shift + clique no botão de recarregar (
 - **Itens** (espadas, escudos, peças de armadura) também poderão ser NFTs no futuro.
 - **Níveis suportados: de 1 a 5** (heróis encontrados e NFTs). O motor calcula por nível e rejeita o que estiver fora da faixa.
 - **Proficiências** com armas e armaduras são "tem ou não tem" (regra do SRD), e não habilidades com nível.
-- Cada personagem tem uma **silhueta de equipamento** com slots nas partes do corpo.
+- Cada personagem tem uma **silhueta de equipamento** com slots nas partes do corpo (implementada na ficha).
+- **Classe de Armadura:** o tronco define a base pela tabela do SRD, o escudo soma +2 e as peças **de ferro** somam +1 cada (as de couro e o amuleto e o anel, 0), com teto de 22. Valores a calibrar.
 - **Não há inventário geral:** cada personagem tem a sua bolsa, e a janela de inventário mostra a do personagem selecionado.
 - Um item guardado é o **id** ou uma **instância** `{ id, count?, durability? }` (moedas empilham até 99 por pilha).
 - A janela de inventário mostra a **bolsa do personagem selecionado**, com o título "Inventário | Nome" (implementado).
@@ -325,7 +326,7 @@ No Safari, o recarregamento forçado é Shift + clique no botão de recarregar (
 
 1. **Versão do SRD:** 5.1 (2014, "raças") ou 5.2.1 (2024, "espécies"). Proposta: 5.1.
 2. **Heróis encontrados:** como aparecem (sala, herói preso, evento)? Custam moedas? Que nível aparece em cada mapa? O herói substituído é descartado ou fica guardado? O herói encontrado vem com equipamento?
-3. **Slots e Classe de Armadura:** lista final de slots do corpo, regra de bônus das peças complementares e teto de Classe de Armadura; onde a silhueta aparece.
+3. **Calibrar as peças:** quantas peças de ferro somam +1 de Classe de Armadura (hoje elmo, braceletes e grevas, até +3), o teto de 22, e quais peças terão propriedades mágicas (resistências, atributos). Os slots (11) já estão definidos e implementados.
 4. **Itens:** categorias, raridade e tabela de itens encontrados em cada mapa; quais armas têm duas mãos, alcance ou arremesso.
 5. **Ordem dos turnos:** iniciativa do SRD, com equipe e inimigos misturados (proposta), ou a equipe inteira primeiro, na ordem da formação, e depois os inimigos? Quando o contador volta (o inimigo avançou ou a equipe voltou a avançar), a ordem recomeça do início ou continua de onde parou?
 6. **Pausa do tempo:** pausar com a aba oculta e com menu aberto (proposta)?
@@ -385,7 +386,7 @@ js/party/
   party-bag-hud.js        Janela "Inventário | Nome": bolsa do personagem selecionado, clique no Mapa e troca de armas [pronto]
   party-hud.js            Desenho dos 4 slots (rosto, nome, barras, mãos) e seleção com borda branca       [pronto; arrastar e duplo clique na etapa 5]
   character-sheet.js      Ficha: atributos, resistências, habilidades, proficiências, magias, traços e estatísticas   [pronto; silhueta na etapa 6]
-  equipment-view.js       Silhueta de equipamento: slots do corpo, arrastar peças, destaque dos slots compatíveis
+  (a silhueta de equipamento está dentro de character-sheet.js)                                                  [pronto]
   hero-encounter.js       Heróis encontrados na masmorra e troca de membro da equipe (etapa futura)
 js/items/
   item-catalog.js         Itens-base do SRD (armas, armaduras, escudo, poção) e itens de bolsa (chaves, Mapa, moeda) [pronto]
@@ -408,7 +409,7 @@ As regras (`character-rules.js`) e o formato (`character-schema.js`) são funç�
 3. **HUD 2 × 2 estático:** os 4 slots (rosto, nome, barras, mãos), sem interação. Aqui a janela de personagem antiga sai de cena. **Estado: pronto. A janela antiga continua no código, escondida por CSS (`css/party.css`), até a etapa 7.**
 4. **Seleção e bolsa por personagem.** *Pronto:* seleção com borda branca; bolsas individuais ligadas ao jogo (`party-inventory.js`, `party-bag-hud.js`, `interactions.js`, `game.js`, `ui/hud.js`): Mapa e chaves vão para o selecionado, as moedas para o portador, a janela mostra "Inventário | Nome"; **clique numa arma ou escudo da bolsa** troca o que o personagem segura e **botão direito numa mão** guarda o item na bolsa. *Falta:* beber poções e o desgaste das armas.
 5. **Trocar de lugar e ficha.** *Pronto:* trocar dois personagens de lugar por **arrasto** ou pelo botão **⇄** (fora de batalha; a seleção acompanha o personagem); duplo clique (ou Shift+Enter) abre a **ficha**, que ocupa o lugar do painel "Equipe" e fecha pela miniatura do rosto, pelo X ou por Esc. A ficha mostra resumo, atributos, resistências, habilidades, proficiências, magias, traços e estatísticas de jogo. *Falta:* a silhueta de equipamento (etapa 6).
-6. **Silhueta de equipamento:** slots do corpo e arrastar peças para equipar.
+6. **Silhueta de equipamento:** *pronto* (bloco "Equipamento" da ficha, 11 slots, vestir pela bolsa e guardar pela silhueta, ícones de pixel art das 12 armaduras e de 7 peças). Os valores de Classe de Armadura das peças são propostas a calibrar.
 7. **Remoção do código antigo** (`player/character.js`, as funções de personagem em `ui/hud.js`, a janela antiga no `index.html` e o CSS correspondente).
 8. **Combate por turnos:** gerenciador de turnos (iniciativa, fila, temporizador, turno perdido e pausas), destaque do personagem ativo e contagem regressiva na HUD. Pode ser testado antes dos inimigos existirem, com combatentes de teste.
 9. **Ações das mãos** (atacar, conjurar, beber, passar), sobre o gerenciador de turnos.
