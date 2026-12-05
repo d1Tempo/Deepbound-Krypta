@@ -3,7 +3,7 @@
  * Janela de inventário: mostra a BOLSA do personagem selecionado (não existe inventário geral).
  * O título indica de quem é: "Inventário | Nome". Chaves, Mapa Encantado, moedas e armas aparecem como itens da bolsa.
  *  - Clicar no Mapa Encantado abre ou fecha o mapa.
- *  - Clicar numa arma ou escudo troca o que o personagem segura (o item da mão volta para a bolsa).
+ *  - Clicar numa arma ou escudo troca o que o personagem segura; numa armadura ou peça, troca o que veste (o item antigo volta para a bolsa).
  * Todo texto é inserido com textContent (nunca innerHTML). Depende de PartyState, PartyInventory, ItemCatalog e CharacterSchema.
  */
 const PartyBagHud = (function () {
@@ -41,7 +41,8 @@ const PartyBagHud = (function () {
     const member = PartyState.getMember(memberIndex);
     if (!member) return;
     const result = PartyInventory.equip(memberIndex, bagSlot);
-    if (result.ok) toast(member.character.identity.name + ' agora segura: ' + item.name + '.', 'info');
+    const verb = (item.type === 'armor' || item.type === 'piece') ? ' agora veste: ' : ' agora segura: ';
+    if (result.ok) toast(member.character.identity.name + verb + item.name + '.', 'info');
     else toast(failureMessage(result.reason), 'warn');
   }
 
@@ -49,7 +50,8 @@ const PartyBagHud = (function () {
     const item = ItemCatalog.resolve(ref);
     const isCoin = item.type === 'coin';
     const isMap = item.type === 'map';
-    const equippable = item.type === 'weapon' || item.type === 'shield';
+    const wearable = item.type === 'armor' || item.type === 'piece';
+    const equippable = item.type === 'weapon' || item.type === 'shield' || wearable;
     const count = (ref && typeof ref === 'object' && Number.isInteger(ref.count)) ? ref.count : 1;
 
     let cls = 'inv-slot filled filled-' + item.type;
@@ -62,7 +64,7 @@ const PartyBagHud = (function () {
     let title = item.name;
     if (isMap) title += ' — clique para ' + (mapOpen() ? 'fechar o mapa' : 'abrir o mapa da masmorra');
     else if (isCoin) title += ': ' + count + ' (máximo ' + item.maxStack + ')';
-    else if (equippable) title += ' — clique para segurar';
+    else if (equippable) title += wearable ? ' — clique para vestir' : ' — clique para segurar';
     slot.setAttribute('title', title);
 
     if (item.icon) {

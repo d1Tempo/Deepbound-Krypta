@@ -90,6 +90,20 @@ const PartyHud = (function () {
     if (typeof showToast === 'function') showToast(message, kind);
   }
 
+  // Clicar num slot da silhueta na ficha: guarda na bolsa o que está na mão ou no corpo.
+  function stowFromSheet(memberIndex, kind, slotId, item) {
+    if (kind === 'hand') {
+      stowFromHand(memberIndex, slotId, item);
+      return;
+    }
+    const member = PartyState.getMember(memberIndex);
+    if (!member || typeof PartyInventory === 'undefined') return;
+    const name = member.character.identity.name;
+    const result = PartyInventory.unequipBody(memberIndex, slotId);
+    if (result.ok) toast(name + ' guardou ' + item.name + ' na bolsa.', 'info');
+    else if (result.reason === 'bag_full') toast('A bolsa de ' + name + ' está cheia: não há espaço para guardar ' + item.name + '.', 'warn');
+  }
+
   // Botão direito numa mão com item: guarda o item na bolsa do personagem.
   function stowFromHand(memberIndex, handId, item) {
     const member = PartyState.getMember(memberIndex);
@@ -366,7 +380,7 @@ const PartyHud = (function () {
     }
     const members = PartyState.getMembers();
     if (sheetIndex !== null && members[sheetIndex]) {
-      root.appendChild(CharacterSheet.build(members[sheetIndex], () => PartyState.closeSheet()));
+      root.appendChild(CharacterSheet.build(members[sheetIndex], () => PartyState.closeSheet(), (kind, slotId, item) => stowFromSheet(sheetIndex, kind, slotId, item)));
       return;
     }
     for (let row = 0; row < 2; row++) {

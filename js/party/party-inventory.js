@@ -6,7 +6,8 @@
  *  - Mapa e chaves vão para a bolsa do personagem SELECIONADO (se estiver cheia, para o próximo da formação com espaço).
  *  - A primeira moeda segue a mesma regra; as moedas seguintes vão SEMPRE para quem já tem uma pilha de moedas.
  *  - Chaves e Mapa valem para a equipe inteira enquanto qualquer personagem os carregar; somem ao trocar de mapa.
- * Também troca o que o personagem segura: arma ou escudo da bolsa para a mão (o item antigo volta para a bolsa).
+ * Também troca o que o personagem segura e veste: arma ou escudo da bolsa para a mão; armadura e peças para os slots do corpo
+ * (o item antigo volta para a bolsa).
  * Mantém atualizados os campos antigos do jogo (player.keys, player.hasEnchantedMap, player.coins) em syncLegacy().
  * Depende de PartyState, ItemCatalog, EquipmentRules e CharacterSchema.
  */
@@ -162,6 +163,45 @@ const PartyInventory = (function () {
     finish();
   }
 
+  // Vestir uma armadura ou peça da bolsa no slot do corpo dela. O que estava no slot ocupa o lugar do item na bolsa.
+  // Anéis: vai para o slot informado, ou para o primeiro anel livre (senão, troca o da esquerda).
+  function equipBody(memberIndex, bagSlot, slotId) {
+    const m = PartyState.getMember(memberIndex);
+    if (!m) return { ok: false, reason: 'no_member' };
+    const inv = m.character.progress.inventory;
+    if (!Number.isInteger(bagSlot) || bagSlot < 0 || bagSlot >= inv.length) return { ok: false, reason: 'bad_slot' };
+    const ref = inv[bagSlot];
+    const item = ItemCatalog.resolve(ref);
+    if (!item || (item.type !== 'armor' && item.type !== 'piece')) return { ok: false, reason: 'not_equippable' };
+    const eq = m.character.progress.equipment;
+    let target = item.type === 'armor' ? 'torso' : item.slot;
+    if (target === 'ring') {
+      if (slotId === 'ringLeft' || slotId === 'ringRight') target = slotId;
+      else target = eq.ringRight === null ? 'ringRight' : (eq.ringLeft === null ? 'ringLeft' : 'ringLeft');
+    }
+    if (!EquipmentRules.slotAccepts(item, target)) return { ok: false, reason: 'bad_slot_for_item' };
+    const previous = eq[target];
+    if (previous === null) inv.splice(bagSlot, 1);
+    else inv[bagSlot] = previous;
+    eq[target] = ref;
+    finish();
+    return { ok: true, slot: target, replaced: previous === null ? null : refId(previous) };
+  }
+
+  // Tira o que está num slot do corpo e guarda na bolsa.
+  function unequipBody(memberIndex, slotId) {
+    const m = PartyState.getMember(memberIndex);
+    if (!m) return { ok: false, reason: 'no_member' };
+    if (!EquipmentRules.BODY_SLOTS.includes(slotId)) return { ok: false, reason: 'bad_slot' };
+    const eq = m.character.progress.equipment;
+    if (eq[slotId] === null) return { ok: false, reason: 'empty_slot' };
+    if (!hasSpace(memberIndex)) return { ok: false, reason: 'bag_full' };
+    m.character.progress.inventory.push(eq[slotId]);
+    eq[slotId] = null;
+    finish();
+    return { ok: true };
+  }
+
   // Troca de equipamento: arma ou escudo da bolsa para a mão. O item que estava na mão volta para a bolsa.
   // Arma de duas mãos ocupa as duas mãos (proposta). Falta de espaço cancela tudo, sem alterar nada.
   function equip(memberIndex, bagSlot, handId) {
@@ -171,6 +211,7 @@ const PartyInventory = (function () {
     if (!Number.isInteger(bagSlot) || bagSlot < 0 || bagSlot >= inv.length) return { ok: false, reason: 'bad_slot' };
     const ref = inv[bagSlot];
     const item = ItemCatalog.resolve(ref);
+    if (item && (item.type === 'armor' || item.type === 'piece')) return equipBody(memberIndex, bagSlot, handId);
     if (!item || (item.type !== 'weapon' && item.type !== 'shield')) return { ok: false, reason: 'not_equippable' };
     const target = handId || (item.type === 'shield' ? 'left' : 'right');
     if (!EquipmentRules.HAND_SLOTS.includes(target)) return { ok: false, reason: 'bad_hand' };
@@ -220,6 +261,6 @@ const PartyInventory = (function () {
     return { ok: true };
   }
 
-  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip,
+  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody,
     has, count, totalCoins, coinHolder, syncLegacy };
 })();

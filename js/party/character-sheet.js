@@ -12,6 +12,22 @@ const CharacterSheet = (function () {
     ['secretDoorsFound', 'Portas secretas descobertas'], ['doorsOpened', 'Portas abertas']
   ];
 
+  // Silhueta: 11 slots ao redor do corpo (as linhas pontilhadas apontando para cada parte estão desenhadas em assets/ui/silhouette.png).
+  // x e y são a posição do slot dentro da área de 300 × 330 pixels. kind 'hand' = o que o personagem segura; 'body' = o que veste.
+  const DOLL_SLOTS = [
+    { id: 'head', kind: 'body', label: 'Cabeça', x: 8, y: 10 },
+    { id: 'arms', kind: 'body', label: 'Braços', x: 8, y: 64 },
+    { id: 'right', kind: 'hand', label: 'Mão dir.', x: 8, y: 118 },
+    { id: 'ringRight', kind: 'body', label: 'Anel dir.', x: 8, y: 172 },
+    { id: 'legs', kind: 'body', label: 'Pernas', x: 8, y: 226 },
+    { id: 'neck', kind: 'body', label: 'Pescoço', x: 248, y: 10 },
+    { id: 'torso', kind: 'body', label: 'Tronco', x: 248, y: 64 },
+    { id: 'hands', kind: 'body', label: 'Luvas', x: 248, y: 118 },
+    { id: 'left', kind: 'hand', label: 'Mão esq.', x: 248, y: 172 },
+    { id: 'ringLeft', kind: 'body', label: 'Anel esq.', x: 248, y: 226 },
+    { id: 'feet', kind: 'body', label: 'Pés', x: 248, y: 280 }
+  ];
+
   function el(tag, className, text) {
     const e = document.createElement(tag);
     if (className) e.className = className;
@@ -42,8 +58,59 @@ const CharacterSheet = (function () {
     return ids.map(id => { const it = ItemCatalog.get(id); return it ? it.name : id; });
   }
 
+  // Bloco "Equipamento": a silhueta com os slots. Clicar num slot com item o guarda na bolsa (onStow(kind, slotId, item)).
+  function buildDoll(member, onStow) {
+    const progress = member.character.progress;
+    const sec = section('Equipamento');
+    const doll = el('div', 'sheet-doll');
+    const bg = el('img', 'sheet-doll-img');
+    bg.alt = '';
+    bg.setAttribute('draggable', 'false');
+    bg.src = 'assets/ui/silhouette.png';
+    doll.appendChild(bg);
+    const rightItem = ItemCatalog.resolve(progress.hands.right);
+    for (const def of DOLL_SLOTS) {
+      const entry = def.kind === 'hand' ? progress.hands[def.id] : progress.equipment[def.id];
+      let item = ItemCatalog.resolve(entry);
+      const ghost = def.id === 'left' && !item && rightItem && rightItem.twoHanded;
+      if (ghost) item = rightItem;
+      const slot = el('button', 'sheet-slot' + (item && !ghost ? ' filled' : '') + (ghost ? ' ghost' : ''));
+      slot.setAttribute('type', 'button');
+      slot.setAttribute('data-slot', def.id);
+      slot.style.left = def.x + 'px';
+      slot.style.top = def.y + 'px';
+      slot.appendChild(el('span', 'sheet-slot-label', def.label));
+      if (item) {
+        const icon = el('img', 'sheet-slot-icon');
+        icon.alt = item.name;
+        icon.setAttribute('draggable', 'false');
+        icon.addEventListener('error', () => {
+          if (!icon.parent) return;
+          const fb = el('span', 'sheet-slot-fallback', item.name.slice(0, 3).toUpperCase());
+          icon.parent.appendChild(fb);
+          icon.parent.removeChild(icon);
+        });
+        icon.src = item.icon;
+        slot.appendChild(icon);
+      }
+      if (ghost) {
+        slot.setAttribute('title', def.label + ': ocupada pela arma de duas mãos (' + item.name + ')');
+      } else if (item) {
+        slot.setAttribute('title', def.label + ': ' + item.name + ' (clique para guardar na bolsa)');
+        slot.addEventListener('click', () => { if (onStow) onStow(def.kind, def.id, item); });
+      } else {
+        slot.setAttribute('title', def.label + ': vazio');
+      }
+      doll.appendChild(slot);
+    }
+    sec.appendChild(doll);
+    sec.appendChild(el('div', 'sheet-note', 'Para vestir uma peça, clique nela na bolsa (janela de inventário). Clique numa peça vestida para guardá-la.'));
+    return sec;
+  }
+
   // Monta a ficha de um membro da equipe ({ character, derived }). onClose é chamado pela miniatura do rosto, pelo X e por Esc.
-  function build(member, onClose) {
+  // onStow(kind, slotId, item) é chamado ao clicar num slot da silhueta com item.
+  function build(member, onClose, onStow) {
     const ch = member.character;
     const d = member.derived;
     const R = CharacterRules;
@@ -92,6 +159,9 @@ const CharacterSheet = (function () {
     if (d.armorPenalty.penalized) summary.appendChild(el('div', 'sheet-warning', 'Usa armadura ou escudo sem proficiência: desvantagem em ataques e em testes de FOR e DES, e não conjura magias.'));
     if (d.armorPenalty.stealthDisadvantage) summary.appendChild(el('div', 'sheet-note', 'A armadura que veste dá desvantagem em Furtividade.'));
     root.appendChild(summary);
+
+    // Equipamento (silhueta)
+    root.appendChild(buildDoll(member, onStow));
 
     // Atributos
     const abil = section('Atributos');

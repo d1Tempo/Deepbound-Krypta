@@ -59,6 +59,10 @@ const PartyState = (function () {
 
   // Avisa a interface que os dados de um personagem mudaram (bolsa, mãos, Vida...).
   function touch() {
+    // Equipamento e itens mudam a Classe de Armadura, o deslocamento e as penalidades: recalcula tudo o que é derivado.
+    if (typeof CharacterRules !== 'undefined') {
+      for (const m of members) if (m) m.derived = CharacterRules.derive(m.character);
+    }
     notify();
   }
 
