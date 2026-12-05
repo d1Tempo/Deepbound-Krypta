@@ -3,7 +3,7 @@
  * Catálogo de itens-base (dados puros), com números do SRD 5.1: armas, armaduras, escudo e poção de cura.
  * Os itens são identificados por um "id" estável (ex.: 'longsword'). Personagens e inventários guardam apenas o id.
  * Um item guardado em mão, equipamento ou bolsa é o id (texto) ou uma instância { id, count?, durability? }.
- * Cada item de mão (arma, escudo, poção) tem um ícone em pixel art em assets/items/<id>.png; as armaduras ainda não têm ícone.
+ * Todo item de mão ou de corpo (arma, escudo, poção, armadura, peça) tem um ícone em pixel art em assets/items/<id>.png.
  * Propriedades das armas: finesse (acuidade), light (leve), heavy (pesada), thrown (arremesso), versatile (versátil),
  * two_handed (duas mãos), ammunition (munição), loading (recarga).
  */
@@ -57,10 +57,25 @@ const ItemCatalog = (function () {
     items[w.id] = Object.freeze(Object.assign({ type: 'weapon', slot: 'hand', twoHanded: w.properties.includes('two_handed'), icon: 'assets/items/' + w.id + '.png', maxDurability: MAX_DURABILITY[w.id] }, w));
   }
   for (const a of ARMOR_LIST) {
-    items[a.id] = Object.freeze(Object.assign({ type: 'armor', slot: 'torso', icon: null }, a));
+    items[a.id] = Object.freeze(Object.assign({ type: 'armor', slot: 'torso', icon: 'assets/items/' + a.id + '.png' }, a));
   }
   items.shield = Object.freeze({ id: 'shield', name: 'Escudo', type: 'shield', slot: 'hand', acBonus: 2, icon: 'assets/items/shield.png' });
   items.potion_healing = Object.freeze({ id: 'potion_healing', name: 'Poção de Cura', type: 'potion', slot: 'hand', icon: 'assets/items/potion_healing.png', effect: Object.freeze({ kind: 'heal', dice: '2d4', bonus: 2 }) });
+  // Peças complementares da silhueta (elmo, amuleto, braceletes, luvas, grevas, botas, anel). acBonus: só as reforçadas (de ferro)
+  // somam +1 de Classe de Armadura (proposta, a calibrar). O teto de CA está em EquipmentRules.AC_CAP.
+  const PIECE_LIST = [
+    { id: 'iron_helm',      name: 'Elmo de Ferro',       slot: 'head', acBonus: 1 },
+    { id: 'bronze_amulet',  name: 'Amuleto de Bronze',   slot: 'neck', acBonus: 0 },
+    { id: 'iron_bracers',   name: 'Braceletes de Ferro', slot: 'arms', acBonus: 1 },
+    { id: 'leather_gloves', name: 'Luvas de Couro',      slot: 'hands', acBonus: 0 },
+    { id: 'iron_greaves',   name: 'Grevas de Ferro',     slot: 'legs', acBonus: 1 },
+    { id: 'leather_boots',  name: 'Botas de Couro',      slot: 'feet', acBonus: 0 },
+    { id: 'copper_ring',    name: 'Anel de Cobre',       slot: 'ring', acBonus: 0 }
+  ];
+  for (const piece of PIECE_LIST) {
+    items[piece.id] = Object.freeze({ id: piece.id, name: piece.name, type: 'piece', slot: piece.slot, acBonus: piece.acBonus, icon: 'assets/items/' + piece.id + '.png' });
+  }
+
   // Itens que vão para a bolsa (não são vestidos nem seguram na mão). "mapBound": somem ao trocar de mapa.
   items.key_iron = Object.freeze({ id: 'key_iron', name: 'Chave de Ferro', type: 'key', slot: 'bag', icon: 'assets/keys/iron.png', mapBound: true });
   items.key_gold = Object.freeze({ id: 'key_gold', name: 'Chave de Ouro', type: 'key', slot: 'bag', icon: 'assets/keys/gold.png', mapBound: true });
