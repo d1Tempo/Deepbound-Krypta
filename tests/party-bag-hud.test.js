@@ -114,6 +114,18 @@ const bagIds = i => PartyState.getMember(i).character.progress.inventory.map(r =
   eq('poção não é equipável: clicar não faz nada ainda', [toasts.length, PartyState.getMember(1).character.progress.inventory.length], [0, 1]);
   void potionTest;
 
+  // Vestir peças e armaduras clicando na bolsa
+  await PartyState.init();
+  PartyState.select(2);
+  PI.receive('iron_helm'); PI.receive('chain_mail');
+  const helmAt = bagIds(2).indexOf('iron_helm');
+  eq('peça na bolsa: ícone pixel e dica "vestir"', [byClass(slots()[helmAt], 'pixel-icon')[0].src, slots()[helmAt].attrs.title], ['assets/items/iron_helm.png', 'Elmo de Ferro — clique para vestir']);
+  toasts.length = 0;
+  slots()[helmAt].fire('click');
+  eq('clicar na peça a veste (cabeça), aviso com "veste" e a CA sobe', [PartyState.getMember(2).character.progress.equipment.head, toasts[0].msg, PartyState.getMember(2).derived.armorClass], ['iron_helm', 'Sylvar Ventofino agora veste: Elmo de Ferro.', 15]);
+  slots()[bagIds(2).indexOf('chain_mail')].fire('click');
+  eq('clicar na armadura a veste e devolve o couro à bolsa', [PartyState.getMember(2).character.progress.equipment.torso, bagIds(2).includes('leather')], ['chain_mail', true]);
+
   // Troca sem espaço avisa e não altera nada
   PartyState.select(0);
   PartyState.getMember(0).character.progress.inventory.push('greatsword');

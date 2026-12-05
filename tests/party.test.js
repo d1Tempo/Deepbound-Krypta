@@ -133,11 +133,28 @@ eq('montante e arco longo são de duas mãos; espada longa não', ['greatsword',
 
 // 5b) Ícones de pixel art: todo item de mão (arma, escudo, poção) tem seu PNG, e há silhuetas para as mãos livres
 for (const item of ItemCatalog.all()) {
-  if (['weapon', 'shield', 'potion', 'key', 'map', 'coin'].includes(item.type)) {
+  if (['weapon', 'shield', 'potion', 'key', 'map', 'coin', 'armor', 'piece'].includes(item.type)) {
     check('ícone existe: ' + item.id, typeof item.icon === 'string' && fs.existsSync(path.join(__dirname, '..', item.icon)), item.icon);
   }
 }
 check('silhuetas das mãos existem', ['hand_left', 'hand_right'].every(n => fs.existsSync(path.join(__dirname, '..', 'assets', 'ui', n + '.png'))));
+
+// 5c) Peças da silhueta
+check('toda peça vai para um slot do corpo ou anel', ItemCatalog.all().filter(i => i.type === 'piece').every(i => ['head', 'neck', 'arms', 'hands', 'legs', 'feet', 'ring'].includes(i.slot)));
+eq('as 7 peças do catálogo', ItemCatalog.all().filter(i => i.type === 'piece').map(i => i.id).sort(), ['bronze_amulet', 'copper_ring', 'iron_bracers', 'iron_greaves', 'iron_helm', 'leather_boots', 'leather_gloves']);
+eq('slots aceitam a peça certa (anel nos dois dedos)', [['iron_helm', 'head'], ['iron_helm', 'feet'], ['copper_ring', 'ringLeft'], ['copper_ring', 'ringRight'], ['copper_ring', 'neck'], ['leather_boots', 'feet']].map(([id, s]) => EquipmentRules.slotAccepts(ItemCatalog.get(id), s)), [true, false, true, true, false, true]);
+eq('peças reforçadas somam à CA (cota de malha 16 + elmo + braceletes + grevas)', EquipmentRules.armorClass({ dexMod: 0, equipment: { torso: 'chain_mail', head: 'iron_helm', arms: 'iron_bracers', legs: 'iron_greaves', feet: 'leather_boots' }, hands: {} }), 19);
+eq('peças de couro não somam', EquipmentRules.armorClass({ dexMod: 0, equipment: { torso: 'chain_mail', feet: 'leather_boots', hands: 'leather_gloves', ringLeft: 'copper_ring' }, hands: {} }), 16);
+eq('teto de Classe de Armadura (placas 18 + escudo 2 + 3 peças = 23, limitado a 22)', EquipmentRules.armorClass({ dexMod: 0, equipment: { torso: 'plate', head: 'iron_helm', arms: 'iron_bracers', legs: 'iron_greaves' }, hands: { right: 'shield' } }), 22);
+{
+  const eqOk = (name, equipment) => { const r = clone(preset('preset-guerreiro-anao-m')); r.progress.equipment = equipment; check('aceita: ' + name, CharacterSchema.validate(r).ok); };
+  eqOk('as 9 peças do corpo', { head: 'iron_helm', neck: 'bronze_amulet', arms: 'iron_bracers', hands: 'leather_gloves', legs: 'iron_greaves', feet: 'leather_boots', ringLeft: 'copper_ring', ringRight: 'copper_ring', torso: 'plate' });
+  rejects('elmo no tronco', r => { r.progress.equipment.torso = 'iron_helm'; });
+  rejects('armadura na cabeça', r => { r.progress.equipment.head = 'chain_mail'; });
+  rejects('anel no pescoço', r => { r.progress.equipment.neck = 'copper_ring'; });
+  rejects('botas na cabeça', r => { r.progress.equipment.head = 'leather_boots'; });
+  rejects('peça na mão', r => { r.progress.hands.left = 'iron_helm'; });
+}
 
 // 6) Validação: o que deve ser rejeitado (entrada externa é não confiável)
 rejects('nível 0', r => { r.identity.level = 0; });

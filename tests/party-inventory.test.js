@@ -169,6 +169,35 @@ const valid = i => CharacterSchema.validate(PartyState.getMember(i).character).o
   check('dados válidos com a instância na mão', valid(0));
   eq('o ícone do HUD reconhece a instância', ItemCatalog.resolve(hands(0).right).id, 'longsword');
 
+  // --- Vestir armaduras e peças (silhueta)
+  await fresh(2);   // Sylvar: DES +3, couro (CA 14), sem proficiência em armadura pesada, FOR 8
+  const armorOf = i => PartyState.getMember(i).derived.armorClass;
+  const eqp = i => PartyState.getMember(i).character.progress.equipment;
+  PI.receive('chain_mail'); PI.receive('iron_helm'); PI.receive('copper_ring'); PI.receive('copper_ring');
+  eq('Classe de Armadura inicial da Sylvar', armorOf(2), 14);
+  r = PI.equip(2, ids(2).indexOf('chain_mail'));
+  eq('cota de malha: vai para o tronco; o couro ocupa o lugar dela na bolsa', [r.ok, r.slot, r.replaced, eqp(2).torso, ids(2)], [true, 'torso', 'leather', 'chain_mail', ['leather', 'iron_helm', 'copper_ring', 'copper_ring']]);
+  eq('a Classe de Armadura é recalculada ao vestir (armadura pesada ignora a DES)', armorOf(2), 16);
+  const d2 = PartyState.getMember(2).derived;
+  eq('sem proficiência em armadura pesada: penalidades, deslocamento menor (FOR 8 < 13) e Furtividade com desvantagem', [d2.armorPenalty.penalized, d2.speed, d2.armorPenalty.stealthDisadvantage], [true, 20, true]);
+  r = PI.equipBody(2, ids(2).indexOf('iron_helm'));
+  eq('elmo vai para a cabeça e sai da bolsa; +1 de CA (reforçado)', [r.slot, eqp(2).head, ids(2), armorOf(2)], ['head', 'iron_helm', ['leather', 'copper_ring', 'copper_ring'], 17]);
+  r = PI.equip(2, ids(2).indexOf('copper_ring'));
+  eq('o primeiro anel vai para o anel direito', [r.slot, eqp(2).ringRight, eqp(2).ringLeft], ['ringRight', 'copper_ring', null]);
+  r = PI.equip(2, ids(2).indexOf('copper_ring'));
+  eq('o segundo anel vai para o esquerdo', [r.slot, eqp(2).ringLeft], ['ringLeft', 'copper_ring']);
+  PI.receive('copper_ring');
+  r = PI.equipBody(2, ids(2).indexOf('copper_ring'), 'ringRight');
+  eq('com os dois anéis ocupados, o slot informado é trocado e o anel antigo volta para a bolsa', [r.slot, r.replaced, ids(2).includes('copper_ring')], ['ringRight', 'copper_ring', true]);
+  check('os dados continuam válidos com as peças vestidas', valid(2));
+  eq('peça fora de lugar ou item que não é de corpo', [PI.equipBody(2, ids(2).indexOf('leather'), 'x').ok, (PI.receive('dagger'), PI.equipBody(2, ids(2).indexOf('dagger')).reason), PI.equipBody(2, 99).reason, PI.equipBody(7, 0).reason], [true, 'not_equippable', 'bad_slot', 'no_member']);
+  r = PI.unequipBody(2, 'head');
+  eq('tirar o elmo: volta para a bolsa e a CA cai', [r.ok, eqp(2).head, ids(2).includes('iron_helm'), armorOf(2) < 17], [true, null, true, true]);
+  eq('tirar de slot vazio, slot inválido e personagem inexistente', [PI.unequipBody(2, 'head').reason, PI.unequipBody(2, 'wrist').reason, PI.unequipBody(7, 'head').reason], ['empty_slot', 'bad_slot', 'no_member']);
+  while (bag(2).length < 20) bag(2).push('dagger');
+  const snap = JSON.stringify(PartyState.getMember(2).character.progress);
+  eq('bolsa cheia: não tira nada e não altera nada', [PI.unequipBody(2, 'torso').reason, JSON.stringify(PartyState.getMember(2).character.progress) === snap], ['bag_full', true]);
+
   // --- Avisos à interface
   await fresh(0);
   let notified = 0;

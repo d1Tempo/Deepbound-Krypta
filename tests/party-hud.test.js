@@ -263,6 +263,27 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   check('outra tecla não fecha', PartyState.getSheetIndex() === 1);
   fireDoc('keydown', { key: 'Escape' });
   eq('Esc fecha a ficha', [PartyState.getSheetIndex(), byClass(rootEl, 'party-slot').length], [null, 4]);
+  // Guardar peças e armas clicando na silhueta da ficha
+  await PartyState.init();
+  PartyState.openSheet(0);
+  const sheetSlot = id => byClass(rootEl, 'sheet-slot').find(s => s.attrs['data-slot'] === id);
+  const acChip = () => byClass(rootEl, 'sheet-chip').filter(c => byClass(c, 'sheet-chip-label')[0].textContent === 'Armadura').map(c => byClass(c, 'sheet-chip-value')[0].textContent)[0];
+  eq('a ficha do Durgan abre com a cota de malha vestida e Armadura 16', [sheetSlot('torso').className.includes('filled'), acChip()], [true, '16']);
+  toasts.length = 0;
+  sheetSlot('torso').fire('click');
+  eq('clicar no tronco guarda a armadura na bolsa', [PartyState.getMember(0).character.progress.equipment.torso, PartyState.getMember(0).character.progress.inventory], [null, ['chain_mail']]);
+  eq('aviso e a ficha se atualiza sozinha (tronco vazio, Armadura 12 = 10 + DES 2)', [toasts[0] && toasts[0].msg, sheetSlot('torso').className.includes('filled'), acChip()], ['Durgan Pedraforte guardou Cota de malha na bolsa.', false, '12']);
+  sheetSlot('right').fire('click');
+  eq('clicar na mão direita guarda o montante; o slot esmaecido da esquerda desaparece', [PartyState.getMember(0).character.progress.hands.right, sheetSlot('left').className.includes('ghost')], [null, false]);
+  PartyState.closeSheet();
+  await PartyState.init();
+  while (PartyState.getMember(0).character.progress.inventory.length < 20) PartyState.getMember(0).character.progress.inventory.push('dagger');
+  PartyState.openSheet(0);
+  toasts.length = 0;
+  sheetSlot('torso').fire('click');
+  eq('bolsa cheia: avisa e a armadura continua vestida', [toasts[0] && toasts[0].kind, PartyState.getMember(0).character.progress.equipment.torso], ['warn', 'chain_mail']);
+  PartyState.closeSheet();
+  await PartyState.init();
   topOf(3).fire('keydown', { key: 'Enter', shiftKey: true, preventDefault() {} });
   eq('Shift+Enter abre a ficha pelo teclado', PartyState.getSheetIndex(), 3);
   PartyState.closeSheet();

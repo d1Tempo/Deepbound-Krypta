@@ -12,7 +12,7 @@ const files = ['items/item-catalog.js', 'items/equipment-rules.js', 'party/chara
   'party/character-presets.js', 'party/character-provider.js', 'party/character-sheet.js'];
 const preamble = `
 class El {
-  constructor(tag) { this.tagName = tag; this.children = []; this.className = ''; this._text = ''; this.attrs = {}; this.listeners = {}; this.parent = null; this.alt = ''; this.src = ''; }
+  constructor(tag) { this.tagName = tag; this.children = []; this.className = ''; this._text = ''; this.attrs = {}; this.style = {}; this.listeners = {}; this.parent = null; this.alt = ''; this.src = ''; }
   set innerHTML(v) { throw new Error('innerHTML é proibido na ficha'); }
   get innerHTML() { throw new Error('innerHTML é proibido na ficha'); }
   set textContent(v) { this._text = String(v); }
@@ -40,10 +40,10 @@ const eq = (name, a, b) => check(name, JSON.stringify(a) === JSON.stringify(b), 
 const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes(' ' + cls + ' '));
 const clone = v => JSON.parse(JSON.stringify(v));
 
-const sheetOf = (raw, onClose) => {
+const sheetOf = (raw, onClose, onStow) => {
   const built = CharacterProviders.build(raw);
   if (!built.ok) throw new Error(built.errors.join('; '));
-  return CharacterSheet.build({ character: built.character, derived: built.derived }, onClose);
+  return CharacterSheet.build({ character: built.character, derived: built.derived }, onClose, onStow);
 };
 const sections = sheet => byClass(sheet, 'sheet-section');
 const sectionByTitle = (sheet, title) => sections(sheet).find(s => byClass(s, 'sheet-section-title')[0].textContent === title);
@@ -56,7 +56,7 @@ const titles = sheet => sections(sheet).map(s => byClass(s, 'sheet-section-title
 {
   const sheet = sheetOf(CharacterPresets.get('preset-guerreiro-anao-m'));
   eq('cabeçalho: nome e subtítulo', [byClass(sheet, 'sheet-name')[0].textContent, byClass(sheet, 'sheet-subtitle')[0].textContent], ['Durgan Pedraforte', 'Anão da colina · Guerreiro · Nv 1']);
-  eq('seções do guerreiro (sem Magias)', titles(sheet), ['Resumo', 'Atributos', 'Testes de resistência', 'Habilidades', 'Proficiências', 'Traços e características', 'Estatísticas de jogo']);
+  eq('seções do guerreiro (sem Magias)', titles(sheet), ['Resumo', 'Equipamento', 'Atributos', 'Testes de resistência', 'Habilidades', 'Proficiências', 'Traços e características', 'Estatísticas de jogo']);
   eq('resumo', chips(sectionByTitle(sheet, 'Resumo')), [['Vida', '13 / 13'], ['Fadiga', '15 / 15'], ['Armadura', '16'], ['Iniciativa', '+2'], ['Deslocamento', '25 pés'], ['Proficiência', '+2']]);
   const ab = byClass(sectionByTitle(sheet, 'Atributos'), 'sheet-ability').map(c => [byClass(c, 'sheet-ability-label')[0].textContent, byClass(c, 'sheet-ability-score')[0].textContent, byClass(c, 'sheet-ability-mod')[0].textContent]);
   eq('atributos finais e modificadores (anão: +2 CON, +1 SAB)', ab, [['FOR', '15', '+2'], ['DES', '14', '+2'], ['CON', '15', '+2'], ['INT', '8', '-1'], ['SAB', '13', '+1'], ['CAR', '10', '+0']]);
@@ -145,6 +145,40 @@ const titles = sheet => sections(sheet).map(s => byClass(s, 'sheet-section-title
   eq('o nome aparece como texto puro', [byClass(evil, 'sheet-name')[0].textContent, byClass(evil, 'sheet-name')[0].children.length], ['<img src=x onerror=alert(1)>', 0]);
 }
 
+// --- Equipamento: a silhueta com os 11 slots
+{
+  const slotsOf = sheet => byClass(sheet, 'sheet-slot');
+  const slot = (sheet, id) => slotsOf(sheet).find(s => s.attrs['data-slot'] === id);
+  const iconOf = s => { const i = byClass(s, 'sheet-slot-icon')[0]; return i ? i.src : null; };
+  const calls = [];
+  const sheet = sheetOf(CharacterPresets.get('preset-guerreiro-anao-m'), null, (kind, id, item) => calls.push([kind, id, item.id]));
+  const doll = byClass(sheet, 'sheet-doll')[0];
+  eq('a silhueta é uma imagem de fundo e há 11 slots', [byClass(doll, 'sheet-doll-img')[0].src, slotsOf(sheet).length], ['assets/ui/silhouette.png', 11]);
+  eq('slots na ordem: 5 à esquerda, 6 à direita', slotsOf(sheet).map(s => s.attrs['data-slot']), ['head', 'arms', 'right', 'ringRight', 'legs', 'neck', 'torso', 'hands', 'left', 'ringLeft', 'feet']);
+  eq('colunas e linhas dos slots', [slot(sheet, 'head').style.left + ',' + slot(sheet, 'head').style.top, slot(sheet, 'feet').style.left + ',' + slot(sheet, 'feet').style.top, slot(sheet, 'torso').style.left + ',' + slot(sheet, 'torso').style.top],
+    ['8px,10px', '248px,280px', '248px,64px']);
+  eq('rótulos dos slots', slotsOf(sheet).map(s => byClass(s, 'sheet-slot-label')[0].textContent), ['Cabeça', 'Braços', 'Mão dir.', 'Anel dir.', 'Pernas', 'Pescoço', 'Tronco', 'Luvas', 'Mão esq.', 'Anel esq.', 'Pés']);
+  eq('tronco: a cota de malha', [iconOf(slot(sheet, 'torso')), slot(sheet, 'torso').attrs.title, slot(sheet, 'torso').className.includes('filled')], ['assets/items/chain_mail.png', 'Tronco: Cota de malha (clique para guardar na bolsa)', true]);
+  eq('mão direita: o montante', iconOf(slot(sheet, 'right')), 'assets/items/greatsword.png');
+  const left = slot(sheet, 'left');
+  eq('mão esquerda ocupada pela arma de duas mãos: esmaecida, explicada e sem clique', [left.className.includes('ghost'), left.className.includes('filled'), left.attrs.title.includes('duas mãos'), left.listeners.click], [true, false, true, undefined]);
+  eq('slot vazio: sem ícone, sem clique, título "vazio"', [iconOf(slot(sheet, 'head')), slot(sheet, 'head').listeners.click, slot(sheet, 'head').attrs.title], [null, undefined, 'Cabeça: vazio']);
+  slot(sheet, 'torso').fire('click'); slot(sheet, 'right').fire('click'); slot(sheet, 'head').fire('click');
+  eq('clicar em slot com item chama onStow (corpo ou mão); slot vazio não', calls, [['body', 'torso', 'chain_mail'], ['hand', 'right', 'greatsword']]);
+  const helga = sheetOf(CharacterPresets.get('preset-clerigo-anao-f'));
+  eq('Helga: brunea, maça e escudo', [iconOf(slot(helga, 'torso')), iconOf(slot(helga, 'right')), iconOf(slot(helga, 'left'))], ['assets/items/scale_mail.png', 'assets/items/mace.png', 'assets/items/shield.png']);
+  const mage = sheetOf(CharacterPresets.get('preset-mago-elfo-f'));
+  eq('Aelindra: sem armadura e mão esquerda livre (sem esmaecer)', [iconOf(slot(mage, 'torso')), slot(mage, 'left').className.includes('ghost'), iconOf(slot(mage, 'right'))], [null, false, 'assets/items/quarterstaff.png']);
+  const full = CharacterPresets.get('preset-guerreiro-anao-m');
+  full.progress.equipment = { head: 'iron_helm', neck: 'bronze_amulet', arms: 'iron_bracers', hands: 'leather_gloves', legs: 'iron_greaves', feet: 'leather_boots', ringLeft: 'copper_ring', ringRight: 'copper_ring', torso: 'chain_mail' };
+  const dressed = sheetOf(full);
+  eq('todas as 9 peças do corpo aparecem nos seus slots', ['head', 'neck', 'arms', 'hands', 'legs', 'feet', 'ringLeft', 'ringRight', 'torso'].map(id => iconOf(slot(dressed, id)).split('/').pop()),
+    ['iron_helm.png', 'bronze_amulet.png', 'iron_bracers.png', 'leather_gloves.png', 'iron_greaves.png', 'leather_boots.png', 'copper_ring.png', 'copper_ring.png', 'chain_mail.png']);
+  eq('Armadura no resumo soma as peças reforçadas (16 + 1 + 1 + 1)', chips(sectionByTitle(dressed, 'Resumo'))[2], ['Armadura', '19']);
+  const evil = sheetOf(CharacterPresets.get('preset-guerreiro-anao-m'));
+  check('ícone de slot que falha mostra as 3 primeiras letras', (function () { const i = byClass(slot(evil, 'torso'), 'sheet-slot-icon')[0]; i.fire('error'); return byClass(slot(evil, 'torso'), 'sheet-slot-fallback')[0].textContent === 'COT'; })());
+}
+
 // --- Todos os 6 personagens, em todos os níveis de 1 a 5, geram uma ficha completa
 {
   let ok = true, why = '';
@@ -153,7 +187,7 @@ const titles = sheet => sections(sheet).map(s => byClass(s, 'sheet-section-title
       const raw = clone(p); raw.identity.level = lvl;
       try {
         const s = sheetOf(raw);
-        const need = ['Resumo', 'Atributos', 'Testes de resistência', 'Habilidades', 'Proficiências', 'Traços e características', 'Estatísticas de jogo'];
+        const need = ['Resumo', 'Equipamento', 'Atributos', 'Testes de resistência', 'Habilidades', 'Proficiências', 'Traços e características', 'Estatísticas de jogo'];
         if (!need.every(t => titles(s).includes(t)) || /NaN|undefined|null/.test(s.textContent)) { ok = false; why = p.id + ' nv ' + lvl; }
       } catch (e) { ok = false; why = p.id + ' nv ' + lvl + ': ' + e.message; }
     }
