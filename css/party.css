@@ -672,3 +672,20 @@ body.player-gui .workspace {
   font-weight: 700;
   color: #8b949e;
 }
+
+/* Carga na ficha e itens usáveis na bolsa */
+.sheet-chip-warn .sheet-chip-value {
+  color: #f2cc60;
+}
+
+.sheet-chip-danger .sheet-chip-value {
+  color: #ff7b72;
+}
+
+.inv-slot.usable {
+  cursor: pointer;
+}
+
+.inv-slot.usable:hover {
+  border-color: #3fb950;
+}
