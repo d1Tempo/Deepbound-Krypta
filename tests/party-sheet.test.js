@@ -57,7 +57,7 @@ const titles = sheet => sections(sheet).map(s => byClass(s, 'sheet-section-title
   const sheet = sheetOf(CharacterPresets.get('preset-guerreiro-anao-m'));
   eq('cabeçalho: nome e subtítulo', [byClass(sheet, 'sheet-name')[0].textContent, byClass(sheet, 'sheet-subtitle')[0].textContent], ['Durgan Pedraforte', 'Anão da colina · Guerreiro · Nv 1']);
   eq('seções do guerreiro (sem Magias)', titles(sheet), ['Resumo', 'Equipamento', 'Atributos', 'Testes de resistência', 'Habilidades', 'Proficiências', 'Traços e características', 'Estatísticas de jogo']);
-  eq('resumo', chips(sectionByTitle(sheet, 'Resumo')), [['Vida', '13 / 13'], ['Fadiga', '15 / 15'], ['Armadura', '16'], ['Iniciativa', '+2'], ['Deslocamento', '25 pés'], ['Proficiência', '+2']]);
+  eq('resumo', chips(sectionByTitle(sheet, 'Resumo')), [['Vida', '13 / 13'], ['Fadiga', '15 / 15'], ['Armadura', '16'], ['Iniciativa', '+2'], ['Deslocamento', '25 pés'], ['Proficiência', '+2'], ['Carga', '61 / 75 lb']]);
   const ab = byClass(sectionByTitle(sheet, 'Atributos'), 'sheet-ability').map(c => [byClass(c, 'sheet-ability-label')[0].textContent, byClass(c, 'sheet-ability-score')[0].textContent, byClass(c, 'sheet-ability-mod')[0].textContent]);
   eq('atributos finais e modificadores (anão: +2 CON, +1 SAB)', ab, [['FOR', '15', '+2'], ['DES', '14', '+2'], ['CON', '15', '+2'], ['INT', '8', '-1'], ['SAB', '13', '+1'], ['CAR', '10', '+0']]);
   eq('resistências: FOR e CON proficientes', chips(sectionByTitle(sheet, 'Testes de resistência')), [['FOR ●', '+4'], ['DES', '+2'], ['CON ●', '+4'], ['INT', '-1'], ['SAB', '+1'], ['CAR', '+0']]);
@@ -118,6 +118,8 @@ const titles = sheet => sections(sheet).map(s => byClass(s, 'sheet-section-title
   const sheet = sheetOf(raw);
   eq('Vida e Fadiga atuais aparecem', chips(sectionByTitle(sheet, 'Resumo')).slice(0, 2), [['Vida', '3 / 7'], ['Fadiga', '1 / 13']]);
   eq('estatísticas de jogo', lines(sectionByTitle(sheet, 'Estatísticas de jogo')).map(p => p[1]), ['4', '37', '2', '1', '9']);
+  const loadChip = byClass(sectionByTitle(sheet, 'Resumo'), 'sheet-chip')[6];
+  eq('carga da maga com cota de malha (60 lb, limite 40): sobrecarregada, em destaque', [chips(sectionByTitle(sheet, 'Resumo'))[6], loadChip.className.includes('sheet-chip-warn'), loadChip.attrs.title.includes('5 × FOR')], [['Carga', '60 / 40 lb'], true, true]);
   check('armadura sem proficiência gera aviso', byClass(sheet, 'sheet-warning').length === 1 && byClass(sheet, 'sheet-warning')[0].textContent.includes('sem proficiência'));
   check('deslocamento reduzido por FOR insuficiente (cota de malha exige 13; FOR 8)', chips(sectionByTitle(sheet, 'Resumo'))[4][1] === '20 pés', chips(sectionByTitle(sheet, 'Resumo'))[4][1]);
 }

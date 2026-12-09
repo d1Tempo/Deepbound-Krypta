@@ -66,7 +66,7 @@ const bagIds = i => PartyState.getMember(i).character.progress.inventory.map(r =
   PartyState.select(1);
   eq('trocar a seleção mostra a bolsa de outro personagem (Helga)', [title.textContent, count.textContent], ['Inventário | Helga Forjaluz', '1 / 20']);
   let first = slots()[0];
-  eq('Helga: a poção aparece no slot 1', [first.attrs.title, byClass(first, 'pixel-icon')[0].src], ['Poção de Cura', 'assets/items/potion_healing.png']);
+  eq('Helga: a poção aparece no slot 1', [first.attrs.title, byClass(first, 'pixel-icon')[0].src], ['Poção de Cura — clique para beber', 'assets/items/potion_healing.png']);
   PartyState.select(3);
   eq('Aelindra: a adaga', [title.textContent, slots()[0].attrs.title], ['Inventário | Aelindra Lúmen', 'Adaga — clique para segurar']);
   PartyState.select(0);
@@ -111,7 +111,17 @@ const bagIds = i => PartyState.getMember(i).character.progress.inventory.map(r =
   PartyState.select(1);
   toasts.length = 0;
   slots()[0].fire('click');
-  eq('poção não é equipável: clicar não faz nada ainda', [toasts.length, PartyState.getMember(1).character.progress.inventory.length], [0, 1]);
+  eq('poção com Vida cheia: avisa e não gasta', [toasts[0] && toasts[0].msg, PartyState.getMember(1).character.progress.inventory.length], ['Helga Forjaluz está com a Vida cheia: guarde Poção de Cura para depois.', 1]);
+  check('a dica da poção diz para beber', slots()[0].attrs.title === 'Poção de Cura — clique para beber' && slots()[0].className.includes('usable'), slots()[0].attrs.title);
+  PartyState.getMember(1).character.progress.hp = 1;
+  toasts.length = 0;
+  slots()[0].fire('click');
+  const healed = PartyState.getMember(1).character.progress.hp - 1;
+  check('clicar na poção cura de 4 a 10, avisa e a poção some da bolsa', healed >= 4 && healed <= 10 && toasts[0].msg === 'Helga Forjaluz bebeu Poção de Cura e recuperou ' + healed + ' de Vida.' && PartyState.getMember(1).character.progress.inventory.length === 0 && count.textContent === '0 / 20', toasts[0] && toasts[0].msg);
+  PI.receive('ration'); PartyState.getMember(1).character.progress.fp = 4;
+  toasts.length = 0;
+  slots()[0].fire('click');
+  eq('comer a ração: +6 de Fadiga', [toasts[0].msg, PartyState.getMember(1).character.progress.fp], ['Helga Forjaluz comeu Ração e recuperou 6 de Fadiga.', 10]);
   void potionTest;
 
   // Vestir peças e armaduras clicando na bolsa

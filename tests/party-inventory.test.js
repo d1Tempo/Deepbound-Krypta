@@ -198,6 +198,36 @@ const valid = i => CharacterSchema.validate(PartyState.getMember(i).character).o
   const snap = JSON.stringify(PartyState.getMember(2).character.progress);
   eq('bolsa cheia: não tira nada e não altera nada', [PI.unequipBody(2, 'torso').reason, JSON.stringify(PartyState.getMember(2).character.progress) === snap], ['bag_full', true]);
 
+  // --- Poções e comida
+  await fresh(1);   // Helga: poção de cura na bolsa; Vida 12 e Fadiga 16
+  const prog = i => PartyState.getMember(i).character.progress;
+  eq('dados: no mínimo, no máximo e entrada inválida', [PI.rollDice('2d4', () => 0), PI.rollDice('2d4', () => 0.999), PI.rollDice('1d20', () => 0.5), PI.rollDice('xx', () => 0)], [2, 8, 11, 0]);
+  r = PI.use(1, 0);
+  eq('Vida cheia: a poção não é gasta', [r.ok, r.reason, r.kind, ids(1)], [false, 'already_full', 'hp', ['potion_healing']]);
+  prog(1).hp = 3;
+  r = PI.use(1, 0, () => 0);
+  eq('poção de cura com os dados no mínimo (2 + 2 = 4): Vida sobe e a poção some', [r.ok, r.kind, r.amount, prog(1).hp, ids(1)], [true, 'hp', 4, 7, []]);
+  bag(1).push('potion_healing'); prog(1).hp = 3;
+  r = PI.use(1, 0, () => 0.999);
+  eq('cura limitada ao que falta (10 rolados, só cabem 9)', [r.amount, prog(1).hp], [9, 12]);
+  bag(1).push('potion_healing'); prog(1).hp = 1;
+  const heals = []; for (let i = 0; i < 300; i++) { bag(1).splice(0, 1, 'potion_healing'); prog(1).hp = 1; heals.push(PI.use(1, 0).amount); }
+  eq('com dados de verdade: sempre de 4 a 10 (2d4 + 2)', [Math.min(...heals) >= 4, Math.max(...heals) <= 10, new Set(heals).size > 3], [true, true, true]);
+  bag(1).length = 0; prog(1).fp = 2;
+  PI.receive('ration'); PI.receive('potion_vigor');
+  r = PI.use(1, 0);
+  eq('ração: +6 de Fadiga', [r.ok, r.kind, r.amount, prog(1).fp, ids(1)], [true, 'fp', 6, 8, ['potion_vigor']]);
+  r = PI.use(1, 0);
+  eq('poção de vigor: +10, limitada ao que falta (16 − 8 = 8)', [r.amount, prog(1).fp, ids(1)], [8, 16, []]);
+  PI.receive('ration');
+  eq('Fadiga cheia: a ração não é gasta', [PI.use(1, 0).reason, PI.use(1, 0).kind, ids(1)], ['already_full', 'fp', ['ration']]);
+  const wBefore = PartyState.getMember(1).derived.load.weight;
+  prog(1).fp = 1; PI.use(1, 0);
+  eq('comer a ração diminui a carga em 2 lb (a ficha é recalculada)', [wBefore - PartyState.getMember(1).derived.load.weight], [2]);
+  PI.receive('dagger');
+  eq('item sem efeito, posição inválida e personagem inexistente', [PI.use(1, 0).reason, PI.use(1, 5).reason, PI.use(1, -1).reason, PI.use(1, 0.5).reason, PI.use(9, 0).reason], ['not_usable', 'bad_slot', 'bad_slot', 'bad_slot', 'no_member']);
+  check('os dados continuam válidos depois de usar itens', valid(1));
+
   // --- Avisos à interface
   await fresh(0);
   let notified = 0;

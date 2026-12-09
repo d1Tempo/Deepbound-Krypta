@@ -133,7 +133,7 @@ eq('montante e arco longo são de duas mãos; espada longa não', ['greatsword',
 
 // 5b) Ícones de pixel art: todo item de mão (arma, escudo, poção) tem seu PNG, e há silhuetas para as mãos livres
 for (const item of ItemCatalog.all()) {
-  if (['weapon', 'shield', 'potion', 'key', 'map', 'coin', 'armor', 'piece'].includes(item.type)) {
+  if (['weapon', 'shield', 'potion', 'key', 'map', 'coin', 'armor', 'piece', 'food'].includes(item.type)) {
     check('ícone existe: ' + item.id, typeof item.icon === 'string' && fs.existsSync(path.join(__dirname, '..', item.icon)), item.icon);
   }
 }
@@ -154,6 +154,27 @@ eq('teto de Classe de Armadura (placas 18 + escudo 2 + 3 peças = 23, limitado a
   rejects('anel no pescoço', r => { r.progress.equipment.neck = 'copper_ring'; });
   rejects('botas na cabeça', r => { r.progress.equipment.head = 'leather_boots'; });
   rejects('peça na mão', r => { r.progress.hands.left = 'iron_helm'; });
+}
+
+// 5d) Pesos, carga, poções e comida
+check('todo item tem peso numérico não negativo', ItemCatalog.all().every(i => typeof i.weight === 'number' && i.weight >= 0));
+eq('pesos do SRD (cota de malha, montante, escudo, poção de cura, adaga, placas)', ['chain_mail', 'greatsword', 'shield', 'potion_healing', 'dagger', 'plate'].map(id => ItemCatalog.get(id).weight), [55, 6, 6, 0.5, 1, 65]);
+eq('efeitos de poções e comida', ['potion_healing', 'potion_vigor', 'ration'].map(id => ItemCatalog.get(id).effect), [{ kind: 'heal', dice: '2d4', bonus: 2 }, { kind: 'restore_fp', amount: 10 }, { kind: 'restore_fp', amount: 6 }]);
+eq('só poções e comida têm efeito', ItemCatalog.all().filter(i => i.effect).map(i => i.id).sort(), ['potion_healing', 'potion_vigor', 'ration']);
+eq('peso carregado dos 6 personagens iniciais (mãos + corpo + bolsa)', CharacterPresets.all().map(p => CharacterProviders.build(p).derived.load.weight), [61, 55.5, 13, 5, 64, 17]);
+eq('limites de carga (5 × FOR e 10 × FOR)', CharacterPresets.all().map(p => { const l = CharacterProviders.build(p).derived.load; return l.lightLimit + '/' + l.heavyLimit; }), ['75/150', '65/130', '40/80', '40/80', '80/160', '65/130']);
+eq('todos começam sem sobrecarga', CharacterPresets.all().map(p => CharacterProviders.build(p).derived.load.level), ['light', 'light', 'light', 'light', 'light', 'light']);
+eq('moedas pesam 0,02 cada (50 por libra) e a pilha multiplica', [EquipmentRules.itemWeight({ id: 'gold_coin', count: 50 }), EquipmentRules.itemWeight('gold_coin'), EquipmentRules.itemWeight('lightsaber')], [1, 0.02, 0]);
+eq('níveis de carga: leve, sobrecarregado, muito sobrecarregado (FOR 8: 40 e 80)', [40, 40.1, 80, 80.1].map(w => EquipmentRules.loadLevel(w, 8).level), ['light', 'encumbered', 'encumbered', 'heavy']);
+{
+  const load = raw => CharacterProviders.build(raw).derived.load;
+  const mage = clone(preset('preset-mago-elfo-f'));
+  mage.progress.equipment = { torso: 'plate' };
+  eq('maga (FOR 8) com armadura de placas: 65 + 4 + 1 = 70 lb, sobrecarregada', [load(mage).weight, load(mage).level], [70, 'encumbered']);
+  mage.progress.inventory = ['plate', 'splint', 'dagger'];
+  eq('com mais armaduras na bolsa passa de 80 lb: muito sobrecarregada', load(mage).level, 'heavy');
+  const coins = clone(preset('preset-guerreiro-anao-m')); coins.progress.inventory = [{ id: 'gold_coin', count: 99 }];
+  eq('99 moedas pesam 1,98 lb (a ficha arredonda a carga para uma casa decimal)', [Math.round((EquipmentRules.carriedWeight(CharacterSchema.validate(coins).value.progress) - 61) * 100) / 100, load(coins).weight], [1.98, 63]);
 }
 
 // 6) Validação: o que deve ser rejeitado (entrada externa é não confiável)
