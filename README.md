@@ -295,6 +295,16 @@ No Safari, o recarregamento forçado é Shift + clique no botão de recarregar (
     - **Arma quebrada (proposta).** Ao chegar a 0 a arma fica **quebrada**: não ataca mais (o personagem luta desarmado) e o ícone aparece rachado, até ser trocada ou **consertada** (por exemplo, com um kit de conserto encontrado na masmorra). Uma arma quebrada não desaparece. Isso evita frustração e protege itens NFT, que nunca devem ser destruídos.
     - **Escudos e armaduras:** na primeira versão não desgastam.
 
+14. **Fadiga, peso, comida e descanso.** *Itens usáveis e peso já estão implementados; o consumo de Fadiga, o descanso e a vigília estão em proposta (a calibrar).* Os personagens se cansam ao andar e ao lutar. Quando a Fadiga chega a zero, passam a perder Vida a cada ação. Voltam a se recuperar descansando, comendo ou bebendo uma poção.
+
+    - **Peso e carga (implementado).** Todo item tem um peso em libras (SRD 5.1 para armas, armaduras, escudo e poção; valores próprios para peças, chaves, Mapa e moedas, que pesam 0,02 cada). A ficha mostra a **Carga** (peso carregado / limite) e a destaca em amarelo (sobrecarregado: acima de **5 × FOR**) ou em vermelho (muito sobrecarregado: acima de **10 × FOR**), os limites da regra opcional do SRD. Com o equipamento inicial, todos começam sem sobrecarga (Durgan 61 de 75 lb, Helga 55,5 de 65, Cassian 64 de 80, Elara 17 de 65, Sylvar 13 de 40, Aelindra 5 de 40).
+    - **Itens usáveis (implementado).** Clicar numa poção ou comida na bolsa a usa no dono da bolsa: **Poção de Cura** (2d4 + 2 de Vida), **Poção de Vigor** (+10 de Fadiga) e **Ração** (+6 de Fadiga). O item só é gasto se houver o que recuperar (Vida ou Fadiga já cheias avisam e não gastam). Em batalha, usar um item consumirá o turno do personagem.
+    - **Fadiga ao andar (proposta).** Cada personagem gasta **1 de Fadiga a cada `(40 + 5 × modificador de CON)` passos** (mínimo 20), e a carga acelera o gasto: leve ×1, sobrecarregado ×1,5 e muito sobrecarregado ×2,5 (os passos por ponto são divididos por esse fator). Com a Fadiga máxima igual à Constituição, uma barra cheia dura cerca de **750 passos** para o Durgan, **880** para a Helga, **700** para o Sylvar, o Cassian e a Elara, e **585** para a Aelindra. Como referência real, em um jogo anterior o jogador deu 1.318 passos em cerca de 1,7 mapa (69% do mapa 2 explorado), ou seja, uns 780 passos por mapa: a ideia é cada personagem precisar de **mais ou menos uma refeição ou um descanso por mapa**.
+    - **Fadiga em combate (proposta).** Atacar gasta **1** (arma leve ou de uma mão) ou **2** (arma pesada ou de duas mãos); conjurar gasta **1 por nível da magia** (truque: 1). Fugir segue o custo por passo.
+    - **Fadiga zero (proposta).** O personagem perde **1 de Vida a cada 8 passos** e **1 de Vida a cada ação de combate** (atacar ou conjurar). O esgotamento **não mata sozinho**: a Vida para em 1, e só o dano de combate pode matar. A HUD mostra um aviso de exausto.
+    - **Descanso (proposta).** Um botão na tela e a tecla **R** iniciam o descanso, que só vale sem inimigos em casa adjacente. O descanso tem **4 vigílias**, uma por personagem, **na ordem da formação** (frente-esquerda, frente-direita, trás-esquerda, trás-direita). Cada vigília recupera **25% da Fadiga máxima** de cada um, exceto de quem está de vigília, que recupera metade naquele período. Cada descanso recupera ainda **10% da Vida máxima** (mínimo 1) e consome **1 ração por personagem**; sem ração, só se recupera metade da Fadiga e nenhuma Vida.
+    - **Ataque durante o descanso (proposta).** Cada vigília tem **12% de chance** de um ataque (a calibrar por mapa). Se acontece, o personagem de vigília faz o **teste de vigília: d20 + modificador de INT + modificador de SAB + bônus de proficiência, se for proficiente em Percepção**, contra uma dificuldade que cresce com o mapa (proposta: 12 no mapa 1, mais 1 por mapa). **Resultado igual ou 5 acima da dificuldade:** a equipe está alerta e **ataca primeiro** (os inimigos perdem o primeiro turno). **Entre a dificuldade e 4 acima:** início normal. **Abaixo da dificuldade:** a equipe é **pega de surpresa** e os inimigos agem primeiro. Qualquer um dos resultados inicia o modo de combate.
+
 ### Decisões já tomadas
 
 - Combate **por turnos**, com **10 segundos** por ação e perda do turno se o tempo acabar.
@@ -309,6 +319,8 @@ No Safari, o recarregamento forçado é Shift + clique no botão de recarregar (
 - **Fuga** andando para trás ou para os lados; girar não é fuga.
 - Os 6 personagens básicos são de **nível 1 e não evoluem**; o jogador encontra **heróis melhores** nas masmorras e os troca pelos da equipe. Heróis de nível alto serão NFTs no futuro.
 - **Itens** (espadas, escudos, peças de armadura) também poderão ser NFTs no futuro.
+- **Poções e comida são usáveis** pela bolsa (clique): Poção de Cura, Poção de Vigor e Ração. Todo item tem **peso**, e a ficha mostra a **carga** com os limites do SRD (5 × FOR e 10 × FOR).
+- A **Fadiga** será consumida ao andar e em ações de combate, e, em zero, o personagem perde Vida. Descanso, vigília e ataque durante o descanso estão em proposta (diretriz 14).
 - **Níveis suportados: de 1 a 5** (heróis encontrados e NFTs). O motor calcula por nível e rejeita o que estiver fora da faixa.
 - **Proficiências** com armas e armaduras são "tem ou não tem" (regra do SRD), e não habilidades com nível.
 - Cada personagem tem uma **silhueta de equipamento** com slots nas partes do corpo (implementada na ficha).
@@ -327,22 +339,24 @@ No Safari, o recarregamento forçado é Shift + clique no botão de recarregar (
 1. **Versão do SRD:** 5.1 (2014, "raças") ou 5.2.1 (2024, "espécies"). Proposta: 5.1.
 2. **Heróis encontrados:** como aparecem (sala, herói preso, evento)? Custam moedas? Que nível aparece em cada mapa? O herói substituído é descartado ou fica guardado? O herói encontrado vem com equipamento?
 3. **Calibrar as peças:** quantas peças de ferro somam +1 de Classe de Armadura (hoje elmo, braceletes e grevas, até +3), o teto de 22, e quais peças terão propriedades mágicas (resistências, atributos). Os slots (11) já estão definidos e implementados.
-4. **Itens:** categorias, raridade e tabela de itens encontrados em cada mapa; quais armas têm duas mãos, alcance ou arremesso.
-5. **Ordem dos turnos:** iniciativa do SRD, com equipe e inimigos misturados (proposta), ou a equipe inteira primeiro, na ordem da formação, e depois os inimigos? Quando o contador volta (o inimigo avançou ou a equipe voltou a avançar), a ordem recomeça do início ou continua de onde parou?
-6. **Pausa do tempo:** pausar com a aba oculta e com menu aberto (proposta)?
-7. **Detalhes de alcance:** a lança empunhada de quem está atrás escolhe o alvo ao acaso entre os da primeira fileira, ou usa a sua coluna? Armas de longo alcance de quem está na frente atacam o inimigo à frente ou ao acaso? Armas corpo a corpo comuns nas mãos de quem está atrás têm algum efeito (proposta: nenhum)?
-8. **Magias em aliados:** como é o clique? (proposta: clicar no scroll ou na magia e, em seguida, na foto do aliado, tudo dentro dos 10 segundos). Um aliado derrotado pode receber cura?
-9. **Calibrar o ritmo dos inimigos** com monstros reais: rodadas de 8 s e carência de 3 s fora do contador, perseguição de 1 casa a cada 4 s, e se o avanço de um inimigo consome o turno dele (proposta: sim, no lugar do ataque).
-10. **Detalhes da bolsa:** se a bolsa de quem deve receber estiver cheia (proposta: o item vai para o próximo personagem com espaço; se todos estiverem cheios, não é pego). As chaves e o Mapa valem para a equipe enquanto qualquer personagem os carregar. As moedas formam uma pilha (até 99) na bolsa do portador. O que acontece com as moedas e os itens se o portador cair ou for substituído, e quem passa a ser o novo portador (proposta: a próxima primeira moeda vai para o selecionado).
-11. **Seleção e Vida zero:** se o personagem selecionado cai, quem fica selecionado? (proposta: o próximo que estiver de pé, na ordem da formação).
-12. **Armas de duas mãos** ocupam as duas mãos? (Hoje o HUD já mostra um slot largo para a arma de duas mãos; é só uma proposta.)
-13. **Trocar equipamento em batalha:** trocar a arma da mão ou guardá-la custa a ação do turno (proposta: sim)?
-14. **Desgaste das armas:** o que gasta durabilidade (1 por ataque, como proposto, ou só ao acertar ou nas falhas críticas)? Os valores por tipo de arma estão bons? Arma quebrada fica inutilizável e pode ser consertada (proposta) ou some? Como se conserta (kit de conserto, ferreiro, magia)? Escudos e armaduras também desgastam no futuro?
-15. **Fadiga:** regra de gasto (por ação?) e de recuperação (por turno, por descanso, com poções).
-16. **Arte:** rostos dos 6 personagens (proposta: pixel art 64×64, no mesmo estilo das texturas), ícones de itens e de mãos, e a silhueta. Quem produz? Hoje: retratos provisórios e ícones de pixel art (armas, escudo, poção e silhuetas de mão), todos gerados por código; as armaduras ainda não têm ícone.
-17. **Persistência:** salvar e carregar a equipe e o progresso (local, e depois com web3).
-18. **Vida zero e derrota:** o que acontece com um personagem derrotado (inconsciente, morto, reanimável)? E se a equipe inteira cair?
-19. **Revisão jurídica** antes de qualquer venda de NFTs (veja "Licenças e créditos").
+4. **Fadiga (valores):** passos por ponto de Fadiga (40 + 5 × mod de CON) e os multiplicadores de carga, custos de combate (1 ou 2 por ataque, 1 por nível de magia), e a Fadiga zero (1 de Vida a cada 8 passos ou ação; o esgotamento não mata, a Vida para em 1).
+5. **Descanso e vigília (valores):** 4 vigílias na ordem da formação, 12% de chance de ataque por vigília, Vida recuperada por descanso (10%), ração por personagem, e o teste de vigília (d20 + INT + SAB + proficiência em Percepção) com dificuldade 12 + 1 por mapa e as três consequências (ataca primeiro, normal, surpresa). Onde se acha comida na masmorra.
+6. **Itens:** categorias, raridade e tabela de itens encontrados em cada mapa; quais armas têm duas mãos, alcance ou arremesso.
+7. **Ordem dos turnos:** iniciativa do SRD, com equipe e inimigos misturados (proposta), ou a equipe inteira primeiro, na ordem da formação, e depois os inimigos? Quando o contador volta (o inimigo avançou ou a equipe voltou a avançar), a ordem recomeça do início ou continua de onde parou?
+8. **Pausa do tempo:** pausar com a aba oculta e com menu aberto (proposta)?
+9. **Detalhes de alcance:** a lança empunhada de quem está atrás escolhe o alvo ao acaso entre os da primeira fileira, ou usa a sua coluna? Armas de longo alcance de quem está na frente atacam o inimigo à frente ou ao acaso? Armas corpo a corpo comuns nas mãos de quem está atrás têm algum efeito (proposta: nenhum)?
+10. **Magias em aliados:** como é o clique? (proposta: clicar no scroll ou na magia e, em seguida, na foto do aliado, tudo dentro dos 10 segundos). Um aliado derrotado pode receber cura?
+11. **Calibrar o ritmo dos inimigos** com monstros reais: rodadas de 8 s e carência de 3 s fora do contador, perseguição de 1 casa a cada 4 s, e se o avanço de um inimigo consome o turno dele (proposta: sim, no lugar do ataque).
+12. **Detalhes da bolsa:** se a bolsa de quem deve receber estiver cheia (proposta: o item vai para o próximo personagem com espaço; se todos estiverem cheios, não é pego). As chaves e o Mapa valem para a equipe enquanto qualquer personagem os carregar. As moedas formam uma pilha (até 99) na bolsa do portador. O que acontece com as moedas e os itens se o portador cair ou for substituído, e quem passa a ser o novo portador (proposta: a próxima primeira moeda vai para o selecionado).
+13. **Seleção e Vida zero:** se o personagem selecionado cai, quem fica selecionado? (proposta: o próximo que estiver de pé, na ordem da formação).
+14. **Armas de duas mãos** ocupam as duas mãos? (Hoje o HUD já mostra um slot largo para a arma de duas mãos; é só uma proposta.)
+15. **Trocar equipamento em batalha:** trocar a arma da mão ou guardá-la custa a ação do turno (proposta: sim)?
+16. **Desgaste das armas:** o que gasta durabilidade (1 por ataque, como proposto, ou só ao acertar ou nas falhas críticas)? Os valores por tipo de arma estão bons? Arma quebrada fica inutilizável e pode ser consertada (proposta) ou some? Como se conserta (kit de conserto, ferreiro, magia)? Escudos e armaduras também desgastam no futuro?
+17. **Fadiga:** regra de gasto (por ação?) e de recuperação (por turno, por descanso, com poções).
+18. **Arte:** rostos dos 6 personagens (proposta: pixel art 64×64, no mesmo estilo das texturas), ícones de itens e de mãos, e a silhueta. Quem produz? Hoje: retratos provisórios e ícones de pixel art (armas, escudo, poção e silhuetas de mão), todos gerados por código; as armaduras ainda não têm ícone.
+19. **Persistência:** salvar e carregar a equipe e o progresso (local, e depois com web3).
+20. **Vida zero e derrota:** o que acontece com um personagem derrotado (inconsciente, morto, reanimável)? E se a equipe inteira cair?
+21. **Revisão jurídica** antes de qualquer venda de NFTs (veja "Licenças e créditos").
 
 ### Como testar a camada de dados
 
@@ -407,14 +421,15 @@ As regras (`character-rules.js`) e o formato (`character-schema.js`) são funç�
 1. **Diretrizes** (esta seção) e decisão dos pontos em aberto.
 2. **Camada de dados:** formato dos personagens e dos itens, regras do SRD (por nível, dentro da faixa suportada), proficiências, os 6 personagens, os itens básicos e os provedores predefinidos, com testes automáticos. **Estado: personagens, regras (níveis 1 a 5), itens-base, equipamento e `PresetProvider` prontos e testados; faltam o formato e o provedor de itens NFT (etapa 11).**
 3. **HUD 2 × 2 estático:** os 4 slots (rosto, nome, barras, mãos), sem interação. Aqui a janela de personagem antiga sai de cena. **Estado: pronto. A janela antiga continua no código, escondida por CSS (`css/party.css`), até a etapa 7.**
-4. **Seleção e bolsa por personagem.** *Pronto:* seleção com borda branca; bolsas individuais ligadas ao jogo (`party-inventory.js`, `party-bag-hud.js`, `interactions.js`, `game.js`, `ui/hud.js`): Mapa e chaves vão para o selecionado, as moedas para o portador, a janela mostra "Inventário | Nome"; **clique numa arma ou escudo da bolsa** troca o que o personagem segura e **botão direito numa mão** guarda o item na bolsa. *Falta:* beber poções e o desgaste das armas.
+4. **Seleção e bolsa por personagem.** *Pronto:* seleção com borda branca; bolsas individuais ligadas ao jogo (`party-inventory.js`, `party-bag-hud.js`, `interactions.js`, `game.js`, `ui/hud.js`): Mapa e chaves vão para o selecionado, as moedas para o portador, a janela mostra "Inventário | Nome"; **clique numa arma ou escudo da bolsa** troca o que o personagem segura e **botão direito numa mão** guarda o item na bolsa. *Pronto também:* poções e comida usáveis pela bolsa, pesos e carga na ficha. *Falta:* o desgaste das armas.
 5. **Trocar de lugar e ficha.** *Pronto:* trocar dois personagens de lugar por **arrasto** ou pelo botão **⇄** (fora de batalha; a seleção acompanha o personagem); duplo clique (ou Shift+Enter) abre a **ficha**, que ocupa o lugar do painel "Equipe" e fecha pela miniatura do rosto, pelo X ou por Esc. A ficha mostra resumo, atributos, resistências, habilidades, proficiências, magias, traços e estatísticas de jogo. *Falta:* a silhueta de equipamento (etapa 6).
 6. **Silhueta de equipamento:** *pronto* (bloco "Equipamento" da ficha, 11 slots, vestir pela bolsa e guardar pela silhueta, ícones de pixel art das 12 armaduras e de 7 peças). Os valores de Classe de Armadura das peças são propostas a calibrar.
 7. **Remoção do código antigo** (`player/character.js`, as funções de personagem em `ui/hud.js`, a janela antiga no `index.html` e o CSS correspondente).
-8. **Combate por turnos:** gerenciador de turnos (iniciativa, fila, temporizador, turno perdido e pausas), destaque do personagem ativo e contagem regressiva na HUD. Pode ser testado antes dos inimigos existirem, com combatentes de teste.
-9. **Ações das mãos** (atacar, conjurar, beber, passar), sobre o gerenciador de turnos.
-10. **Heróis encontrados** na masmorra e troca de membros da equipe.
-11. **NFTs:** `NftProvider` e `NftItemProvider`, e carregamento a partir da carteira.
+8. **Fadiga, descanso e vigília** (diretriz 14): consumo de Fadiga por passos e ações, Fadiga zero, botão e tecla de descanso, vigília na ordem da formação e ataque durante o descanso. Precisa ligar ao código de movimento do jogo (`player/movement.js`, `player/input.js`). *Já pronto:* itens usáveis (poções e ração) e peso e carga.
+9. **Combate por turnos:** gerenciador de turnos (iniciativa, fila, temporizador, turno perdido e pausas), destaque do personagem ativo e contagem regressiva na HUD. Pode ser testado antes dos inimigos existirem, com combatentes de teste.
+10. **Ações das mãos** (atacar, conjurar, beber, passar), sobre o gerenciador de turnos.
+11. **Heróis encontrados** na masmorra e troca de membros da equipe.
+12. **NFTs:** `NftProvider` e `NftItemProvider`, e carregamento a partir da carteira.
 
 ## Git (guardar versões e poder desfazer)
 
