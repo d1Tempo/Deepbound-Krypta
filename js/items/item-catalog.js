@@ -3,6 +3,7 @@
  * Catálogo de itens-base (dados puros), com números do SRD 5.1: armas, armaduras, escudo e poção de cura.
  * Os itens são identificados por um "id" estável (ex.: 'longsword'). Personagens e inventários guardam apenas o id.
  * Um item guardado em mão, equipamento ou bolsa é o id (texto) ou uma instância { id, count?, durability? }.
+ * "weight" é o peso de uma unidade, em libras (uma pilha pesa weight × quantidade).
  * Todo item de mão ou de corpo (arma, escudo, poção, armadura, peça) tem um ícone em pixel art em assets/items/<id>.png.
  * Propriedades das armas: finesse (acuidade), light (leve), heavy (pesada), thrown (arremesso), versatile (versátil),
  * two_handed (duas mãos), ammunition (munição), loading (recarga).
@@ -52,15 +53,27 @@ const ItemCatalog = (function () {
     battleaxe: 50, warhammer: 70, longbow: 40, hand_crossbow: 40
   };
 
+  // Pesos em libras (SRD 5.1 para armas, armaduras, escudo e poção; as peças e itens do jogo são valores próprios, a calibrar).
+  const WEIGHTS = {
+    dagger: 1, dart: 0.25, sling: 0, quarterstaff: 4, mace: 4, spear: 3, handaxe: 2, light_hammer: 2, light_crossbow: 5,
+    shortbow: 2, longsword: 3, greatsword: 6, rapier: 2, shortsword: 2, battleaxe: 4, warhammer: 2, longbow: 2, hand_crossbow: 3,
+    padded: 8, leather: 10, studded_leather: 13, hide: 12, chain_shirt: 20, scale_mail: 45, breastplate: 20, half_plate: 40,
+    ring_mail: 40, chain_mail: 55, splint: 60, plate: 65,
+    iron_helm: 4, bronze_amulet: 0.5, iron_bracers: 4, leather_gloves: 1, iron_greaves: 8, leather_boots: 3, copper_ring: 0.1
+  };
+
   const items = {};
   for (const w of WEAPON_LIST) {
-    items[w.id] = Object.freeze(Object.assign({ type: 'weapon', slot: 'hand', twoHanded: w.properties.includes('two_handed'), icon: 'assets/items/' + w.id + '.png', maxDurability: MAX_DURABILITY[w.id] }, w));
+    items[w.id] = Object.freeze(Object.assign({ type: 'weapon', slot: 'hand', twoHanded: w.properties.includes('two_handed'), icon: 'assets/items/' + w.id + '.png', maxDurability: MAX_DURABILITY[w.id], weight: WEIGHTS[w.id] }, w));
   }
   for (const a of ARMOR_LIST) {
-    items[a.id] = Object.freeze(Object.assign({ type: 'armor', slot: 'torso', icon: 'assets/items/' + a.id + '.png' }, a));
+    items[a.id] = Object.freeze(Object.assign({ type: 'armor', slot: 'torso', icon: 'assets/items/' + a.id + '.png', weight: WEIGHTS[a.id] }, a));
   }
-  items.shield = Object.freeze({ id: 'shield', name: 'Escudo', type: 'shield', slot: 'hand', acBonus: 2, icon: 'assets/items/shield.png' });
-  items.potion_healing = Object.freeze({ id: 'potion_healing', name: 'Poção de Cura', type: 'potion', slot: 'hand', icon: 'assets/items/potion_healing.png', effect: Object.freeze({ kind: 'heal', dice: '2d4', bonus: 2 }) });
+  items.shield = Object.freeze({ id: 'shield', name: 'Escudo', type: 'shield', slot: 'hand', acBonus: 2, weight: 6, icon: 'assets/items/shield.png' });
+  items.potion_healing = Object.freeze({ id: 'potion_healing', name: 'Poção de Cura', type: 'potion', slot: 'hand', weight: 0.5, icon: 'assets/items/potion_healing.png', effect: Object.freeze({ kind: 'heal', dice: '2d4', bonus: 2 }) });
+  // Poção de Vigor e Ração: recuperam Fadiga (regra própria do jogo, a calibrar).
+  items.potion_vigor = Object.freeze({ id: 'potion_vigor', name: 'Poção de Vigor', type: 'potion', slot: 'hand', weight: 0.5, icon: 'assets/items/potion_vigor.png', effect: Object.freeze({ kind: 'restore_fp', amount: 10 }) });
+  items.ration = Object.freeze({ id: 'ration', name: 'Ração', type: 'food', slot: 'bag', weight: 2, icon: 'assets/items/ration.png', effect: Object.freeze({ kind: 'restore_fp', amount: 6 }) });
   // Peças complementares da silhueta (elmo, amuleto, braceletes, luvas, grevas, botas, anel). acBonus: só as reforçadas (de ferro)
   // somam +1 de Classe de Armadura (proposta, a calibrar). O teto de CA está em EquipmentRules.AC_CAP.
   const PIECE_LIST = [
@@ -73,15 +86,15 @@ const ItemCatalog = (function () {
     { id: 'copper_ring',    name: 'Anel de Cobre',       slot: 'ring', acBonus: 0 }
   ];
   for (const piece of PIECE_LIST) {
-    items[piece.id] = Object.freeze({ id: piece.id, name: piece.name, type: 'piece', slot: piece.slot, acBonus: piece.acBonus, icon: 'assets/items/' + piece.id + '.png' });
+    items[piece.id] = Object.freeze({ id: piece.id, name: piece.name, type: 'piece', slot: piece.slot, acBonus: piece.acBonus, weight: WEIGHTS[piece.id], icon: 'assets/items/' + piece.id + '.png' });
   }
 
   // Itens que vão para a bolsa (não são vestidos nem seguram na mão). "mapBound": somem ao trocar de mapa.
-  items.key_iron = Object.freeze({ id: 'key_iron', name: 'Chave de Ferro', type: 'key', slot: 'bag', icon: 'assets/keys/iron.png', mapBound: true });
-  items.key_gold = Object.freeze({ id: 'key_gold', name: 'Chave de Ouro', type: 'key', slot: 'bag', icon: 'assets/keys/gold.png', mapBound: true });
-  items.enchanted_map = Object.freeze({ id: 'enchanted_map', name: 'Mapa Encantado', type: 'map', slot: 'bag', icon: 'assets/keys/map.png', mapBound: true });
+  items.key_iron = Object.freeze({ id: 'key_iron', name: 'Chave de Ferro', type: 'key', slot: 'bag', weight: 0.2, icon: 'assets/keys/iron.png', mapBound: true });
+  items.key_gold = Object.freeze({ id: 'key_gold', name: 'Chave de Ouro', type: 'key', slot: 'bag', weight: 0.2, icon: 'assets/keys/gold.png', mapBound: true });
+  items.enchanted_map = Object.freeze({ id: 'enchanted_map', name: 'Mapa Encantado', type: 'map', slot: 'bag', weight: 0.1, icon: 'assets/keys/map.png', mapBound: true });
   // Moeda: empilhável (até 99 por pilha, ocupando 1 slot da bolsa).
-  items.gold_coin = Object.freeze({ id: 'gold_coin', name: 'Dobrão de Ouro', type: 'coin', slot: 'bag', icon: 'assets/objects/coin_icon.png', stackable: true, maxStack: 99 });
+  items.gold_coin = Object.freeze({ id: 'gold_coin', name: 'Dobrão de Ouro', type: 'coin', slot: 'bag', weight: 0.02, icon: 'assets/objects/coin_icon.png', stackable: true, maxStack: 99 });
   Object.freeze(items);
 
   function has(id) {

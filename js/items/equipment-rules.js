@@ -23,6 +23,27 @@ const EquipmentRules = (function () {
     return BODY_SLOTS.includes(slotId) && item.slot === slotId;
   }
 
+  // Peso carregado (libras): mãos, corpo e bolsa. Uma pilha pesa o peso de uma unidade × a quantidade.
+  function itemWeight(entry) {
+    const item = itemOf(entry);
+    if (!item) return 0;
+    const count = (entry && typeof entry === 'object' && Number.isInteger(entry.count)) ? entry.count : 1;
+    return (item.weight || 0) * count;
+  }
+  function carriedWeight(progress) {
+    let total = 0;
+    for (const h of HAND_SLOTS) total += itemWeight(progress.hands[h]);
+    for (const slot of BODY_SLOTS) total += itemWeight(progress.equipment[slot]);
+    for (const ref of progress.inventory) total += itemWeight(ref);
+    return Math.round(total * 100) / 100;
+  }
+  // Limites de carga do SRD (regra opcional): sobrecarregado acima de 5 × FOR; muito sobrecarregado acima de 10 × FOR.
+  function loadLevel(weight, strScore) {
+    const lightLimit = 5 * strScore;
+    const heavyLimit = 10 * strScore;
+    return { weight: Math.round(weight * 10) / 10, lightLimit, heavyLimit, level: weight > heavyLimit ? 'heavy' : (weight > lightLimit ? 'encumbered' : 'light') };
+  }
+
   // Classe de Armadura: o tronco define a base (tabela do SRD); o escudo soma +2; peças complementares somam seu acBonus.
   function armorClass(opts) {
     const dexMod = opts.dexMod;
@@ -85,5 +106,5 @@ const EquipmentRules = (function () {
     };
   }
 
-  return { BODY_SLOTS, HAND_SLOTS, AC_CAP, slotAccepts, armorClass, armorPenalty, isWeaponProficient, weaponAttack };
+  return { BODY_SLOTS, HAND_SLOTS, AC_CAP, slotAccepts, itemWeight, carriedWeight, loadLevel, armorClass, armorPenalty, isWeaponProficient, weaponAttack };
 })();
