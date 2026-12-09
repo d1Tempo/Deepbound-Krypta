@@ -3,6 +3,7 @@
  * Janela de inventário: mostra a BOLSA do personagem selecionado (não existe inventário geral).
  * O título indica de quem é: "Inventário | Nome". Chaves, Mapa Encantado, moedas e armas aparecem como itens da bolsa.
  *  - Clicar no Mapa Encantado abre ou fecha o mapa.
+ *  - Clicar numa poção ou comida a usa no dono da bolsa (recupera Vida ou Fadiga e consome o item).
  *  - Clicar numa arma ou escudo troca o que o personagem segura; numa armadura ou peça, troca o que veste (o item antigo volta para a bolsa).
  * Todo texto é inserido com textContent (nunca innerHTML). Depende de PartyState, PartyInventory, ItemCatalog e CharacterSchema.
  */
@@ -46,6 +47,21 @@ const PartyBagHud = (function () {
     else toast(failureMessage(result.reason), 'warn');
   }
 
+  function useFromBag(memberIndex, bagSlot, item) {
+    const member = PartyState.getMember(memberIndex);
+    if (!member) return;
+    const name = member.character.identity.name;
+    const result = PartyInventory.use(memberIndex, bagSlot);
+    if (result.ok) {
+      const verb = item.type === 'food' ? ' comeu ' : ' bebeu ';
+      toast(name + verb + item.name + ' e recuperou ' + result.amount + (result.kind === 'hp' ? ' de Vida.' : ' de Fadiga.'), 'success');
+    } else if (result.reason === 'already_full') {
+      toast(result.kind === 'hp' ? name + ' está com a Vida cheia: guarde ' + item.name + ' para depois.' : name + ' está com a Fadiga cheia: guarde ' + item.name + ' para depois.', 'info');
+    } else {
+      toast('Não foi possível usar ' + item.name + '.', 'warn');
+    }
+  }
+
   function buildItemSlot(index, ref, memberIndex) {
     const item = ItemCatalog.resolve(ref);
     const isCoin = item.type === 'coin';
@@ -58,13 +74,16 @@ const PartyBagHud = (function () {
     if (isMap && mapOpen()) cls += ' active-map-slot';
     if (isMap && mapBurning()) cls += ' burning-map-slot';
     if (isCoin && count >= item.maxStack) cls += ' at-max';
+    const usable = Boolean(item.effect);
     if (equippable) cls += ' equippable';
+    if (usable) cls += ' usable';
     const slot = el('div', cls);
 
     let title = item.name;
     if (isMap) title += ' — clique para ' + (mapOpen() ? 'fechar o mapa' : 'abrir o mapa da masmorra');
     else if (isCoin) title += ': ' + count + ' (máximo ' + item.maxStack + ')';
     else if (equippable) title += wearable ? ' — clique para vestir' : ' — clique para segurar';
+    else if (usable) title += item.type === 'food' ? ' — clique para comer' : ' — clique para beber';
     slot.setAttribute('title', title);
 
     if (item.icon) {
@@ -86,6 +105,7 @@ const PartyBagHud = (function () {
 
     if (isMap) slot.addEventListener('click', () => { if (typeof toggleEnchantedMapView === 'function') toggleEnchantedMapView(); });
     else if (equippable) slot.addEventListener('click', () => equipFromBag(memberIndex, index, item));
+    else if (usable) slot.addEventListener('click', () => useFromBag(memberIndex, index, item));
     return slot;
   }
 

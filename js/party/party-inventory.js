@@ -202,6 +202,48 @@ const PartyInventory = (function () {
     return { ok: true };
   }
 
+  // Rola dados do tipo "2d4". rng devolve um número de 0 (inclusive) a 1 (exclusive); o padrão é Math.random.
+  function rollDice(spec, rng) {
+    const m = /^(\d+)d(\d+)$/.exec(spec);
+    if (!m) return 0;
+    const random = rng || Math.random;
+    let total = 0;
+    for (let i = 0; i < Number(m[1]); i++) total += 1 + Math.floor(random() * Number(m[2]));
+    return total;
+  }
+
+  // Beber ou comer um item da bolsa: o efeito vale para o dono da bolsa e o item é consumido.
+  // Não gasta o item se não houver nada a recuperar (Vida ou Fadiga já cheias).
+  function use(memberIndex, bagSlot, rng) {
+    const m = PartyState.getMember(memberIndex);
+    if (!m) return { ok: false, reason: 'no_member' };
+    const inv = m.character.progress.inventory;
+    if (!Number.isInteger(bagSlot) || bagSlot < 0 || bagSlot >= inv.length) return { ok: false, reason: 'bad_slot' };
+    const ref = inv[bagSlot];
+    const item = ItemCatalog.resolve(ref);
+    if (!item || !item.effect) return { ok: false, reason: 'not_usable' };
+    const prog = m.character.progress;
+    const e = item.effect;
+    let amount;
+    if (e.kind === 'heal') {
+      const room = m.derived.maxHp - prog.hp;
+      if (room <= 0) return { ok: false, reason: 'already_full', kind: 'hp' };
+      amount = Math.min(rollDice(e.dice, rng) + (e.bonus || 0), room);
+      prog.hp += amount;
+    } else if (e.kind === 'restore_fp') {
+      const room = m.derived.maxFp - prog.fp;
+      if (room <= 0) return { ok: false, reason: 'already_full', kind: 'fp' };
+      amount = Math.min(e.amount, room);
+      prog.fp += amount;
+    } else {
+      return { ok: false, reason: 'unknown_effect' };
+    }
+    if (ref && typeof ref === 'object' && Number.isInteger(ref.count) && ref.count > 1) inv[bagSlot] = { id: item.id, count: ref.count - 1 };
+    else inv.splice(bagSlot, 1);
+    finish();
+    return { ok: true, kind: e.kind === 'heal' ? 'hp' : 'fp', amount, itemId: item.id };
+  }
+
   // Troca de equipamento: arma ou escudo da bolsa para a mão. O item que estava na mão volta para a bolsa.
   // Arma de duas mãos ocupa as duas mãos (proposta). Falta de espaço cancela tudo, sem alterar nada.
   function equip(memberIndex, bagSlot, handId) {
@@ -261,6 +303,6 @@ const PartyInventory = (function () {
     return { ok: true };
   }
 
-  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody,
+  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody, use, rollDice,
     has, count, totalCoins, coinHolder, syncLegacy };
 })();

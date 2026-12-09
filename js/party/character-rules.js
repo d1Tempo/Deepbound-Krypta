@@ -288,6 +288,7 @@ const CharacterRules = (function () {
       weaponProficiencies,
       armorProficiencies,
       armorPenalty: penalty,
+      load: EquipmentRules.loadLevel(EquipmentRules.carriedWeight(character.progress), scores.str),
       sneakAttackDice: id.class === 'rogue' ? Math.ceil(level / 2) + 'd6' : null,
       spellcasting: spellcastingSummary(id.class, level, mods, pb, subrace),
       features

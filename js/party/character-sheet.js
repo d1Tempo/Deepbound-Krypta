@@ -155,6 +155,9 @@ const CharacterSheet = (function () {
     chips.appendChild(chip('Iniciativa', signed(d.initiative)));
     chips.appendChild(chip('Deslocamento', d.speed + ' pés'));
     chips.appendChild(chip('Proficiência', signed(d.proficiencyBonus)));
+    const loadChip = chip('Carga', d.load.weight + ' / ' + d.load.lightLimit + ' lb', d.load.level === 'heavy' ? 'sheet-chip-danger' : (d.load.level === 'encumbered' ? 'sheet-chip-warn' : ''));
+    loadChip.setAttribute('title', 'Peso carregado / limite sem sobrecarga (5 × FOR). Sobrecarregado acima disso; muito sobrecarregado acima de ' + d.load.heavyLimit + ' lb.');
+    chips.appendChild(loadChip);
     summary.appendChild(chips);
     if (d.armorPenalty.penalized) summary.appendChild(el('div', 'sheet-warning', 'Usa armadura ou escudo sem proficiência: desvantagem em ataques e em testes de FOR e DES, e não conjura magias.'));
     if (d.armorPenalty.stealthDisadvantage) summary.appendChild(el('div', 'sheet-note', 'A armadura que veste dá desvantagem em Furtividade.'));
