@@ -316,6 +316,7 @@ const PartyHud = (function () {
     const cls = el('div', 'party-class', d.className + ' · Nv ' + d.level);
     cls.setAttribute('title', d.raceName + ' · ' + d.className + ' · nível ' + d.level);
     info.appendChild(cls);
+    if (ch.progress.fp === 0) info.appendChild(el('div', 'party-exhausted', 'Exausto'));
     top.appendChild(info);
     slot.appendChild(top);
 
