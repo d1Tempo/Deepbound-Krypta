@@ -330,6 +330,10 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   PartyState.setVitals(0, 999, -4);
   eq('limites respeitados (acima do máximo e abaixo de zero)', PartyState.getMember(0).character.progress.hp + '/' + PartyState.getMember(0).character.progress.fp, '13/0');
   eq('setVitals em posição vazia', PartyState.setVitals(9, 1, 1), false);
+  PartyState.setVitals(1, 12, 0);
+  eq('Fadiga zero mostra o aviso "Exausto" no slot', byClass(byClass(rootEl, 'party-slot')[1], 'party-exhausted').map(n => n.textContent), ['Exausto']);
+  PartyState.setVitals(1, 12, 5);
+  eq('com Fadiga de novo, o aviso some do slot da Helga (o do Durgan, que está sem Fadiga, continua)', [byClass(byClass(rootEl, 'party-slot')[1], 'party-exhausted').length, byClass(byClass(rootEl, 'party-slot')[0], 'party-exhausted').length], [0, 1]);
 
   // Segurança: o nome é inserido como texto; o HUD nunca usa innerHTML (o DOM simulado lançaria erro)
   PartyState.getMember(1).character.identity.name = '<img src=x onerror=alert(1)>';
