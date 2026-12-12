@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..', 'js');
-const files = ['items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js',
+const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js',
   'party/character-schema.js', 'party/character-presets.js', 'party/character-provider.js'];
 const source = files.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
 const { ItemCatalog, EquipmentRules, CharacterRules, CharacterSchema, CharacterPresets, CharacterProviders } =
@@ -161,7 +161,7 @@ check('todo item tem peso numérico não negativo', ItemCatalog.all().every(i =>
 eq('pesos do SRD (cota de malha, montante, escudo, poção de cura, adaga, placas)', ['chain_mail', 'greatsword', 'shield', 'potion_healing', 'dagger', 'plate'].map(id => ItemCatalog.get(id).weight), [55, 6, 6, 0.5, 1, 65]);
 eq('efeitos de poções e comida', ['potion_healing', 'potion_vigor', 'ration'].map(id => ItemCatalog.get(id).effect), [{ kind: 'heal', dice: '2d4', bonus: 2 }, { kind: 'restore_fp', amount: 10 }, { kind: 'restore_fp', amount: 6 }]);
 eq('só poções e comida têm efeito', ItemCatalog.all().filter(i => i.effect).map(i => i.id).sort(), ['potion_healing', 'potion_vigor', 'ration']);
-eq('peso carregado dos 6 personagens iniciais (mãos + corpo + bolsa)', CharacterPresets.all().map(p => CharacterProviders.build(p).derived.load.weight), [61, 55.5, 13, 5, 64, 17]);
+eq('peso carregado dos 6 personagens iniciais (mãos + corpo + bolsa, com a ração de 2 lb)', CharacterPresets.all().map(p => CharacterProviders.build(p).derived.load.weight), [63, 57.5, 15, 7, 66, 19]);
 eq('limites de carga (5 × FOR e 10 × FOR)', CharacterPresets.all().map(p => { const l = CharacterProviders.build(p).derived.load; return l.lightLimit + '/' + l.heavyLimit; }), ['75/150', '65/130', '40/80', '40/80', '80/160', '65/130']);
 eq('todos começam sem sobrecarga', CharacterPresets.all().map(p => CharacterProviders.build(p).derived.load.level), ['light', 'light', 'light', 'light', 'light', 'light']);
 eq('moedas pesam 0,02 cada (50 por libra) e a pilha multiplica', [EquipmentRules.itemWeight({ id: 'gold_coin', count: 50 }), EquipmentRules.itemWeight('gold_coin'), EquipmentRules.itemWeight('lightsaber')], [1, 0.02, 0]);
@@ -170,7 +170,7 @@ eq('níveis de carga: leve, sobrecarregado, muito sobrecarregado (FOR 8: 40 e 80
   const load = raw => CharacterProviders.build(raw).derived.load;
   const mage = clone(preset('preset-mago-elfo-f'));
   mage.progress.equipment = { torso: 'plate' };
-  eq('maga (FOR 8) com armadura de placas: 65 + 4 + 1 = 70 lb, sobrecarregada', [load(mage).weight, load(mage).level], [70, 'encumbered']);
+  eq('maga (FOR 8) com armadura de placas: 65 + 4 + 1 + 2 = 72 lb, sobrecarregada', [load(mage).weight, load(mage).level], [72, 'encumbered']);
   mage.progress.inventory = ['plate', 'splint', 'dagger'];
   eq('com mais armaduras na bolsa passa de 80 lb: muito sobrecarregada', load(mage).level, 'heavy');
   const coins = clone(preset('preset-guerreiro-anao-m')); coins.progress.inventory = [{ id: 'gold_coin', count: 99 }];

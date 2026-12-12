@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..', 'js');
-const files = ['items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
+const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
   'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/party-bag-hud.js'];
 
 const preamble = `
@@ -51,12 +51,19 @@ const eq = (name, a, b) => check(name, JSON.stringify(a) === JSON.stringify(b), 
 const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes(' ' + cls + ' '));
 const bagIds = i => PartyState.getMember(i).character.progress.inventory.map(r => (typeof r === 'string' ? r : r.id));
 
+// Equipe sem as rações iniciais, para os testes da janela que não são sobre ração.
+async function initBare() {
+  await PartyState.init();
+  for (let i = 0; i < 4; i++) PartyState.getMember(i).character.progress.inventory = PartyState.getMember(i).character.progress.inventory.filter(r => r !== 'ration');
+  PartyState.touch();
+}
+
 (async function () {
   const grid = new El('div'), count = new El('span'), title = new El('span');
   title.textContent = 'Inventário';
   check('init encontra a grade', PartyBagHud.init({ grid, count, title }) === true);
   eq('antes de a equipe carregar: título simples e 20 slots vazios', [title.textContent, count.textContent, grid.children.length], ['Inventário', '0 / 20', 20]);
-  await PartyState.init();
+  await initBare();
 
   const slots = () => grid.children;
   eq('selecionado (Durgan): título com o nome', title.textContent, 'Inventário | Durgan Pedraforte');
@@ -125,7 +132,7 @@ const bagIds = i => PartyState.getMember(i).character.progress.inventory.map(r =
   void potionTest;
 
   // Vestir peças e armaduras clicando na bolsa
-  await PartyState.init();
+  await initBare();
   PartyState.select(2);
   PI.receive('iron_helm'); PI.receive('chain_mail');
   const helmAt = bagIds(2).indexOf('iron_helm');
@@ -148,7 +155,7 @@ const bagIds = i => PartyState.getMember(i).character.progress.inventory.map(r =
   eq('sem espaço: aviso e nada muda', [toasts[0] && toasts[0].kind, JSON.stringify(PartyState.getMember(0).character.progress) === before], ['warn', true]);
 
   // Segurança e fallback do ícone
-  await PartyState.init();
+  await initBare();
   PartyState.getMember(0).character.identity.name = '<img src=x onerror=alert(1)>';
   let threw = null;
   try { PartyBagHud.render(); } catch (e) { threw = e.message; }

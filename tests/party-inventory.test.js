@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..', 'js');
-const files = ['items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
+const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
   'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js'];
 const source = 'const player = { keys: { iron: false, gold: false }, hasEnchantedMap: false, coins: 0 };\n' +
   files.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n') +
@@ -25,8 +25,14 @@ const bag = i => PartyState.getMember(i).character.progress.inventory;
 const hands = i => PartyState.getMember(i).character.progress.hands;
 const ids = i => bag(i).map(r => (typeof r === 'string' ? r : r.id));
 const fill = (i, n) => { while (bag(i).length < n) bag(i).push('dagger'); };
+// Equipe sem as rações iniciais, para os testes de bolsa que não são sobre ração.
+function stripRations() {
+  for (let i = 0; i < 4; i++) PartyState.getMember(i).character.progress.inventory = PartyState.getMember(i).character.progress.inventory.filter(r => r !== 'ration');
+  PartyState.touch();
+}
 async function fresh(selected) {
   await PartyState.init();
+  stripRations();
   PartyState.select(selected === undefined ? 0 : selected);
   player.keys.iron = false; player.keys.gold = false; player.hasEnchantedMap = false; player.coins = 0;
 }
@@ -38,8 +44,11 @@ const valid = i => CharacterSchema.validate(PartyState.getMember(i).character).o
   eq('sem equipe: moeda não é entregue', PI.receiveCoin().reason, 'no_party');
 
   // Equipe padrão: 0 Durgan, 1 Helga, 2 Sylvar, 3 Aelindra
+  await PartyState.init();
+  eq('bolsas iniciais: cada um começa com 1 ração', [0, 1, 2, 3].map(i => ids(i)), [['ration'], ['potion_healing', 'ration'], ['ration'], ['dagger', 'ration']]);
+  eq('a equipe tem 4 rações no total', PI.count('ration'), 4);
   await fresh(0);
-  eq('bolsas iniciais', [0, 1, 2, 3].map(i => ids(i)), [[], ['potion_healing'], [], ['dagger']]);
+  eq('sem as rações iniciais (base dos testes seguintes)', [0, 1, 2, 3].map(i => ids(i)), [[], ['potion_healing'], [], ['dagger']]);
 
   // --- Chaves e Mapa vão para o selecionado, com a borda branca
   let r = PI.receive('key_iron');

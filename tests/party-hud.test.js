@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..', 'js');
-const files = ['items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
+const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
   'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/character-sheet.js', 'party/party-hud.js'];
 
 // DOM mínimo: innerHTML é proibido (lança erro), pois o HUD deve usar apenas textContent.
@@ -41,8 +41,8 @@ function showToast(msg, kind) { toasts.push({ msg, kind }); }
 const player = { keys: { iron: false, gold: false }, hasEnchantedMap: false, coins: 0 };
 `;
 const source = domStub + files.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n') +
-  '\nreturn { El, PartyState, PartyHud, CharacterProviders, toasts, document, fireDoc, docCount };';
-const { El, PartyState, PartyHud, CharacterProviders, toasts, document, fireDoc, docCount } = new Function(source)();
+  '\nreturn { El, PartyState, PartyHud, CharacterProviders, CharacterPresets, toasts, document, fireDoc, docCount };';
+const { El, PartyState, PartyHud, CharacterProviders, CharacterPresets, toasts, document, fireDoc, docCount } = new Function(source)();
 
 let passed = 0;
 const failures = [];
@@ -110,13 +110,13 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   check('mão livre não tem menu de botão direito', handsOf(3)[1].listeners.contextmenu === undefined);
   const shieldHand = handsOf(1)[1];
   eq('botão direito no escudo da Helga: o menu do navegador é bloqueado', rc(shieldHand), true);
-  eq('o escudo sai da mão e vai para a bolsa', [PartyState.getMember(1).character.progress.hands.left, bagOf(1)], [null, ['potion_healing', 'shield']]);
+  eq('o escudo sai da mão e vai para a bolsa', [PartyState.getMember(1).character.progress.hands.left, bagOf(1)], [null, ['potion_healing', 'ration', 'shield']]);
   eq('aviso de quem guardou o quê', toasts[0], { msg: 'Helga Forjaluz guardou Escudo na bolsa.', kind: 'info' });
   eq('a mão esquerda passa a mostrar a silhueta', byClass(handsOf(1)[1], 'party-hand-empty')[0].src, 'assets/ui/hand_left.png');
   eq('Classe de Armadura da Helga sem o escudo (brunea 14 + DES 0)', CharacterProviders.build(PartyState.getMember(1).character).derived.armorClass, 14);
   const gsHand = handsOf(0)[0];
   rc(gsHand);
-  eq('botão direito no slot de duas mãos guarda o montante', [PartyState.getMember(0).character.progress.hands.right, bagOf(0)], [null, ['greatsword']]);
+  eq('botão direito no slot de duas mãos guarda o montante', [PartyState.getMember(0).character.progress.hands.right, bagOf(0)], [null, ['ration', 'greatsword']]);
   eq('o slot largo some e voltam as duas mãos livres', [handsOf(0).length, handsOf(0).map(h => byClass(h, 'party-hand-empty').length)], [2, [1, 1]]);
   while (bagOf(2).length < 20) bagOf(2).push('dagger');
   PartyState.touch();
@@ -236,13 +236,35 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   toasts.length = 0;
   let stopped = false;
   stowBtns(1)[1].fire('click', { stopPropagation() { stopped = true; } });
-  eq('↓ guarda o escudo da Helga na bolsa e não repassa o clique à mão', [PartyState.getMember(1).character.progress.hands.left, PartyState.getMember(1).character.progress.inventory, stopped], [null, ['potion_healing', 'shield'], true]);
+  eq('↓ guarda o escudo da Helga na bolsa e não repassa o clique à mão', [PartyState.getMember(1).character.progress.hands.left, PartyState.getMember(1).character.progress.inventory, stopped], [null, ['potion_healing', 'ration', 'shield'], true]);
   eq('aviso do ↓', toasts[0], { msg: 'Helga Forjaluz guardou Escudo na bolsa.', kind: 'info' });
   stowBtns(0)[0].fire('click');
-  eq('↓ no slot de duas mãos guarda o montante', [PartyState.getMember(0).character.progress.hands.right, PartyState.getMember(0).character.progress.inventory], [null, ['greatsword']]);
+  eq('↓ no slot de duas mãos guarda o montante', [PartyState.getMember(0).character.progress.hands.right, PartyState.getMember(0).character.progress.inventory], [null, ['ration', 'greatsword']]);
   eq('o botão some junto com o item', [0, 1].map(i => stowBtns(i).length), [0, 1]);
   await PartyState.init();
   await new Promise(r => setTimeout(r, 15));
+
+  // --- Gente que sai e gente que entra
+  await PartyState.init();
+  PartyState.select(1);
+  const selEv = [];
+  PartyState.onSelect(() => selEv.push(PartyState.getSelectedIndex()));
+  eq('remover posições inválidas ou já vazias', [-1, 4, 1.5, 'a', null].map(v => PartyState.removeMember(v)), [false, false, false, false, false]);
+  eq('remover a Helga (selecionada): a vaga fica livre e a seleção passa ao seguinte', [PartyState.removeMember(1), PartyState.getMember(1), PartyState.getSelectedIndex(), selEv], [true, null, 2, [2]]);
+  eq('a interface mostra 3 personagens e uma vaga livre, mantendo as posições', [byClass(rootEl, 'party-slot').length, byClass(rootEl, 'party-slot-empty').length, byClass(rootEl, 'party-slot-empty')[0].textContent, byClass(rootEl, 'party-slot-empty')[0].attrs['data-index']], [4, 1, 'Vaga livre', '1']);
+  eq('remover de novo a mesma vaga', PartyState.removeMember(1), false);
+  eq('arrastar ou trocar com a vaga livre não faz nada (por enquanto)', [PartyState.swap(0, 1), PartyState.swap(1, 2)], [false, false]);
+  const elara = CharacterPresets.get('preset-patrulheiro-humano-f');
+  eq('entrar um herói numa vaga: valida os dados e mostra o nome dele', [PartyState.replaceMember(1, elara).ok, byClass(rootEl, 'party-name').map(n => n.textContent.split(' ')[0]), byClass(rootEl, 'party-slot-empty').length], [true, ['Durgan', 'Elara', 'Sylvar', 'Aelindra'], 0]);
+  const bad = CharacterPresets.get('preset-patrulheiro-humano-f'); bad.identity.class = 'astronauta';
+  eq('herói com dados inválidos é recusado e nada muda', [PartyState.replaceMember(1, bad).ok, PartyState.getMember(1).character.identity.name], [false, 'Elara Bosquefundo']);
+  eq('posição inválida ao pôr herói', [PartyState.replaceMember(7, elara).ok, PartyState.replaceMember(-1, elara).ok], [false, false]);
+  PartyState.openSheet(1);
+  PartyState.removeMember(1);
+  eq('remover quem está com a ficha aberta fecha a ficha', [PartyState.getSheetIndex(), byClass(rootEl, 'sheet').length], [null, 0]);
+  PartyState.removeMember(0); PartyState.removeMember(2);
+  eq('a equipe nunca fica sem ninguém (o último não sai)', [PartyState.removeMember(3), PartyState.getMember(3) !== null], [false, true]);
+  await PartyState.init();
 
   // --- Ficha (duplo clique), no lugar dos 4 slots
   layout();
@@ -271,7 +293,7 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   eq('a ficha do Durgan abre com a cota de malha vestida e Armadura 16', [sheetSlot('torso').className.includes('filled'), acChip()], [true, '16']);
   toasts.length = 0;
   sheetSlot('torso').fire('click');
-  eq('clicar no tronco guarda a armadura na bolsa', [PartyState.getMember(0).character.progress.equipment.torso, PartyState.getMember(0).character.progress.inventory], [null, ['chain_mail']]);
+  eq('clicar no tronco guarda a armadura na bolsa', [PartyState.getMember(0).character.progress.equipment.torso, PartyState.getMember(0).character.progress.inventory], [null, ['ration', 'chain_mail']]);
   eq('aviso e a ficha se atualiza sozinha (tronco vazio, Armadura 12 = 10 + DES 2)', [toasts[0] && toasts[0].msg, sheetSlot('torso').className.includes('filled'), acChip()], ['Durgan Pedraforte guardou Cota de malha na bolsa.', false, '12']);
   sheetSlot('right').fire('click');
   eq('clicar na mão direita guarda o montante; o slot esmaecido da esquerda desaparece', [PartyState.getMember(0).character.progress.hands.right, sheetSlot('left').className.includes('ghost')], [null, false]);

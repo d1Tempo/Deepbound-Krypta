@@ -68,6 +68,23 @@ async function initBare() {
   check('aviso de cansaço antes da exaustão', toasts.some(t => t.msg === 'Durgan Pedraforte está cansado: a Fadiga está baixa.'));
   check('os dados continuam válidos', [0, 1, 2, 3].every(valid));
 
+  // --- O texto concorda com o gênero do personagem
+  await initBare();
+  toasts.length = 0;
+  prog(3).fp = 1; prog(1).fp = 1;
+  PF.onSteps(60);
+  check('Aelindra (mulher): "está exausta"', toasts.some(x => x.msg === 'Aelindra Lúmen está exausta! Sem Fadiga, perde Vida a cada esforço.'), toasts.map(x => x.msg).join(' | '));
+  check('Helga (mulher): "está exausta"', toasts.some(x => x.msg === 'Helga Forjaluz está exausta! Sem Fadiga, perde Vida a cada esforço.'));
+  await initBare();
+  toasts.length = 0;
+  prog(3).fp = 4;
+  PF.onSteps(45);
+  check('Aelindra (mulher): "está cansada"', toasts.some(x => x.msg === 'Aelindra Lúmen está cansada: a Fadiga está baixa.'), toasts.map(x => x.msg).join(' | '));
+  toasts.length = 0;
+  prog(2).fp = 4;
+  PF.onSteps(50);
+  check('Sylvar (homem): "está cansado"', toasts.some(x => x.msg === 'Sylvar Ventofino está cansado: a Fadiga está baixa.'), toasts.map(x => x.msg).join(' | '));
+
   // --- Esgotamento: sem Fadiga, perde Vida; nunca abaixo de 1
   await initBare();
   prog(3).fp = 0;   // Aelindra: 7 de Vida
@@ -164,7 +181,7 @@ async function initBare() {
   eq('mensagem do descanso', [toasts[0].kind, toasts[0].msg], ['success', 'A equipe descansou: Fadiga e Vida recuperadas.']);
   toasts.length = 0;
   PF.startRest({ rng: seq(0.05, 0.40) });
-  check('mensagem do ataque: pega de surpresa', toasts[0].kind === 'danger' && toasts[0].msg.includes('Durgan Pedraforte, de vigília, rolou 11 contra 12') && toasts[0].msg.includes('pega de surpresa'), toasts[0].msg);
+  check('mensagem do ataque: pega de surpresa, sem número de rolagem', toasts[0].kind === 'danger' && toasts[0].msg.includes('Durgan Pedraforte, de vigília') && toasts[0].msg.includes('pega de surpresa') && !/\d|rolou|contra/.test(toasts[0].msg), toasts[0].msg);
   toasts.length = 0;
   PartyState.setBattle(true); PF.startRest(); PartyState.setBattle(false);
   eq('mensagem em batalha', toasts[0], { msg: 'Não é possível descansar durante uma batalha.', kind: 'warn' });

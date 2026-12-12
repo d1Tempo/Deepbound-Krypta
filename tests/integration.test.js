@@ -9,7 +9,7 @@ const path = require('path');
 
 const root = path.join(__dirname, '..', 'js');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const partyFiles = ['items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
+const partyFiles = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
   'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js'];
 
 const stubs = `
@@ -71,7 +71,7 @@ const door = (lock) => ({ type: 2, x: 5, y: 5, lockType: lock, unlocked: false, 
   // Chaves e Mapa
   const iron = key('iron', 'Chave de Ferro');
   g.collectKeyByClick(iron);
-  eq('chave de ferro vai para a bolsa da Helga', [iron.collected, ids(1), player.keys.iron], [true, ['potion_healing', 'key_iron'], true]);
+  eq('chave de ferro vai para a bolsa da Helga', [iron.collected, ids(1), player.keys.iron], [true, ['potion_healing', 'ration', 'key_iron'], true]);
   check('aviso cita quem pegou', last().msg.includes('Helga Forjaluz') && last().msg.includes('Chave de Ferro'), last().msg);
   const map = key('map', 'Mapa Encantado');
   const revealsBefore = calls.reveal;

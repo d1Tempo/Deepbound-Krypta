@@ -42,9 +42,9 @@ const toasts = [];
 function showToast(msg, kind) { toasts.push({ msg, kind }); }
 `;
 const source = preamble + files.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n') +
-  '\nreturn { El, document, docListeners, fireKey, toasts, PartyState, PartyFatigue, RestScene };';
+  '\nreturn { El, document, docListeners, fireKey, toasts, PartyState, PartyFatigue, RestScene, CharacterPresets, I18n };';
 const g = new Function(source)();
-const { document, docListeners, fireKey, toasts, PartyState, PartyFatigue: PF, RestScene: RS } = g;
+const { document, docListeners, fireKey, toasts, PartyState, PartyFatigue: PF, RestScene: RS, CharacterPresets, I18n } = g;
 
 let passed = 0;
 const failures = [];
@@ -74,10 +74,10 @@ const ambush = (watchIndex, outcome) => ({ ok: true, completed: false, watchesDo
   eq('descanso completo: 4 × (vigia + passou em segurança) + a frase final = 9 frases', s.length, 9);
   check('dura no mínimo 10 segundos (cerca de 12)', RS.totalSeconds(s) >= 10 && RS.totalSeconds(s) <= 14, RS.totalSeconds(s));
   eq('as frases dizem quem vigia, na ordem da formação, e que o turno passou em segurança', s.slice(0, 8).map(e => e.text), [
-    'Durgan Pedraforte vigia enquanto os outros dormem.', 'A vigília de Durgan Pedraforte passou em segurança.',
-    'Helga Forjaluz vigia enquanto os outros dormem.', 'A vigília de Helga Forjaluz passou em segurança.',
-    'Sylvar Ventofino vigia enquanto os outros dormem.', 'A vigília de Sylvar Ventofino passou em segurança.',
-    'Aelindra Lúmen vigia enquanto os outros dormem.', 'A vigília de Aelindra Lúmen passou em segurança.']);
+    'Durgan Pedraforte vigia enquanto a equipe dorme.', 'A vigília de Durgan Pedraforte passou em segurança.',
+    'Helga Forjaluz vigia enquanto a equipe dorme.', 'A vigília de Helga Forjaluz passou em segurança.',
+    'Sylvar Ventofino vigia enquanto a equipe dorme.', 'A vigília de Sylvar Ventofino passou em segurança.',
+    'Aelindra Lúmen vigia enquanto a equipe dorme.', 'A vigília de Aelindra Lúmen passou em segurança.']);
   eq('frase final', [s[8].text, s[8].tone], ['A equipe descansou: Fadiga e Vida recuperadas.', 'done']);
   eq('as frases alternam entre "vigia" e "em segurança"', s.slice(0, 8).map(e => e.tone), ['watch', 'safe', 'watch', 'safe', 'watch', 'safe', 'watch', 'safe']);
   eq('contador de vigília de cada frase', s.slice(0, 8).map(e => e.step + '/' + e.total), ['1/4', '1/4', '2/4', '2/4', '3/4', '3/4', '4/4', '4/4']);
@@ -85,11 +85,11 @@ const ambush = (watchIndex, outcome) => ({ ok: true, completed: false, watchesDo
   // --- Roteiro com ataque
   let a = RS.buildScript(ambush(0, 'alert'));
   eq('ataque na 1ª vigília: vigia, alerta e resultado', a.map(e => e.tone), ['watch', 'alert', 'good']);
-  eq('textos do ataque (a equipe percebe e ataca primeiro)', [a[1].text, a[2].text], ['⚠ Durgan Pedraforte ouviu algo se aproximando no escuro!', 'Durgan Pedraforte percebeu os inimigos a tempo (rolou 21 contra 12): a equipe ataca primeiro!']);
+  eq('textos do ataque (a equipe percebe e ataca primeiro)', [a[1].text, a[2].text], ['⚠ Durgan Pedraforte ouviu algo se aproximando no escuro!', 'Durgan Pedraforte percebeu os inimigos a tempo: a equipe ataca primeiro!']);
   a = RS.buildScript(ambush(2, 'normal'));
-  eq('ataque na 3ª vigília: duas vigílias seguras antes', [a.length, a.slice(0, 4).map(e => e.tone), a[4].text, a[6].text], [7, ['watch', 'safe', 'watch', 'safe'], 'Sylvar Ventofino vigia enquanto os outros dormem.', 'A equipe acordou a tempo (rolou 12 contra 12): o combate começa.']);
+  eq('ataque na 3ª vigília: duas vigílias seguras antes', [a.length, a.slice(0, 4).map(e => e.tone), a[4].text, a[6].text], [7, ['watch', 'safe', 'watch', 'safe'], 'Sylvar Ventofino vigia enquanto a equipe dorme.', 'A equipe acordou a tempo: o combate começa.']);
   a = RS.buildScript(ambush(3, 'surprised'));
-  eq('pega de surpresa', [a[a.length - 1].tone, a[a.length - 1].text], ['danger', 'A equipe foi pega de surpresa (rolou 9 contra 12): os inimigos atacam primeiro!']);
+  eq('pega de surpresa', [a[a.length - 1].tone, a[a.length - 1].text], ['danger', 'A equipe foi pega de surpresa: os inimigos atacam primeiro!']);
   check('o descanso interrompido é mais curto que o completo', RS.totalSeconds(RS.buildScript(ambush(0, 'surprised'))) < RS.totalSeconds(s));
 
   // --- A tela: imagem, frases alternando e tempo
@@ -103,11 +103,11 @@ const ambush = (watchIndex, outcome) => ({ ok: true, completed: false, watchesDo
   eq('imagem fixa da cena', [byClass(overlay, 'rest-image')[0].src, byClass(overlay, 'rest-image')[0].attrs.draggable], ['assets/ui/rest_scene.png', 'false']);
   const caption = () => byClass(overlay, 'rest-caption')[0];
   const progress = () => byClass(overlay, 'rest-progress')[0];
-  eq('primeira frase na hora', [caption().textContent, progress().textContent, caption().className], ['Durgan Pedraforte vigia enquanto os outros dormem.', 'Descanso · vigília 1 de 4', 'rest-caption rest-tone-watch']);
+  eq('primeira frase na hora', [caption().textContent, progress().textContent, caption().className], ['Durgan Pedraforte vigia enquanto a equipe dorme.', 'Descanso · vigília 1 de 4', 'rest-caption rest-tone-watch']);
   c.next();
   eq('depois de 1,3 s: o turno passou em segurança', [caption().textContent, caption().className], ['A vigília de Durgan Pedraforte passou em segurança.', 'rest-caption rest-tone-safe']);
   c.next(); c.next(); c.next();
-  eq('na terceira vigília: Sylvar', [caption().textContent, progress().textContent], ['Sylvar Ventofino vigia enquanto os outros dormem.', 'Descanso · vigília 3 de 4']);
+  eq('na terceira vigília: Sylvar', [caption().textContent, progress().textContent], ['Sylvar Ventofino vigia enquanto a equipe dorme.', 'Descanso · vigília 3 de 4']);
   runAll(c);
   check('ao fim a tela fecha, avisa uma única vez e libera o teclado', overlay.className === 'rest-overlay' && done === 1 && !RS.isPlaying() && docListeners.length === 0, JSON.stringify({ cls: overlay.className, done, n: docListeners.length }));
   eq('a frase final ficou na tela até fechar', caption().textContent, 'A equipe descansou: Fadiga e Vida recuperadas.');
@@ -164,12 +164,55 @@ const ambush = (watchIndex, outcome) => ({ ok: true, completed: false, watchesDo
   eq('ao terminar: aviso final e descanso liberado', [toasts.length, toasts[0].msg, PF.canRest().ok], [1, 'A equipe descansou: Fadiga e Vida recuperadas.', true]);
   c = clock(); toasts.length = 0;
   PF.startRest({ rng: seq(0.05, 0.40), sceneSchedule: c.schedule });
-  eq('com ataque, a tela conta o ataque e o aviso final vem depois', [byClass(document.body.children[0], 'rest-caption')[0].textContent, toasts.length], ['Durgan Pedraforte vigia enquanto os outros dormem.', 0]);
+  eq('com ataque, a tela conta o ataque e o aviso final vem depois', [byClass(document.body.children[0], 'rest-caption')[0].textContent, toasts.length], ['Durgan Pedraforte vigia enquanto a equipe dorme.', 0]);
   runAll(c);
   check('aviso final do ataque (pega de surpresa)', toasts.length === 1 && toasts[0].kind === 'danger' && toasts[0].msg.includes('pega de surpresa'), toasts[0] && toasts[0].msg);
   toasts.length = 0;
   PF.startRest({ rng: seq(), noScene: true });
   eq('sem tela (noScene), o aviso é imediato', [toasts.length, RS.isPlaying()], [1, false]);
+
+  // --- A matemática fica oculta: nenhum número de rolagem aparece em nenhum texto
+  const allResults = [full, ambush(0, 'alert'), ambush(1, 'normal'), ambush(2, 'surprised'), ambush(3, 'surprised')];
+  check('nenhuma frase da tela tem dígito algum (nem rolagem, nem dificuldade)', allResults.every(r => RS.buildScript(r).every(e => !/\d/.test(e.text))));
+  check('nenhum aviso do descanso mostra rolagem ou dificuldade', allResults.slice(1).every(r => { const m = PF.describeRest(r).msg; return !/\d/.test(m) && !/rolou|contra/.test(m); }));
+  check('os dados da rolagem ficam guardados (testes e futuro combate), mas não aparecem', ambush(0, 'alert').ambush.total === 21 && RS.buildScript(ambush(0, 'alert')).every(e => !e.text.includes('21')));
+
+  // --- Equipe de qualquer tamanho: gente que sai e gente que entra
+  await PartyState.init();
+  [0, 1, 2, 3].forEach(i => { PartyState.getMember(i).character.progress.fp = 0; });
+  eq('a Helga sai da equipe: a vaga fica livre e a seleção passa a quem está ao lado', [PartyState.removeMember(1), PartyState.getMember(1), PartyState.getStatus()], [true, null, 'ready']);
+  c = clock();
+  let rr = PF.startRest({ rng: seq(), sceneSchedule: c.schedule });
+  eq('com 3 presentes: 3 vigias, sem a Helga, na ordem da formação', [rr.watchCount, rr.watcherNames, rr.watchesDone], [3, ['Durgan Pedraforte', 'Sylvar Ventofino', 'Aelindra Lúmen'], 3]);
+  eq('a tela mostra "vigília 1 de 3" e não cita a Helga', [byClass(document.body.children[0], 'rest-progress')[0].textContent, RS.buildScript(rr).some(e => e.text.includes('Helga'))], ['Descanso · vigília 1 de 3', false]);
+  const scriptTexts = RS.buildScript(rr).map(e => e.text);
+  eq('frases de 3 vigílias (6) mais a final', [scriptTexts.length, scriptTexts[2]], [7, 'Sylvar Ventofino vigia enquanto a equipe dorme.']);
+  eq('a Fadiga se divide por 3 vigílias: o Durgan, de vigília na 1ª, recupera metade nela', PartyState.getMember(0).character.progress.fp, Math.min(15, [0, 1, 2].reduce((s, w) => s + Math.round(15 / 3 * (w === 0 ? 0.5 : 1)), 0)));
+  runAll(c);
+  check('a Helga ausente não recebeu nada', PartyState.getMember(1) === null);
+  const entering = CharacterPresets.get('preset-patrulheiro-humano-f');
+  eq('entra a Elara no lugar da Helga', [PartyState.replaceMember(1, entering).ok, PartyState.getMember(1).character.identity.name], [true, 'Elara Bosquefundo']);
+  c = clock();
+  rr = PF.startRest({ rng: seq(), sceneSchedule: c.schedule });
+  eq('o personagem novo entra na ordem da vigília, com o nome dele', rr.watcherNames, ['Durgan Pedraforte', 'Elara Bosquefundo', 'Sylvar Ventofino', 'Aelindra Lúmen']);
+  eq('e as frases usam o nome novo', RS.buildScript(rr).slice(2, 4).map(e => e.text), ['Elara Bosquefundo vigia enquanto a equipe dorme.', 'A vigília de Elara Bosquefundo passou em segurança.']);
+  runAll(c);
+  [2, 3, 1].forEach(i => PartyState.removeMember(i));
+  eq('sobrando um só personagem, a equipe nunca fica vazia', [PartyState.removeMember(0), PartyState.getMember(0).character.identity.name], [false, 'Durgan Pedraforte']);
+  rr = PF.rest({ rng: seq() });
+  eq('sozinho, a frase muda (sem "a equipe dorme")', [rr.watchCount, RS.buildScript(rr)[0].text], [1, 'A vigília é toda de Durgan Pedraforte.']);
+  // frase com ataque para um personagem do gênero feminino
+  await PartyState.init();
+  const femaleAmbush = Object.assign({}, ambush(3, 'surprised'), {});
+  femaleAmbush.ambush = Object.assign({}, femaleAmbush.ambush, { gender: 'female' });
+  eq('o aviso do ataque concorda com o gênero (a vigia é mulher)', PF.describeRest(femaleAmbush).msg.startsWith('⚔️ Aelindra Lúmen, de vigília, só notou os inimigos tarde demais'), true);
+
+  // --- Idiomas: a tela lê o texto do idioma atual
+  I18n.register('en', { 'rest.watch': '{name} keeps watch while the team sleeps.', 'rest.safe': '{name}\'s watch passed safely.' });
+  I18n.setLanguage('en');
+  const en = RS.buildScript(full).slice(0, 2).map(e => e.text);
+  I18n.setLanguage('pt-BR');
+  eq('trocando o idioma, a mesma lógica conta a história em inglês (o que faltar volta ao português)', [en, RS.buildScript(full)[0].text], [['Durgan Pedraforte keeps watch while the team sleeps.', 'Durgan Pedraforte\'s watch passed safely.'], 'Durgan Pedraforte vigia enquanto a equipe dorme.']);
 
   console.log('\nTestes da tela de descanso aprovados: ' + passed + ' | falhas: ' + failures.length);
   if (failures.length) {
