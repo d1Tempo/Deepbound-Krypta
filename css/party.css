@@ -732,12 +732,16 @@ body.player-gui .workspace {
 
 .rest-overlay.visible {
   display: flex;
-  animation: restFade 0.5s ease-out;
 }
 
-@keyframes restFade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+/* Clarão branco que cobre tudo (descanso interrompido por um ataque); o JS controla a opacidade */
+.rest-flash {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
 }
 
 .rest-stage {
