@@ -3,7 +3,8 @@
  * Fadiga, esgotamento, descanso e vigília (diretriz 14 do README). Valores em proposta, a calibrar (veja FATIGUE e REST).
  *  - Andando: cada personagem gasta 1 de Fadiga a cada (40 + 5 × mod. de CON) passos, e a carga acelera o gasto.
  *  - Fadiga zero: perde 1 de Vida a cada 8 passos ou ação de combate. O esgotamento NUNCA mata: a Vida para em 1.
- *  - Descanso (botão ou tecla R): 4 vigílias, uma por personagem, na ordem da formação; pode haver um ataque.
+ *  - Descanso (botão ou tecla R): grátis, mas arriscado (12% de ataque por vigília): 4 vigílias, uma por personagem, na ordem da
+ *    formação. NÃO consome ração: comer é outro jeito de recuperar Fadiga (a ração é segura, mas limitada).
  *  - Teste de vigília: d20 + mod. INT + mod. SAB + proficiência em Percepção, contra 12 + 1 por mapa.
  * Os passos são lidos de player.steps (sem editar o código de movimento). Depende de PartyState, PartyInventory e ItemCatalog.
  */
@@ -16,7 +17,7 @@ const PartyFatigue = (function () {
     exhaustionStepsPerHp: 8, // sem Fadiga: 1 de Vida a cada 8 passos
     lowFraction: 0.25        // aviso de cansaço
   };
-  const REST = { watches: 4, ambushChance: 0.12, fpPerWatch: 0.25, watcherFactor: 0.5, unfedFactor: 0.5, hpFraction: 0.10, baseDc: 12, alertMargin: 5 };
+  const REST = { watches: 4, ambushChance: 0.12, fpPerWatch: 0.25, watcherFactor: 0.5, hpFraction: 0.10, baseDc: 12, alertMargin: 5 };
 
   const counters = new WeakMap();   // por personagem: restos fracionários de passos (sobrevivem à troca de lugar)
   function counterOf(character) {
@@ -102,7 +103,6 @@ const PartyFatigue = (function () {
     if (!check.ok) return check;
 
     const members = PartyState.getMembers();
-    const fed = members.map(m => Boolean(m) && PartyInventory.consume('ration'));
     const recovered = members.map(() => ({ fp: 0, hp: 0 }));
     let watchesDone = 0;
     let ambush = null;
@@ -122,7 +122,7 @@ const PartyFatigue = (function () {
       members.forEach((m, i) => {
         if (!m) return;
         const prog = m.character.progress;
-        const share = REST.fpPerWatch * (i === w ? REST.watcherFactor : 1) * (fed[i] ? 1 : REST.unfedFactor);
+        const share = REST.fpPerWatch * (i === w ? REST.watcherFactor : 1);
         const gain = Math.min(m.derived.maxFp - prog.fp, Math.round(m.derived.maxFp * share));
         prog.fp += gain;
         recovered[i].fp += gain;
@@ -131,7 +131,7 @@ const PartyFatigue = (function () {
     }
     if (!ambush) {
       members.forEach((m, i) => {
-        if (!m || !fed[i]) return;
+        if (!m) return;
         const prog = m.character.progress;
         const gain = Math.min(m.derived.maxHp - prog.hp, Math.max(1, Math.round(m.derived.maxHp * REST.hpFraction)));
         prog.hp += gain;
@@ -139,7 +139,7 @@ const PartyFatigue = (function () {
       });
     }
     PartyState.touch();
-    return { ok: true, completed: !ambush, watchesDone, ambush, fed, recovered };
+    return { ok: true, completed: !ambush, watchesDone, ambush, recovered };
   }
 
   let lastAmbush = null;   // o futuro combate lê aqui quem começa atacando
@@ -147,7 +147,6 @@ const PartyFatigue = (function () {
   let stepsBound = false;
   function describeRest(result) {
     if (!result.ok) return { msg: result.reason === 'battle' ? 'Não é possível descansar durante uma batalha.' : 'A equipe ainda está carregando.', kind: 'warn' };
-    const fedCount = result.fed.filter(Boolean).length;
     if (result.ambush) {
       const a = result.ambush;
       const base = a.watcherName + ', de vigília, rolou ' + a.total + ' contra ' + a.dc + ': ';
@@ -156,9 +155,7 @@ const PartyFatigue = (function () {
       if (a.outcome === 'normal') return { msg: '⚔️ ' + base + 'a equipe acordou a tempo, e o combate começa normalmente.' + tail, kind: 'warn' };
       return { msg: '⚔️ ' + base + 'a equipe foi pega de surpresa, e os inimigos atacam primeiro!' + tail, kind: 'danger' };
     }
-    let msg = 'A equipe descansou. ' + fedCount + ' de ' + result.fed.length + ' comeram uma ração.';
-    if (fedCount < result.fed.length) msg += ' Sem ração, só se recupera metade da Fadiga e nenhuma Vida.';
-    return { msg, kind: 'success' };
+    return { msg: 'A equipe descansou: Fadiga e Vida recuperadas.', kind: 'success' };
   }
   function startRest(opts) {
     const result = rest(opts);
