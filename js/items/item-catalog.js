@@ -3,6 +3,7 @@
  * Catálogo de itens-base (dados puros), com números do SRD 5.1: armas, armaduras, escudo e poção de cura.
  * Os itens são identificados por um "id" estável (ex.: 'longsword'). Personagens e inventários guardam apenas o id.
  * Um item guardado em mão, equipamento ou bolsa é o id (texto) ou uma instância { id, count?, durability? }.
+ * O "name" de cada item vem de I18n (chave item.<id>); a lista abaixo guarda só o nome em português de origem.
  * "weight" é o peso de uma unidade, em libras (uma pilha pesa weight × quantidade).
  * Todo item de mão ou de corpo (arma, escudo, poção, armadura, peça) tem um ícone em pixel art em assets/items/<id>.png.
  * Propriedades das armas: finesse (acuidade), light (leve), heavy (pesada), thrown (arremesso), versatile (versátil),
@@ -95,6 +96,13 @@ const ItemCatalog = (function () {
   items.enchanted_map = Object.freeze({ id: 'enchanted_map', name: 'Mapa Encantado', type: 'map', slot: 'bag', weight: 0.1, icon: 'assets/keys/map.png', mapBound: true });
   // Moeda: empilhável (até 99 por pilha, ocupando 1 slot da bolsa).
   items.gold_coin = Object.freeze({ id: 'gold_coin', name: 'Dobrão de Ouro', type: 'coin', slot: 'bag', weight: 0.02, icon: 'assets/objects/coin_icon.png', stackable: true, maxStack: 99 });
+  // O nome de cada item vem do arquivo de textos do idioma (item.<id>), lido na hora: trocar de idioma troca os nomes.
+  for (const id of Object.keys(items)) {
+    const copy = {};
+    for (const key of Object.keys(items[id])) if (key !== 'name') copy[key] = items[id][key];
+    Object.defineProperty(copy, 'name', { enumerable: true, get: () => I18n.t('item.' + id) });
+    items[id] = Object.freeze(copy);
+  }
   Object.freeze(items);
 
   function has(id) {
