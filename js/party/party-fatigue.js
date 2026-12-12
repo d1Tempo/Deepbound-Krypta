@@ -3,10 +3,12 @@
  * Fadiga, esgotamento, descanso e vigília (diretriz 14 do README). Valores em proposta, a calibrar (veja FATIGUE e REST).
  *  - Andando: cada personagem gasta 1 de Fadiga a cada (40 + 5 × mod. de CON) passos, e a carga acelera o gasto.
  *  - Fadiga zero: perde 1 de Vida a cada 8 passos ou ação de combate. O esgotamento NUNCA mata: a Vida para em 1.
- *  - Descanso (botão ou tecla R): grátis, mas arriscado (12% de ataque por vigília): 4 vigílias, uma por personagem, na ordem da
- *    formação. NÃO consome ração: comer é outro jeito de recuperar Fadiga (a ração é segura, mas limitada).
+ *  - Descanso (botão ou tecla R): grátis, mas arriscado (12% de ataque por vigília): uma vigília por personagem presente (4 com a
+ *    equipe completa), na ordem da formação. NÃO consome ração: comer é outro jeito de recuperar Fadiga (a ração é segura, mas limitada).
+ *  - Tela do descanso: RestScene (rest-scene.js) conta a vigília por frases sobre uma imagem fixa, por cerca de 12 segundos.
  *  - Teste de vigília: d20 + mod. INT + mod. SAB + proficiência em Percepção, contra 12 + 1 por mapa.
- * Os passos são lidos de player.steps (sem editar o código de movimento). Depende de PartyState, PartyInventory e ItemCatalog.
+ * Todos os textos vêm de I18n (js/i18n). Nenhum número de rolagem de dados é mostrado ao jogador: só o resultado prático.
+ * Os passos são lidos de player.steps (sem editar o código de movimento). Depende de PartyState, PartyInventory, ItemCatalog e I18n.
  */
 const PartyFatigue = (function () {
   const FATIGUE = {
@@ -17,7 +19,7 @@ const PartyFatigue = (function () {
     exhaustionStepsPerHp: 8, // sem Fadiga: 1 de Vida a cada 8 passos
     lowFraction: 0.25        // aviso de cansaço
   };
-  const REST = { watches: 4, ambushChance: 0.12, fpPerWatch: 0.25, watcherFactor: 0.5, hpFraction: 0.10, baseDc: 12, alertMargin: 5 };
+  const REST = { ambushChance: 0.12, watcherFactor: 0.5, hpFraction: 0.10, baseDc: 12, alertMargin: 5 };
 
   const counters = new WeakMap();   // por personagem: restos fracionários de passos (sobrevivem à troca de lugar)
   function counterOf(character) {
@@ -64,9 +66,9 @@ const PartyFatigue = (function () {
           }
         }
       }
-      if (becameExhausted) toast(nameOf(m) + ' está exausto! Sem Fadiga, perde Vida a cada esforço.', 'warn');
-      else if (lostHp) toast(nameOf(m) + ' perde Vida por esgotamento.', 'danger');
-      else if (!c.tired && prog.fp > 0 && prog.fp <= m.derived.maxFp * FATIGUE.lowFraction) { c.tired = true; toast(nameOf(m) + ' está cansado: a Fadiga está baixa.', 'info'); }
+      if (becameExhausted) toast(I18n.tg('fatigue.exhausted', m.character.identity.gender, { name: nameOf(m) }), 'warn');
+      else if (lostHp) toast(I18n.t('fatigue.hpLoss', { name: nameOf(m) }), 'danger');
+      else if (!c.tired && prog.fp > 0 && prog.fp <= m.derived.maxFp * FATIGUE.lowFraction) { c.tired = true; toast(I18n.tg('fatigue.tired', m.character.identity.gender, { name: nameOf(m) }), 'info'); }
       if (prog.fp > m.derived.maxFp * FATIGUE.lowFraction) c.tired = false;
     });
     if (changed) PartyState.touch();
@@ -88,7 +90,10 @@ const PartyFatigue = (function () {
     return { ok: true, fpSpent, hpLost };
   }
 
+  let restPlaying = false;   // a tela de descanso está aberta
+
   function canRest() {
+    if (restPlaying) return { ok: false, reason: 'resting' };
     if (PartyState.getStatus() !== 'ready') return { ok: false, reason: 'no_party' };
     if (PartyState.isBattle()) return { ok: false, reason: 'battle' };
     return { ok: true };
@@ -103,26 +108,32 @@ const PartyFatigue = (function () {
     if (!check.ok) return check;
 
     const members = PartyState.getMembers();
+    // Quem está na equipe agora, na ordem da formação: a equipe pode ter vagas, gente que saiu e gente que entrou.
+    const present = [];
+    members.forEach((m, i) => { if (m) present.push({ m, i }); });
+    const n = present.length;
+    if (n === 0) return { ok: false, reason: 'no_party' };
     const recovered = members.map(() => ({ fp: 0, hp: 0 }));
     let watchesDone = 0;
     let ambush = null;
 
-    for (let w = 0; w < REST.watches; w++) {
-      const watcher = members[w];
+    // Uma vigília por personagem presente, na ordem da formação. Cada vigília recupera 1/n da Fadiga máxima de cada um (25% com 4).
+    for (let w = 0; w < n; w++) {
+      const watcher = present[w];
       if (rng() < REST.ambushChance) {
-        const d = watcher.derived;
+        const d = watcher.m.derived;
         const proficiency = d.skills.perception.bonus - d.abilities.wis.mod;   // só a parte de proficiência (ou especialização)
         const roll = 1 + Math.floor(rng() * 20);
         const total = roll + d.abilities.int.mod + d.abilities.wis.mod + proficiency;
         const dc = REST.baseDc + (mapIndex - 1);
         const outcome = total >= dc + REST.alertMargin ? 'alert' : (total >= dc ? 'normal' : 'surprised');
-        ambush = { watchIndex: w, watcherIndex: w, watcherName: nameOf(watcher), roll, total, dc, outcome };
+        // roll, total e dc ficam nos dados (para testes e para o futuro combate), mas NUNCA são mostrados ao jogador
+        ambush = { watchIndex: w, watcherIndex: watcher.i, watcherName: nameOf(watcher.m), gender: watcher.m.character.identity.gender, roll, total, dc, outcome };
         break;
       }
-      members.forEach((m, i) => {
-        if (!m) return;
+      present.forEach(({ m, i }) => {
         const prog = m.character.progress;
-        const share = REST.fpPerWatch * (i === w ? REST.watcherFactor : 1);
+        const share = (1 / n) * (i === watcher.i ? REST.watcherFactor : 1);
         const gain = Math.min(m.derived.maxFp - prog.fp, Math.round(m.derived.maxFp * share));
         prog.fp += gain;
         recovered[i].fp += gain;
@@ -130,8 +141,7 @@ const PartyFatigue = (function () {
       watchesDone++;
     }
     if (!ambush) {
-      members.forEach((m, i) => {
-        if (!m) return;
+      present.forEach(({ m, i }) => {
         const prog = m.character.progress;
         const gain = Math.min(m.derived.maxHp - prog.hp, Math.max(1, Math.round(m.derived.maxHp * REST.hpFraction)));
         prog.hp += gain;
@@ -139,29 +149,36 @@ const PartyFatigue = (function () {
       });
     }
     PartyState.touch();
-    return { ok: true, completed: !ambush, watchesDone, ambush, recovered };
+    return { ok: true, completed: !ambush, watchesDone, watchCount: n, ambush, recovered, watcherNames: present.map(p => nameOf(p.m)) };
   }
 
   let lastAmbush = null;   // o futuro combate lê aqui quem começa atacando
   let keyBound = false;    // travas: iniciar mais de uma vez não duplica a tecla nem a leitura dos passos
   let stepsBound = false;
   function describeRest(result) {
-    if (!result.ok) return { msg: result.reason === 'battle' ? 'Não é possível descansar durante uma batalha.' : 'A equipe ainda está carregando.', kind: 'warn' };
+    if (!result.ok) return { msg: I18n.t(result.reason === 'battle' ? 'rest.cannot.battle' : 'rest.cannot.loading'), kind: 'warn' };
     if (result.ambush) {
       const a = result.ambush;
-      const base = a.watcherName + ', de vigília, rolou ' + a.total + ' contra ' + a.dc + ': ';
-      const tail = ' (O combate ainda não existe: por enquanto é só um aviso.)';
-      if (a.outcome === 'alert') return { msg: '⚔️ ' + base + 'percebeu os inimigos a tempo, e a equipe ataca primeiro!' + tail, kind: 'portal' };
-      if (a.outcome === 'normal') return { msg: '⚔️ ' + base + 'a equipe acordou a tempo, e o combate começa normalmente.' + tail, kind: 'warn' };
-      return { msg: '⚔️ ' + base + 'a equipe foi pega de surpresa, e os inimigos atacam primeiro!' + tail, kind: 'danger' };
+      const kinds = { alert: 'portal', normal: 'warn', surprised: 'danger' };
+      return { msg: I18n.tg('rest.toast.' + a.outcome, a.gender, { name: a.watcherName }) + I18n.t('rest.toast.noCombatYet'), kind: kinds[a.outcome] };
     }
-    return { msg: 'A equipe descansou: Fadiga e Vida recuperadas.', kind: 'success' };
+    return { msg: I18n.t('rest.done'), kind: 'success' };
   }
+
+  // Descansa e conta a história na tela de descanso (RestScene). O efeito vale na hora; o aviso final aparece quando a tela fecha.
+  // opts: rng, mapIndex, noScene (sem tela) e sceneSchedule (para os testes).
   function startRest(opts) {
-    const result = rest(opts);
+    const o = opts || {};
+    if (restPlaying) return { ok: false, reason: 'resting' };
+    const result = rest(o);
     lastAmbush = result.ambush || null;
     const d = describeRest(result);
-    toast(d.msg, d.kind);
+    if (result.ok && !o.noScene && typeof RestScene !== 'undefined') {
+      restPlaying = true;
+      RestScene.play(result, { schedule: o.sceneSchedule, onDone: () => { restPlaying = false; toast(d.msg, d.kind); } });
+    } else {
+      toast(d.msg, d.kind);
+    }
     return result;
   }
 
@@ -185,8 +202,8 @@ const PartyFatigue = (function () {
       const btn = document.createElement('button');
       btn.className = 'party-rest-btn';
       btn.setAttribute('type', 'button');
-      btn.setAttribute('title', 'Descansar: 4 vigílias, uma por personagem (tecla R)');
-      btn.textContent = 'Descansar (R)';
+      btn.setAttribute('title', I18n.t('rest.buttonTitle'));
+      btn.textContent = I18n.t('rest.button');
       btn.addEventListener('click', () => startRest());
       panel.appendChild(btn);
       panel._restButton = btn;
