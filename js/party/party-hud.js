@@ -281,6 +281,13 @@ const PartyHud = (function () {
     doSwap(d.index, target);
   }
 
+  // Vaga sem personagem (alguém saiu da equipe): um espaço pontilhado que mantém as outras posições no lugar.
+  function buildEmptySlot(index) {
+    const slot = el('div', 'party-slot party-slot-empty', I18n.t('party.emptySlot'));
+    slot.setAttribute('data-index', String(index));
+    return slot;
+  }
+
   function buildSlot(index, member) {
     const ch = member.character;
     const d = member.derived;
@@ -389,6 +396,7 @@ const PartyHud = (function () {
       for (let col = 0; col < 2; col++) {
         const index = row * 2 + col;
         if (members[index]) root.appendChild(buildSlot(index, members[index]));
+        else root.appendChild(buildEmptySlot(index));
       }
     }
   }

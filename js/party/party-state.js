@@ -107,6 +107,36 @@ const PartyState = (function () {
     return true;
   }
 
+  // Tira um personagem da equipe (saiu, morreu ou foi trocado): a vaga fica vazia. A equipe nunca fica sem ninguém.
+  // Os itens da bolsa dele vão junto (o destino deles é um ponto em aberto do README).
+  function removeMember(index) {
+    if (status !== 'ready' || !Number.isInteger(index) || index < 0 || index >= SLOT_COUNT || !members[index]) return false;
+    if (members.filter(Boolean).length <= 1) return false;
+    members[index] = null;
+    if (sheetIndex === index) sheetIndex = null;
+    let selectionMoved = false;
+    if (selectedIndex === index) {
+      for (let i = 1; i < SLOT_COUNT; i++) {
+        const next = (index + i) % SLOT_COUNT;
+        if (members[next]) { selectedIndex = next; selectionMoved = true; break; }
+      }
+    }
+    notify();
+    if (selectionMoved) notifySelect();
+    return true;
+  }
+  // Põe um personagem numa vaga (vazia ou não): é o que acontece ao encontrar um herói e trocar. Valida os dados do personagem.
+  function replaceMember(index, rawCharacter) {
+    if (status !== 'ready' || !Number.isInteger(index) || index < 0 || index >= SLOT_COUNT) return { ok: false, errors: ['posição inválida'] };
+    const built = CharacterProviders.build(rawCharacter);
+    if (!built.ok) return { ok: false, errors: built.errors };
+    members[index] = { character: built.character, derived: built.derived };
+    if (sheetIndex === index) sheetIndex = null;
+    if (selectedIndex === null) selectedIndex = index;
+    notify();
+    return { ok: true };
+  }
+
   // Ficha do personagem: ocupa o lugar do painel da equipe até ser fechada.
   function openSheet(index) {
     if (status !== 'ready' || !Number.isInteger(index) || index < 0 || index >= SLOT_COUNT || !members[index]) return false;
@@ -153,5 +183,5 @@ const PartyState = (function () {
     return true;
   }
 
-  return { SLOT_COUNT, init, onChange, onSelect, touch, canSwap, swap, openSheet, closeSheet, getSheetIndex, setBattle, isBattle, select, getSelectedIndex, getSelectedMember, getMember, getMembers, getStatus, getError, setVitals };
+  return { SLOT_COUNT, init, onChange, onSelect, touch, removeMember, replaceMember, canSwap, swap, openSheet, closeSheet, getSheetIndex, setBattle, isBattle, select, getSelectedIndex, getSelectedMember, getMember, getMembers, getStatus, getError, setVitals };
 })();
