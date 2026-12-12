@@ -1,6 +1,6 @@
 /**
  * js/render/objects.js
- * Objetos no mundo 3D: chaves/mapa no chão e faíscas do Mapa Encantado.
+ * Objetos no mundo 3D: chaves/mapa, moedas e itens no chão, e faíscas do Mapa Encantado.
  */
 
 function drawKeyIn3D(rx, rz, keyObj, W, H) {
@@ -151,6 +151,110 @@ function drawCoinIn3D(rx, rz, coinObj, W, H) {
     coinObj,
     pts: coinPts,
     center: coinCenter,
+    hitRadius
+  });
+}
+
+// Itens no chão (poções, rações, armas, peças de armadura...). Mesmo modelo do dobrão: uma imagem de 160x112 projetada em
+// perspectiva sobre o piso da casa. A imagem é o PRÓPRIO ÍCONE de pixel art do item (assets/items/<id>.png), sobre uma sombra
+// e, conforme a raridade, um brilho (comum: nenhum; incomum: verde; raro: azul; mágico: roxo). Não precisa de arte nova por item.
+const ITEM_ICON_IMAGES = {};
+const ITEM_TIER_GLOW = { common: null, uncommon: '90, 224, 130', rare: '96, 168, 255', magical: '196, 128, 255' };
+
+function getItemIconImage(path) {
+  if (!ITEM_ICON_IMAGES[path]) {
+    const img = new Image();
+    img.onload = () => { if (typeof renderFirstPerson === 'function') renderFirstPerson(); };
+    img.src = path;
+    ITEM_ICON_IMAGES[path] = img;
+  }
+  return ITEM_ICON_IMAGES[path];
+}
+
+function drawItemIn3D(rx, rz, itemObj, W, H) {
+  const item = ItemCatalog.resolve(itemObj.ref);
+  if (!item || !item.icon) return;
+  const isNear = (rz === 0);
+  const z0 = isNear ? 0.5 : rz + 0.34;
+  const z1 = isNear ? 0.86 : rz + 0.66;
+  const halfW = isNear ? 0.16 : 0.17;
+  const x0 = rx - halfW;
+  const x1 = rx + halfW;
+
+  const yNear = 0.496;
+  const yFar  = isNear ? 0.490 : Math.max(0.475, 0.490 - rz * 0.0035);
+
+  const itemPts = [
+    projectPoint(x0, yNear, z0, W, H),
+    projectPoint(x1, yNear, z0, W, H),
+    projectPoint(x1, yFar,  z1, W, H),
+    projectPoint(x0, yFar,  z1, W, H)
+  ];
+
+  const zCenter = (z0 + z1) * 0.5;
+  const itemCenter = projectPoint(rx, (yNear + yFar) * 0.5, zCenter, W, H);
+  const euclidDist = Math.sqrt(zCenter * zCenter + rx * rx * 0.45);
+  const shade = Math.max(0.18, Math.min(1, 1.08 - euclidDist * 0.11));
+  const isHovered = Boolean(hoveredHitbox && hoveredHitbox.id === itemObj.id);
+  const glow = ITEM_TIER_GLOW[itemObj.tier] || null;
+
+  const img = getItemIconImage(item.icon);
+  const hasTex = Boolean(
+    renderMode !== 'wireframe' &&
+    img && img.complete && (img.naturalWidth > 0 || img.width > 0) &&
+    keyScratchCtx
+  );
+
+  if (hasTex) {
+    const g = keyScratchCtx;
+    g.save();
+    g.clearRect(0, 0, 160, 112);
+    g.imageSmoothingEnabled = false;
+    g.globalCompositeOperation = 'source-over';
+    // sombra no chão
+    g.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    g.beginPath();
+    g.ellipse(80, 66, 50, 24, 0, 0, Math.PI * 2);
+    g.fill();
+    // brilho da raridade
+    if (glow && g.createRadialGradient) {
+      const grad = g.createRadialGradient(80, 58, 4, 80, 58, 52);   // o brilho se apaga antes da borda da imagem (sem linha reta no chão)
+      grad.addColorStop(0, `rgba(${glow}, 0.55)`);
+      grad.addColorStop(1, `rgba(${glow}, 0)`);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 160, 112);
+    }
+    // o ícone de 24x24, ampliado 3 vezes sem suavização
+    g.drawImage(img, 44, 18, 72, 72);
+
+    g.globalCompositeOperation = 'source-atop';
+    if (isHovered) {
+      g.fillStyle = 'rgba(255, 235, 150, 0.28)';
+      g.fillRect(0, 0, 160, 112);
+    }
+    const darkAlpha = Math.max(0, Math.min(0.82, 1 - shade));
+    if (darkAlpha > 0.01) {
+      g.fillStyle = `rgba(4, 7, 12, ${darkAlpha.toFixed(3)})`;
+      g.fillRect(0, 0, 160, 112);
+    }
+    g.restore();
+
+    drawPerspectiveFloorTile(fpCtx, keyScratchCanvas, itemPts, z0, z1, H);
+
+    if (renderMode === 'hybrid' || (isHovered && guiMode === 'dev')) {
+      drawQuad(fpCtx, itemPts, null, isHovered ? 'rgba(242, 204, 96, 0.85)' : `rgba(242, 204, 96, ${0.22 * shade})`, isHovered ? 1.8 : 1.0);
+    }
+  } else {
+    drawQuad(fpCtx, itemPts, 'rgba(13, 17, 23, 0.75)', glow ? `rgb(${glow})` : '#8b949e', 1.5);
+  }
+
+  const hitRadius = Math.max(18, 40 / Math.max(0.5, zCenter));
+  interactiveHitboxes.push({
+    id: itemObj.id,
+    type: 'item',
+    itemObj,
+    pts: itemPts,
+    center: itemCenter,
     hitRadius
   });
 }

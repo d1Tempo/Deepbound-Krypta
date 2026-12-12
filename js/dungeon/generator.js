@@ -19,6 +19,7 @@ function generateProceduralDungeonOnce(mapIndex) {
   const rawDoors = [];
   keysOnFloor = [];
   coinsOnFloor = [];
+  itemsOnFloor = [];
 
   currentTheme = DUNGEON_THEMES[(mapIndex - 1 + randInt(0, DUNGEON_THEMES.length - 1)) % DUNGEON_THEMES.length];
 
@@ -1302,6 +1303,82 @@ function generateProceduralDungeonOnce(mapIndex) {
     }
   }
   
+  // G2. SORTEIO E POSICIONAMENTO DOS ITENS (poções, rações, armas, peças de armadura...)
+  //     O sorteio (quais itens e de que raridade) vem de LootRules, em js/items/loot-rules.js. Aqui só se escolhe o lugar:
+  //     sala, beco sem saída ou passagem secreta, conforme a raridade (os raros preferem os esconderijos).
+  //     Nunca na casa de partida, na de chegada, nem onde já há chave ou moeda. Se o lugar sorteado não tem casa livre,
+  //     tenta os outros; quem não achar casa livre não aparece neste mapa.
+  if (typeof LootRules !== 'undefined') {
+    const lootList = LootRules.rollMapLoot(mapIndex, undefined, LootRules.getPlan());
+    const itemTaken = new Set(keysOnFloor.map(k => `${k.x},${k.y}`));
+    for (const c of coinsOnFloor) itemTaken.add(`${c.x},${c.y}`);
+    itemTaken.add(`${START_POS.x},${START_POS.y}`);
+    itemTaken.add(`${GOAL_POS.x},${GOAL_POS.y}`);
+
+    const isItemTileFree = (x, y) =>
+      x >= 0 && x < MAP_SIZE && y >= 0 && y < MAP_SIZE &&
+      grid[y][x] === TILE_FREE && !itemTaken.has(`${x},${y}`);
+
+    const itemSpots = { secret: [], dead_end: [], room: [] };
+    for (const sd of secretExtraDoors) {
+      if (sd.hiddenX !== undefined && isItemTileFree(sd.hiddenX, sd.hiddenY)) {
+        itemSpots.secret.push({ x: sd.hiddenX, y: sd.hiddenY });
+      }
+    }
+    itemSpots.dead_end = shuffleArray(
+      deadEnds.map((de, idx) => ({ x: de.endX, y: de.endY, used: usedDeadEnds.has(idx) }))
+    )
+      .filter(s => isItemTileFree(s.x, s.y))
+      .sort((a, b) => Number(a.used) - Number(b.used));
+    for (const rm of rooms) {
+      for (let y = rm.y0; y <= rm.y1; y++) {
+        for (let x = rm.x0; x <= rm.x1; x++) {
+          if (isItemTileFree(x, y)) itemSpots.room.push({ x, y });
+        }
+      }
+    }
+    itemSpots.room = shuffleArray(itemSpots.room);
+
+    // Os mais raros escolhem o lugar primeiro, para ficarem com os esconderijos.
+    lootList.sort((a, b) => LootRules.TIER_ORDER.indexOf(a.tier) - LootRules.TIER_ORDER.indexOf(b.tier));
+
+    // Ordem de reserva: quem sorteia um esconderijo tenta o outro esconderijo antes de cair numa sala.
+    const itemFallback = { room: ['room', 'dead_end', 'secret'], dead_end: ['dead_end', 'secret', 'room'], secret: ['secret', 'dead_end', 'room'] };
+    for (const loot of lootList) {
+      const rolled = rollWeighted(LootRules.placeTable(loot.tier)).value;
+      const tryOrder = itemFallback[rolled];
+      let chosenPlace = null;
+      let spot = null;
+      for (const place of tryOrder) {
+        while (itemSpots[place].length > 0) {
+          const cand = itemSpots[place].shift();
+          if (isItemTileFree(cand.x, cand.y)) {
+            chosenPlace = place;
+            spot = cand;
+            break;
+          }
+        }
+        if (spot) break;
+      }
+      if (!spot) continue;
+      itemTaken.add(`${spot.x},${spot.y}`);
+      itemsOnFloor.push({
+        id: `item-${itemsOnFloor.length + 1}`,
+        type: 'item',
+        itemId: loot.id,
+        ref: loot.ref,
+        tier: loot.tier,
+        kind: loot.kind,
+        x: spot.x,
+        y: spot.y,
+        place: chosenPlace,
+        rolledPlace: rolled,
+        spot: 'floor',
+        collected: false
+      });
+    }
+  }
+
   for (const d of allProgDoors) {
     rawDoors.push({
       x: d.x,
@@ -1333,6 +1410,7 @@ function generateProceduralDungeonOnce(mapIndex) {
     ]);
     for (const k of keysOnFloor) protectedTiles.add(`${k.x},${k.y}`);
     for (const c of coinsOnFloor) protectedTiles.add(`${c.x},${c.y}`);
+    for (const it of itemsOnFloor) protectedTiles.add(`${it.x},${it.y}`);
 
     const isOpenTile = (x, y) =>
       x >= 0 && x < MAP_SIZE && y >= 0 && y < MAP_SIZE && grid[y][x] !== TILE_WALL;
@@ -1566,6 +1644,8 @@ function isDungeonSolvable(res) {
 let lastGenerationAttempts = 1;
 
 function generateProceduralDungeon(mapIndex) {
+  // Quantos tesouros este mapa tem (e a memória entre os mapas) é decidido UMA vez, fora das tentativas abaixo.
+  if (typeof LootRules !== 'undefined') LootRules.planMap(mapIndex);
   for (let attempt = 0; attempt < 40; attempt++) {
     let res = null;
     try {

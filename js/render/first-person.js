@@ -165,6 +165,13 @@ function renderFirstPerson() {
         }
       }
       
+      // Desenha os itens (poções, rações, armas, peças de armadura...) caídos no chão
+      for (const it of itemsOnFloor) {
+        if (!it.collected && it.x === mx && it.y === my && rz >= 0) {
+          drawItemIn3D(rx, rz, it, W, H);
+        }
+      }
+
       // Desenha a chave caída no chão no final do beco sem saída (visível também em rz === 0 aos pés do jogador)
       for (const k of keysOnFloor) {
         if (!k.collected && k.x === mx && k.y === my && rz >= 0) {

@@ -47,6 +47,7 @@ function resetGame() {
   player.steps = 0;
   player.coins = 0;
   PartyInventory.clearCoins();
+  if (typeof LootRules !== 'undefined') LootRules.resetState();   // nova partida: a memória dos tesouros recomeça
   loadMap(1);
   showToast(`Nova Masmorra gerada: ${currentTheme.name}!`, 'info');
 }

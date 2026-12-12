@@ -71,10 +71,10 @@ const ItemCatalog = (function () {
     items[a.id] = Object.freeze(Object.assign({ type: 'armor', slot: 'torso', icon: 'assets/items/' + a.id + '.png', weight: WEIGHTS[a.id] }, a));
   }
   items.shield = Object.freeze({ id: 'shield', name: 'Escudo', type: 'shield', slot: 'hand', acBonus: 2, weight: 6, icon: 'assets/items/shield.png' });
-  items.potion_healing = Object.freeze({ id: 'potion_healing', name: 'Poção de Cura', type: 'potion', slot: 'hand', weight: 0.5, icon: 'assets/items/potion_healing.png', effect: Object.freeze({ kind: 'heal', dice: '2d4', bonus: 2 }) });
+  items.potion_healing = Object.freeze({ id: 'potion_healing', name: 'Poção de Cura', type: 'potion', slot: 'hand', weight: 0.5, stackable: true, maxStack: 5, icon: 'assets/items/potion_healing.png', effect: Object.freeze({ kind: 'heal', dice: '2d4', bonus: 2 }) });
   // Poção de Vigor e Ração: recuperam Fadiga (regra própria do jogo, a calibrar).
-  items.potion_vigor = Object.freeze({ id: 'potion_vigor', name: 'Poção de Vigor', type: 'potion', slot: 'hand', weight: 0.5, icon: 'assets/items/potion_vigor.png', effect: Object.freeze({ kind: 'restore_fp', amount: 10 }) });
-  items.ration = Object.freeze({ id: 'ration', name: 'Ração', type: 'food', slot: 'bag', weight: 2, icon: 'assets/items/ration.png', effect: Object.freeze({ kind: 'restore_fp', amount: 6 }) });
+  items.potion_vigor = Object.freeze({ id: 'potion_vigor', name: 'Poção de Vigor', type: 'potion', slot: 'hand', weight: 0.5, stackable: true, maxStack: 5, icon: 'assets/items/potion_vigor.png', effect: Object.freeze({ kind: 'restore_fp', amount: 10 }) });
+  items.ration = Object.freeze({ id: 'ration', name: 'Ração', type: 'food', slot: 'bag', weight: 2, stackable: true, maxStack: 5, icon: 'assets/items/ration.png', effect: Object.freeze({ kind: 'restore_fp', amount: 6 }) });
   // Peças complementares da silhueta (elmo, amuleto, braceletes, luvas, grevas, botas, anel). acBonus: só as reforçadas (de ferro)
   // somam +1 de Classe de Armadura (proposta, a calibrar). O teto de CA está em EquipmentRules.AC_CAP.
   const PIECE_LIST = [

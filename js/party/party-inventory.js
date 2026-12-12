@@ -4,6 +4,7 @@
  * (progress.inventory), e a janela de inventário mostra a do personagem selecionado.
  * Regras de destino:
  *  - Mapa e chaves vão para a bolsa do personagem SELECIONADO (se estiver cheia, para o próximo da formação com espaço).
+ *  - Rações e poções empilham (até 5 por slot); o resto ocupa um slot cada.
  *  - A primeira moeda segue a mesma regra; as moedas seguintes vão SEMPRE para quem já tem uma pilha de moedas.
  *  - Chaves e Mapa valem para a equipe inteira enquanto qualquer personagem os carregar; somem ao trocar de mapa.
  * Também troca o que o personagem segura e veste: arma ou escudo da bolsa para a mão; armadura e peças para os slots do corpo
@@ -17,6 +18,9 @@ const PartyInventory = (function () {
 
   function refId(ref) {
     return typeof ref === 'string' ? ref : (ref && typeof ref === 'object' ? ref.id : null);
+  }
+  function stackCount(ref) {
+    return (ref && typeof ref === 'object' && Number.isInteger(ref.count)) ? ref.count : 1;
   }
   function bag(index) {
     const m = PartyState.getMember(index);
@@ -85,9 +89,21 @@ const PartyInventory = (function () {
   function receive(ref) {
     const id = refId(ref);
     if (!ItemCatalog.has(id)) return { ok: false, reason: 'unknown_item' };
-    if (ItemCatalog.get(id).stackable) return { ok: false, reason: 'use_receiveCoin' };
+    const item = ItemCatalog.get(id);
+    if (id === COIN_ID) return { ok: false, reason: 'use_receiveCoin' };
     if (deliveryOrder().length === 0) return { ok: false, reason: 'no_party' };
+    const amount = (ref && typeof ref === 'object' && Number.isInteger(ref.count)) ? ref.count : 1;
     for (const i of deliveryOrder()) {
+      // Itens empilháveis (rações, poções) entram numa pilha que ainda tenha espaço, antes de ocupar um slot novo.
+      if (item.stackable) {
+        const b = bag(i);
+        const at = b.findIndex(x => refId(x) === id && stackCount(x) + amount <= item.maxStack);
+        if (at !== -1) {
+          b[at] = { id, count: stackCount(b[at]) + amount };
+          finish();
+          return { ok: true, memberIndex: i };
+        }
+      }
       if (hasSpace(i)) {
         bag(i).push(ref);
         finish();

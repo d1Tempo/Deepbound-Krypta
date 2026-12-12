@@ -1,7 +1,7 @@
 /**
  * js/core/config.js
  * Constantes do grid 36x36, temas de masmorra e variáveis globais do mapa atual
- * (grid, salas, portas, botões, chaves e moedas no chão).
+ * (grid, salas, portas, botões, chaves, moedas e itens no chão).
  */
 
 const MAP_SIZE = 36;
@@ -60,5 +60,10 @@ let keysOnFloor = [];
 // { id, x, y, place: 'secret' | 'dead_end' | 'room', spot: 'floor', collected }
 // "spot" indica onde o objeto está: hoje só 'floor' (chão); no futuro, 'niche' (nicho na parede).
 let coinsOnFloor = [];
+
+// Itens espalhados pelo mapa atual (poções, rações, armas, peças de armadura...), sorteados por LootRules (js/items/loot-rules.js).
+// Cada item: { id, type: 'item', itemId, ref, tier, kind: 'supply' | 'treasure', x, y, place: 'secret' | 'dead_end' | 'room', rolledPlace, spot: 'floor', collected }
+// "ref" é o id do item ou uma instância ({ id, durability }); "tier" é a raridade: common, uncommon, rare ou magical.
+let itemsOnFloor = [];
 
 let dungeonMetrics = { remotePct: 30, oneWayPct: 30, deadEndPct: 47 };

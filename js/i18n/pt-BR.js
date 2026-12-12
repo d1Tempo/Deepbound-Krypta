@@ -76,6 +76,10 @@ I18n.register('pt-BR', {
   // --- Equipe
   'party.emptySlot': 'Vaga livre',
 
+  // --- Itens no chão
+  'loot.picked': '{who} pegou {item} do chão e o guardou na bolsa.',
+  'loot.tooFar': 'Você está longe demais para pegar {item}. Aproxime-se.',
+
   // --- Fadiga
   "fatigue.exhausted": '{name} está exausto! Sem Fadiga, perde Vida a cada esforço.',
   "fatigue.exhausted.female": '{name} está exausta! Sem Fadiga, perde Vida a cada esforço.',

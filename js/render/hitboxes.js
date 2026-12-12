@@ -30,7 +30,7 @@ function findHitboxAt(mx, my) {
   // 1. Prioridade máxima para chaves caídas no chão (evita que paredes/botões laterais em rz=0 interceptem o clique na chave)
   for (let i = interactiveHitboxes.length - 1; i >= 0; i--) {
     const item = interactiveHitboxes[i];
-    if (item.type === 'key' || item.type === 'coin') {
+    if (item.type === 'key' || item.type === 'coin' || item.type === 'item') {
       if (item.pts && pointInPolygon(mx, my, item.pts)) {
         return item;
       }
@@ -68,7 +68,10 @@ fpCanvas.addEventListener('mousemove', (e) => {
   const hit = findHitboxAt(mousePos.x, mousePos.y);
   const changed = (hit?.id !== hoveredHitbox?.id);
   hoveredHitbox = hit;
-  fpCanvas.style.cursor = (hit && (hit.type === 'button' || hit.type === 'key' || hit.type === 'coin')) ? 'pointer' : 'default';  if (changed) {
+  fpCanvas.style.cursor = (hit && (hit.type === 'button' || hit.type === 'key' || hit.type === 'coin' || hit.type === 'item')) ? 'pointer' : 'default';
+  // O nome do item aparece ao passar o mouse (dica do navegador); nenhum número.
+  fpCanvas.title = (hit && hit.type === 'item') ? lootItemName(hit.itemObj) : '';
+  if (changed) {
     renderFirstPerson();
   }
 });
@@ -76,6 +79,7 @@ fpCanvas.addEventListener('mousemove', (e) => {
 fpCanvas.addEventListener('mouseleave', () => {
   hoveredHitbox = null;
   fpCanvas.style.cursor = 'default';
+  fpCanvas.title = '';
   renderFirstPerson();
 });
 
@@ -102,6 +106,15 @@ fpCanvas.addEventListener('click', (e) => {
       renderFirstPerson();
     } else {
       showToast('Você está longe demais do Dobrão de Ouro. Aproxime-se para pegá-lo do chão.', 'info');
+    }
+  } else if (hit.type === 'item') {
+    const it = hit.itemObj;
+    const dist = Math.abs(player.x - it.x) + Math.abs(player.y - it.y);
+    if (dist <= 1) {
+      collectItemByClick(it);
+      renderFirstPerson();
+    } else {
+      showToast(I18n.t('loot.tooFar', { item: lootItemName(it) }), 'info');
     }
   } else if (hit.type === 'button') {
     if (isPlayerAdjacentToButton(hit.btnConfig)) {

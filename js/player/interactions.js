@@ -1,6 +1,6 @@
 /**
  * js/player/interactions.js
- * Interações: coletar chaves/mapa/moedas (para a bolsa do personagem selecionado), ativar botões e alavancas, animação de portas,
+ * Interações: coletar chaves/mapa/moedas/itens (para a bolsa do personagem selecionado), ativar botões e alavancas, animação de portas,
  * abrir/fechar a visão do Mapa Encantado.
  */
 
@@ -73,6 +73,30 @@ function collectCoinByClick(c) {
   c.collected = true;
   const who = PartyState.getMember(result.memberIndex).character.identity.name;
   showToast(`🪙 ${who} guardou um Dobrão de Ouro na bolsa.`, 'warn');
+  updateInventoryHUD();
+}
+
+// Nome do item no chão, no idioma atual (para a dica ao passar o mouse e para os avisos).
+function lootItemName(it) {
+  const item = it ? ItemCatalog.resolve(it.ref) : null;
+  return item ? item.name : '';
+}
+
+// Itens do chão (poções, rações, armas, peças...) vão para a bolsa do personagem selecionado (ou o próximo com espaço).
+// Rações e poções empilham. A raridade muda só o tom do aviso; nenhum número aparece.
+function collectItemByClick(it) {
+  if (!it || it.collected) return;
+  const item = ItemCatalog.resolve(it.ref);
+  if (!item) return;
+  const result = PartyInventory.receive(it.ref);
+  if (!result.ok) {
+    showToast(bagFailureMessage(result.reason, item.name), 'warn');
+    return;
+  }
+  it.collected = true;
+  const who = PartyState.getMember(result.memberIndex).character.identity.name;
+  const kinds = { common: 'info', uncommon: 'success', rare: 'portal', magical: 'portal' };
+  showToast(I18n.t('loot.picked', { who, item: item.name }), kinds[it.tier] || 'info');
   updateInventoryHUD();
 }
 

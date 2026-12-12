@@ -83,7 +83,7 @@ const PartyBagHud = (function () {
     if (isMap) title += ' — clique para ' + (mapOpen() ? 'fechar o mapa' : 'abrir o mapa da masmorra');
     else if (isCoin) title += ': ' + count + ' (máximo ' + item.maxStack + ')';
     else if (equippable) title += wearable ? ' — clique para vestir' : ' — clique para segurar';
-    else if (usable) title += item.type === 'food' ? ' — clique para comer' : ' — clique para beber';
+    else if (usable) title += (count > 1 ? ' ×' + count : '') + (item.type === 'food' ? ' — clique para comer' : ' — clique para beber');
     slot.setAttribute('title', title);
 
     if (item.icon) {
@@ -100,7 +100,7 @@ const PartyBagHud = (function () {
       slot.appendChild(img);
     }
     if (isMap && mapBurning()) slot.appendChild(el('div', 'map-fire-fx', '🔥'));
-    if (isCoin) slot.appendChild(el('span', 'inv-slot-count', String(count)));
+    if (isCoin || count > 1) slot.appendChild(el('span', 'inv-slot-count', String(count)));
     slot.appendChild(el('span', 'inv-slot-index', String(index + 1)));
 
     if (isMap) slot.addEventListener('click', () => { if (typeof toggleEnchantedMapView === 'function') toggleEnchantedMapView(); });
