@@ -718,3 +718,90 @@ body.player-gui .workspace {
   border-color: #ffffff;
   color: #ffffff;
 }
+
+/* Tela do descanso: imagem fixa com as frases da vigília por cima */
+.rest-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 3, 6, 0.95);
+}
+
+.rest-overlay.visible {
+  display: flex;
+  animation: restFade 0.5s ease-out;
+}
+
+@keyframes restFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.rest-stage {
+  position: relative;
+  width: min(94vw, 760px);
+}
+
+.rest-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* As frases ficam no alto da imagem (a parede), para não cobrir as silhuetas no chão */
+.rest-text {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 14px 18px 36px;
+  text-align: center;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+.rest-progress {
+  font-size: 0.68rem;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #8b949e;
+}
+
+.rest-caption {
+  margin-top: 4px;
+  min-height: 1.4em;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #f2f2f2;
+  text-shadow: 0 2px 6px #000;
+}
+
+.rest-tone-watch { color: #f2cc60; }
+.rest-tone-safe,
+.rest-tone-done,
+.rest-tone-good { color: #7ee787; }
+.rest-tone-alert,
+.rest-tone-warn { color: #ffa657; }
+.rest-tone-danger { color: #ff7b72; }
+
+/* Vaga livre na equipe */
+.party-slot-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  border-style: dashed;
+  color: #6e7681;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
