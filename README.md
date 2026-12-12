@@ -24,7 +24,7 @@ css/style.css       Todo o visual da interface
 css/party.css       Visual da equipe (HUD 2 × 2)
 assets/             Texturas e imagens PNG (walls, floors, ceilings, doors, buttons, keys, objects, portraits, items, ui)
 docs/               Documento de design
-tests/              Testes automáticos (party, party-hud, party-inventory, party-bag-hud, party-sheet, party-fatigue e integration; veja "Como testar")
+tests/              Testes automáticos (party, party-hud, party-inventory, party-bag-hud, party-sheet, party-fatigue, rest-scene e integration; veja "Como testar")
 js/
   core/             Constantes, temas e variáveis globais do mapa; utilidades
   dungeon/          Geração procedural, portas/botões, variações de textura
@@ -304,6 +304,7 @@ No Safari, o recarregamento forçado é Shift + clique no botão de recarregar (
     - **Fadiga zero (proposta).** O personagem perde **1 de Vida a cada 8 passos** e **1 de Vida a cada ação de combate** (atacar ou conjurar). O esgotamento **não mata sozinho**: a Vida para em 1 (decidido), e só o dano de combate pode matar. A HUD mostra o aviso **"Exausto"** no slot.
     - **Descanso (implementado, valores a calibrar).** Um botão na tela e a tecla **R** iniciam o descanso, que só vale sem inimigos em casa adjacente. O descanso tem **4 vigílias**, uma por personagem, **na ordem da formação** (frente-esquerda, frente-direita, trás-esquerda, trás-direita). Cada vigília recupera **25% da Fadiga máxima** de cada um, exceto de quem está de vigília, que recupera metade naquele período. Cada descanso recupera ainda **10% da Vida máxima** (mínimo 1). **O descanso não consome ração**: descansar e comer são dois caminhos separados para recuperar Fadiga. O descanso é **grátis, mas arriscado** (cada vigília pode ter um ataque); a ração é **segura, mas limitada**.
     - **Ataque durante o descanso (proposta).** Cada vigília tem **12% de chance** de um ataque (a calibrar por mapa). Se acontece, o personagem de vigília faz o **teste de vigília: d20 + modificador de INT + modificador de SAB + bônus de proficiência, se for proficiente em Percepção**, contra uma dificuldade que cresce com o mapa (proposta: 12 no mapa 1, mais 1 por mapa). **Resultado igual ou 5 acima da dificuldade:** a equipe está alerta e **ataca primeiro** (os inimigos perdem o primeiro turno). **Entre a dificuldade e 4 acima:** início normal. **Abaixo da dificuldade:** a equipe é **pega de surpresa** e os inimigos agem primeiro. Qualquer um dos resultados inicia o modo de combate.
+    - **Tela do descanso (implementada).** Ao descansar, uma tela cobre o jogo por **cerca de 12 segundos** (no mínimo 10): uma imagem fixa com três silhuetas dormindo enroladas em cobertas no chão da masmorra e uma, de capuz e casaco comprido, sentada contra a parede fazendo a vigília, à luz de uma tocha e de uma lanterna. Frases no alto da imagem se alternam: **"Fulano vigia enquanto os outros dormem"** e **"A vigília de Fulano passou em segurança"**, uma dupla por vigília, na ordem da formação, e no fim "A equipe descansou". Se há ataque, a tela mostra o aviso ("Fulano ouviu algo se aproximando no escuro!") e o resultado do teste de vigília, e o descanso termina ali. Durante a tela, o teclado do jogo fica bloqueado, e o mouse é coberto pela própria tela. O efeito do descanso vale na hora; o aviso final aparece quando a tela fecha.
 
 ### Decisões já tomadas
 
@@ -321,6 +322,7 @@ No Safari, o recarregamento forçado é Shift + clique no botão de recarregar (
 - **Itens** (espadas, escudos, peças de armadura) também poderão ser NFTs no futuro.
 - **Poções e comida são usáveis** pela bolsa (clique): Poção de Cura, Poção de Vigor e Ração. Todo item tem **peso**, e a ficha mostra a **carga** com os limites do SRD (5 × FOR e 10 × FOR).
 - **Cada personagem começa com 1 ração** na bolsa (decidido), para comer quando quiser (clique na bolsa: +6 de Fadiga). **O descanso não consome ração** (decidido): descansar é grátis, mas arriscado; a ração é segura, mas limitada.
+- **O descanso mostra uma tela própria** (imagem fixa com as silhuetas dormindo e o vigia, e frases que alternam por cerca de 12 segundos).
 - A **Fadiga** é consumida ao andar (lida de `player.steps`, sem mexer no código de movimento) e, no futuro combate, em ações. Em zero, o personagem perde Vida, mas **o esgotamento nunca mata: a Vida para em 1** (decidido). Descanso (botão e tecla R), vigília e ataque durante o descanso estão implementados, com valores a calibrar (diretriz 14).
 - **Níveis suportados: de 1 a 5** (heróis encontrados e NFTs). O motor calcula por nível e rejeita o que estiver fora da faixa.
 - **Proficiências** com armas e armaduras são "tem ou não tem" (regra do SRD), e não habilidades com nível.
@@ -382,7 +384,7 @@ PartyState.setVitals(0, 99, 99)  // volta ao máximo (os valores são limitados 
 
 ### Como testar as bolsas e a integração
 
-Todos os testes (o do HUD também cobre o ⇄, o botão ↓ e o arrasto nativo desligado): `node tests/party.test.js`, `node tests/party-hud.test.js` (inclui arrastar para trocar de lugar, duplo clique e fechamento da ficha), `node tests/party-sheet.test.js` (conteúdo da ficha, com valores calculados à mão), `node tests/party-inventory.test.js`, `node tests/party-bag-hud.test.js`, `node tests/party-fatigue.test.js` (fadiga, esgotamento, descanso e vigília) e `node tests/integration.test.js`. Os de bolsa-janela e integração conferem a janela "Inventário | Nome", o clique no Mapa, a troca de armas, a coleta de chaves, Mapa e moedas, o uso da chave na fechadura, a troca de mapa e o zerar das moedas, usando os arquivos reais `state.js`, `interactions.js` e `game.js`.
+Todos os testes (o do HUD também cobre o ⇄, o botão ↓ e o arrasto nativo desligado): `node tests/party.test.js`, `node tests/party-hud.test.js` (inclui arrastar para trocar de lugar, duplo clique e fechamento da ficha), `node tests/party-sheet.test.js` (conteúdo da ficha, com valores calculados à mão), `node tests/party-inventory.test.js`, `node tests/party-bag-hud.test.js`, `node tests/party-fatigue.test.js` (fadiga, esgotamento, descanso e vigília), `node tests/rest-scene.test.js` (tela do descanso: roteiro, duração, bloqueio do teclado) e `node tests/integration.test.js`. Os de bolsa-janela e integração conferem a janela "Inventário | Nome", o clique no Mapa, a troca de armas, a coleta de chaves, Mapa e moedas, o uso da chave na fechadura, a troca de mapa e o zerar das moedas, usando os arquivos reais `state.js`, `interactions.js` e `game.js`.
 
 Testes das bolsas (lógica):
 
@@ -396,6 +398,7 @@ js/party/
   character-rules.js      Regras do SRD (níveis 1 a 5): modificadores, Vida, Classe de Armadura, habilidades [pronto]
   character-presets.js    Os 6 personagens fixos (dados puros)                                          [pronto]
   character-provider.js   PresetProvider (pronto) e NftProvider (futuro), carregamento assíncrono
+  rest-scene.js           Tela do descanso: imagem fixa e frases da vigília, por cerca de 12 segundos        [pronto]
   party-fatigue.js        Fadiga por passos, esgotamento, descanso com vigília, ataque durante o descanso [pronto]
   party-state.js          A equipe: 4 posições, personagem selecionado, estado de carga e Vida/Fadiga atuais [pronto; ficha na etapa 5]
   party-inventory.js      Bolsas individuais: destino de chaves, Mapa e moedas, troca de armas e escudos           [pronto e ligado ao jogo]
@@ -427,7 +430,7 @@ As regras (`character-rules.js`) e o formato (`character-schema.js`) são funç�
 5. **Trocar de lugar e ficha.** *Pronto:* trocar dois personagens de lugar por **arrasto** ou pelo botão **⇄** (fora de batalha; a seleção acompanha o personagem); duplo clique (ou Shift+Enter) abre a **ficha**, que ocupa o lugar do painel "Equipe" e fecha pela miniatura do rosto, pelo X ou por Esc. A ficha mostra resumo, atributos, resistências, habilidades, proficiências, magias, traços e estatísticas de jogo. *Falta:* a silhueta de equipamento (etapa 6).
 6. **Silhueta de equipamento:** *pronto* (bloco "Equipamento" da ficha, 11 slots, vestir pela bolsa e guardar pela silhueta, ícones de pixel art das 12 armaduras e de 7 peças). Os valores de Classe de Armadura das peças são propostas a calibrar.
 7. **Remoção do código antigo** (`player/character.js`, as funções de personagem em `ui/hud.js`, a janela antiga no `index.html` e o CSS correspondente).
-8. **Fadiga, descanso e vigília** (diretriz 14): *pronto* (consumo por passos, esgotamento com Vida mínima 1, botão e tecla R, 4 vigílias e ataque durante o descanso, usando `player.steps`). *Falta:* cobrar Fadiga nas ações de combate (gancho `attackCost` e `spendForAction`) quando o combate existir, e itens (comida, poções) no chão da masmorra para repor o que foi gasto.
+8. **Fadiga, descanso e vigília** (diretriz 14): *pronto* (consumo por passos, esgotamento com Vida mínima 1, botão e tecla R, 4 vigílias, tela do descanso com as frases da vigília e ataque durante o descanso, usando `player.steps`). *Falta:* cobrar Fadiga nas ações de combate (gancho `attackCost` e `spendForAction`) quando o combate existir, e itens (comida, poções) no chão da masmorra para repor o que foi gasto.
 9. **Combate por turnos:** gerenciador de turnos (iniciativa, fila, temporizador, turno perdido e pausas), destaque do personagem ativo e contagem regressiva na HUD. Pode ser testado antes dos inimigos existirem, com combatentes de teste.
 10. **Ações das mãos** (atacar, conjurar, beber, passar), sobre o gerenciador de turnos.
 11. **Heróis encontrados** na masmorra e troca de membros da equipe.
