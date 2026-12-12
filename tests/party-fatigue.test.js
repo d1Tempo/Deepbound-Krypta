@@ -40,9 +40,16 @@ const valid = i => CharacterSchema.validate(PartyState.getMember(i).character).o
 // rng sequencial: devolve os valores na ordem e, depois, 0,99
 const seq = (...vals) => { let i = 0; return () => (i < vals.length ? vals[i++] : 0.99); };
 
+// Equipe sem as rações iniciais, para os testes que não são sobre o kit inicial.
+async function initBare() {
+  await PartyState.init();
+  for (let i = 0; i < 4; i++) PartyState.getMember(i).character.progress.inventory = PartyState.getMember(i).character.progress.inventory.filter(r => r !== 'ration');
+  PartyState.touch();
+}
+
 (async function () {
   // --- Passos por ponto de Fadiga (Durgan CON 15 / Helga 16 / Sylvar 14 / Aelindra 13)
-  await PartyState.init();
+  await initBare();
   eq('passos por Fadiga (40 + 5 × mod. CON)', [0, 1, 2, 3].map(i => PF.stepsPerFp(derived(i))), [50, 55, 50, 45]);
   eq('uma barra cheia (Fadiga máxima × passos por ponto)', [0, 1, 2, 3].map(i => derived(i).maxFp * PF.stepsPerFp(derived(i))), [750, 880, 700, 585]);
   eq('a carga acelera o gasto (sobrecarregado ÷ 1,5; muito sobrecarregado ÷ 2,5)', [{ load: { level: 'light' } }, { load: { level: 'encumbered' } }, { load: { level: 'heavy' } }].map(l => Math.round(PF.stepsPerFp({ abilities: { con: { mod: 2 } }, load: l.load }) * 100) / 100), [50, 33.33, 20]);
@@ -62,7 +69,7 @@ const seq = (...vals) => { let i = 0; return () => (i < vals.length ? vals[i++] 
   check('os dados continuam válidos', [0, 1, 2, 3].every(valid));
 
   // --- Esgotamento: sem Fadiga, perde Vida; nunca abaixo de 1
-  await PartyState.init();
+  await initBare();
   prog(3).fp = 0;   // Aelindra: 7 de Vida
   PF.onSteps(7);
   eq('sete passos sem Fadiga: ainda nenhuma perda de Vida', prog(3).hp, 7);
@@ -80,7 +87,7 @@ const seq = (...vals) => { let i = 0; return () => (i < vals.length ? vals[i++] 
   check('dados válidos após o esgotamento', [0, 1, 2, 3].every(valid));
 
   // --- Carga: peso acelera a Fadiga
-  await PartyState.init();
+  await initBare();
   prog(3).equipment.torso = 'plate';   // Aelindra (FOR 8): 5 + 65 = 70 lb > 40: sobrecarregada
   PartyState.touch();
   eq('maga de armadura de placas está sobrecarregada', derived(3).load.level, 'encumbered');
@@ -90,7 +97,7 @@ const seq = (...vals) => { let i = 0; return () => (i < vals.length ? vals[i++] 
 
   // --- Ações de combate
   eq('custo de ataque: 1 (leve ou uma mão) ou 2 (pesada ou duas mãos)', ['dagger', 'longsword', 'mace', 'greatsword', 'longbow', 'rapier', 'warhammer'].map(id => PF.attackCost(g.ItemCatalog.get(id))), [1, 1, 1, 2, 2, 1, 1]);
-  await PartyState.init();
+  await initBare();
   prog(0).fp = 5;
   eq('gastar Fadiga na ação', [PF.spendForAction(0, 2).fpSpent, prog(0).fp], [2, 3]);
   prog(0).fp = 1;
@@ -100,50 +107,48 @@ const seq = (...vals) => { let i = 0; return () => (i < vals.length ? vals[i++] 
   eq('a Vida nunca cai abaixo de 1 por esgotamento', [PF.spendForAction(0, 1).hpLost, prog(0).hp], [0, 1]);
   eq('personagem inexistente', PF.spendForAction(9, 1).reason, 'no_member');
 
-  // --- Descanso: todos alimentados, sem ataque
-  await PartyState.init();
+  // --- Descanso: grátis (não consome ração), sem ataque
+  await initBare();
   for (let i = 0; i < 4; i++) PI.receive('ration');
   [0, 1, 2, 3].forEach(i => { prog(i).fp = 0; prog(i).hp = 1; });
   let r = PF.rest({ rng: seq() });
-  const expectFp = (max, watcher, fed) => Math.round(max * 0.25 * (watcher ? 0.5 : 1) * (fed ? 1 : 0.5));
-  const totalFp = (i, fed) => [0, 1, 2, 3].reduce((s, w) => s + expectFp(derived(i).maxFp, w === i, fed), 0);
-  eq('descanso completo: 4 vigílias, sem ataque, todos comeram', [r.ok, r.completed, r.watchesDone, r.ambush, r.fed], [true, true, 4, null, [true, true, true, true]]);
-  eq('Fadiga recuperada (25% por vigília; metade na própria vigília)', [0, 1, 2, 3].map(i => prog(i).fp), [0, 1, 2, 3].map(i => Math.min(derived(i).maxFp, totalFp(i, true))));
-  eq('Vida recuperada: 10% da máxima, no mínimo 1', [0, 1, 2, 3].map(i => prog(i).hp - 1), [1, 1, 1, 1]);
-  eq('uma ração por personagem foi consumida', PI.count('ration'), 0);
+  const expectFp = (max, watcher) => Math.round(max * 0.25 * (watcher ? 0.5 : 1));
+  const totalFp = i => [0, 1, 2, 3].reduce((s, w) => s + expectFp(derived(i).maxFp, w === i), 0);
+  eq('descanso completo: 4 vigílias e sem ataque', [r.ok, r.completed, r.watchesDone, r.ambush], [true, true, 4, null]);
+  eq('Fadiga recuperada (25% por vigília; metade na própria vigília)', [0, 1, 2, 3].map(i => prog(i).fp), [0, 1, 2, 3].map(i => Math.min(derived(i).maxFp, totalFp(i))));
+  eq('Vida recuperada: 10% da máxima, no mínimo 1, para todos', [0, 1, 2, 3].map(i => prog(i).hp - 1), [1, 1, 1, 1]);
+  eq('o descanso NÃO consome ração (descansar e comer são caminhos separados)', PI.count('ration'), 4);
   check('dados válidos depois do descanso', [0, 1, 2, 3].every(valid));
 
-  // --- Sem ração: metade da Fadiga e nenhuma Vida
+  // --- Kit inicial: 1 ração por personagem, que continua à disposição depois do descanso
   await PartyState.init();
+  eq('cada personagem começa com 1 ração (4 no total)', [[0, 1, 2, 3].map(i => prog(i).inventory.filter(x => x === 'ration').length), PI.count('ration')], [[1, 1, 1, 1], 4]);
   [0, 1, 2, 3].forEach(i => { prog(i).fp = 0; prog(i).hp = 1; });
   r = PF.rest({ rng: seq() });
-  eq('sem ração: ninguém comeu, metade da Fadiga e nenhuma Vida', [r.fed, [0, 1, 2, 3].map(i => prog(i).fp), [0, 1, 2, 3].map(i => prog(i).hp)],
-    [[false, false, false, false], [0, 1, 2, 3].map(i => Math.min(derived(i).maxFp, totalFp(i, false))), [1, 1, 1, 1]]);
-  await PartyState.init();
-  PI.receive('ration'); PI.receive('ration');
-  [0, 1, 2, 3].forEach(i => { prog(i).fp = 0; });
-  r = PF.rest({ rng: seq() });
-  eq('com duas rações só os dois primeiros da formação comem', r.fed, [true, true, false, false]);
+  eq('descansar não gasta as rações iniciais, e pode-se descansar de novo', [PI.count('ration'), PF.rest({ rng: seq() }).completed, PI.count('ration')], [4, true, 4]);
+  [0, 1, 2, 3].forEach(i => { prog(i).fp = 1; });
+  PI.use(0, prog(0).inventory.indexOf('ration'));
+  eq('comer a ração (clique na bolsa) é outro caminho: +6 de Fadiga e a ração é gasta', [prog(0).fp, PI.count('ration')], [7, 3]);
 
   // --- Ataque durante o descanso e teste de vigília (Durgan: INT −1, SAB +1, proficiência em Percepção +2 = +2; CD 12)
-  const ambushAt = async (vals, watchesFed, mapIndex) => { await PartyState.init(); for (let i = 0; i < watchesFed; i++) PI.receive('ration'); [0, 1, 2, 3].forEach(i => { prog(i).fp = 0; prog(i).hp = 1; }); return PF.rest({ rng: seq(...vals), mapIndex }); };
-  r = await ambushAt([0.05, 0.70], 4);   // ataque na 1ª vigília; d20 = 15 → 17 = CD + 5
+  const ambushAt = async (vals, mapIndex) => { await initBare(); [0, 1, 2, 3].forEach(i => { prog(i).fp = 0; prog(i).hp = 1; }); return PF.rest({ rng: seq(...vals), mapIndex }); };
+  r = await ambushAt([0.05, 0.70]);   // ataque na 1ª vigília; d20 = 15 → 17 = CD + 5
   eq('rolagem 17 contra 12: a equipe percebe e ataca primeiro', [r.ok, r.completed, r.ambush.outcome, r.ambush.total, r.ambush.dc, r.ambush.watcherName], [true, false, 'alert', 17, 12, 'Durgan Pedraforte']);
-  eq('a vigília interrompida não recupera nada, e as rações já foram comidas', [r.watchesDone, [0, 1, 2, 3].map(i => prog(i).fp), [0, 1, 2, 3].map(i => prog(i).hp), PI.count('ration')], [0, [0, 0, 0, 0], [1, 1, 1, 1], 0]);
-  r = await ambushAt([0.05, 0.45], 4);   // d20 = 10 → 12 = CD
+  eq('a vigília interrompida não recupera nada', [r.watchesDone, [0, 1, 2, 3].map(i => prog(i).fp), [0, 1, 2, 3].map(i => prog(i).hp)], [0, [0, 0, 0, 0], [1, 1, 1, 1]]);
+  r = await ambushAt([0.05, 0.45]);   // d20 = 10 → 12 = CD
   eq('rolagem 12 contra 12: início normal', [r.ambush.outcome, r.ambush.total], ['normal', 12]);
-  r = await ambushAt([0.05, 0.40], 4);   // d20 = 9 → 11
+  r = await ambushAt([0.05, 0.40]);   // d20 = 9 → 11
   eq('rolagem 11 contra 12: pega de surpresa', [r.ambush.outcome, r.ambush.total], ['surprised', 11]);
-  r = await ambushAt([0.05, 0.45], 4, 3);
+  r = await ambushAt([0.05, 0.45], 3);
   eq('a dificuldade cresce 1 por mapa (mapa 3 = 14): 12 já é surpresa', [r.ambush.dc, r.ambush.outcome], [14, 'surprised']);
-  r = await ambushAt([0.99, 0.99, 0.05, 0.70], 4);   // ataque na 3ª vigília: vigia é o Sylvar (INT +2, SAB +1, especialização em Percepção +4 = +7)
+  r = await ambushAt([0.99, 0.99, 0.05, 0.70]);   // ataque na 3ª vigília: vigia é o Sylvar (INT +2, SAB +1, especialização em Percepção +4 = +7)
   eq('ataque na 3ª vigília: vigia o 3º da formação (Sylvar), 15 + 7 = 22', [r.watchesDone, r.ambush.watcherName, r.ambush.total, r.ambush.outcome], [2, 'Sylvar Ventofino', 22, 'alert']);
   check('as duas primeiras vigílias recuperaram Fadiga e a Vida não', prog(0).fp > 0 && [0, 1, 2, 3].every(i => prog(i).hp === 1));
   check('d20 nunca passa de 20 nem fica abaixo de 1', (function () { let ok = true; for (const v of [0, 0.0499, 0.9999]) { const d = 1 + Math.floor(v * 20); if (d < 1 || d > 20) ok = false; } return ok; })());
   eq('o último ataque fica guardado para o combate', PF.getLastAmbush() === null || typeof PF.getLastAmbush() === 'object', true);
 
   // --- Condições
-  await PartyState.init();
+  await initBare();
   PartyState.setBattle(true);
   eq('não se descansa em batalha', [PF.canRest().reason, PF.rest().reason], ['battle', 'battle']);
   PartyState.setBattle(false);
@@ -152,10 +157,10 @@ const seq = (...vals) => { let i = 0; return () => (i < vals.length ? vals[i++] 
   await pending;
 
   // --- Mensagens e controles
-  await PartyState.init();
+  await initBare();
   toasts.length = 0;
   PF.startRest({ rng: seq() });
-  eq('mensagem do descanso (sem ração)', [toasts[0].kind, toasts[0].msg.startsWith('A equipe descansou. 0 de 4 comeram uma ração.'), toasts[0].msg.includes('metade da Fadiga')], ['success', true, true]);
+  eq('mensagem do descanso', [toasts[0].kind, toasts[0].msg], ['success', 'A equipe descansou: Fadiga e Vida recuperadas.']);
   toasts.length = 0;
   PF.startRest({ rng: seq(0.05, 0.40) });
   check('mensagem do ataque: pega de surpresa', toasts[0].kind === 'danger' && toasts[0].msg.includes('Durgan Pedraforte, de vigília, rolou 11 contra 12') && toasts[0].msg.includes('pega de surpresa'), toasts[0].msg);
@@ -168,7 +173,7 @@ const seq = (...vals) => { let i = 0; return () => (i < vals.length ? vals[i++] 
   eq('o painel ganha o botão "Descansar (R)"', [panel.children.length, panel.children[0].textContent], [1, 'Descansar (R)']);
   PF.init({ panel, getSteps: () => player.steps, schedule: () => {} });
   eq('iniciar de novo não duplica o botão', panel.children.length, 1);
-  await PartyState.init();
+  await initBare();
   toasts.length = 0;
   const realRandom = Math.random;
   Math.random = () => 0.99;   // sem ataque neste teste (o botão usa o sorteio de verdade)
@@ -188,7 +193,7 @@ const seq = (...vals) => { let i = 0; return () => (i < vals.length ? vals[i++] 
   eq('Ctrl/Cmd/Alt+R, digitar em campo de texto e outras teclas não descansam', toasts.length, 0);
 
   // --- Leitura dos passos de player.steps
-  await PartyState.init();
+  await initBare();
   [0, 1, 2, 3].forEach(i => { prog(i).fp = derived(i).maxFp; });
   player.steps = 0;
   g.tick();   // o tick registrado por PF.init (último = primeiro, que guardava last = 0)
