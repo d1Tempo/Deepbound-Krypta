@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.join(__dirname, '..', 'js');
-const files = ['items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
+const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
   'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/party-fatigue.js'];
 const preamble = `
 const player = { keys: { iron: false, gold: false }, hasEnchantedMap: false, coins: 0, steps: 0 };
@@ -115,6 +115,7 @@ async function initBare() {
   const expectFp = (max, watcher) => Math.round(max * 0.25 * (watcher ? 0.5 : 1));
   const totalFp = i => [0, 1, 2, 3].reduce((s, w) => s + expectFp(derived(i).maxFp, w === i), 0);
   eq('descanso completo: 4 vigílias e sem ataque', [r.ok, r.completed, r.watchesDone, r.ambush], [true, true, 4, null]);
+  eq('o resultado traz os nomes dos vigias na ordem da formação', r.watcherNames, ['Durgan Pedraforte', 'Helga Forjaluz', 'Sylvar Ventofino', 'Aelindra Lúmen']);
   eq('Fadiga recuperada (25% por vigília; metade na própria vigília)', [0, 1, 2, 3].map(i => prog(i).fp), [0, 1, 2, 3].map(i => Math.min(derived(i).maxFp, totalFp(i))));
   eq('Vida recuperada: 10% da máxima, no mínimo 1, para todos', [0, 1, 2, 3].map(i => prog(i).hp - 1), [1, 1, 1, 1]);
   eq('o descanso NÃO consome ração (descansar e comer são caminhos separados)', PI.count('ration'), 4);
