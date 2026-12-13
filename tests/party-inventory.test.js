@@ -239,6 +239,57 @@ const valid = i => CharacterSchema.validate(PartyState.getMember(i).character).o
 
   // --- Avisos à interface
   await fresh(0);
+  // --- Passar item de um personagem para outro (transfer)
+  await fresh(0);
+  PI.receive('scroll_healing');
+  let t = PI.transfer(0, 0, 3);
+  eq('passa o pergaminho do Durgan para a Aelindra', [t.ok, t.moved, t.partial, ids(0), ids(3).includes('scroll_healing')], [true, 1, false, [], true]);
+  check('as bolsas continuam válidas', valid(0) && valid(3));
+  eq('mesmo personagem: recusa', PI.transfer(3, 0, 3).reason, 'same_member');
+  eq('personagem inexistente: recusa', [PI.transfer(0, 0, 3).reason, PI.transfer(9, 0, 3).reason, PI.transfer(0, 0, 9).reason], ['bad_slot', 'no_member', 'no_member']);
+  eq('slot inválido: recusa', PI.transfer(3, 50, 0).reason, 'bad_slot');
+  // pilhas se juntam
+  await fresh(0);
+  bag(0).push({ id: 'potion_healing', count: 3 }); bag(1).push({ id: 'potion_healing', count: 1 });
+  const hb = bag(1).length;
+  t = PI.transfer(0, 0, 1);
+  eq('pilha se junta à do destino', [t.ok, t.moved, bag(0).length, bag(1).filter(r => r.id === 'potion_healing' || r === 'potion_healing').length], [true, 3, 0, 2]);
+  const stack = bag(1).filter(r => (typeof r === 'string' ? r : r.id) === 'potion_healing').map(r => (typeof r === 'string' ? 1 : r.count));
+  eq('o total de poções se conserva (1 da Helga + 1 + 3 = 5)', stack.reduce((a, b) => a + b, 0), 5);
+  // pilha parcial: destino com 4 de 5
+  await fresh(0);
+  bag(0).push({ id: 'ration', count: 3 });
+  bag(1).splice(0, bag(1).length); bag(1).push({ id: 'ration', count: 4 });
+  fill(1, PI.BAG_SIZE - 0);   // bolsa cheia de adagas depois da pilha
+  while (bag(1).length > PI.BAG_SIZE) bag(1).pop();
+  t = PI.transfer(0, 0, 1);
+  eq('destino cheio e pilha quase cheia: passa só 1 (parcial) e fica com 2', [t.ok, t.moved, t.left, t.partial, bag(0)[0], bag(1)[0]], [true, 1, 2, true, { id: 'ration', count: 2 }, { id: 'ration', count: 5 }]);
+  t = PI.transfer(0, 0, 1);
+  eq('pilha do destino cheia e sem slot: recusa e nada muda', [t.ok, t.reason, bag(0)[0], bag(1)[0]], [false, 'bag_full', { id: 'ration', count: 2 }, { id: 'ration', count: 5 }]);
+  // bolsa cheia sem pilha
+  await fresh(0);
+  PI.receive('key_iron'); fill(2, PI.BAG_SIZE);
+  t = PI.transfer(0, 0, 2);
+  eq('destino sem espaço: recusa e a chave fica', [t.reason, ids(0)], ['bag_full', ['key_iron']]);
+  // arma mantém a durabilidade; moeda não passa; mapa e chaves passam e a lista antiga acompanha
+  await fresh(0);
+  bag(0).push({ id: 'longsword', durability: 33 });
+  t = PI.transfer(0, 0, 2);
+  eq('arma passa com a durabilidade', [t.ok, bag(2)[bag(2).length - 1]], [true, { id: 'longsword', durability: 33 }]);
+  PI.receiveCoin(); PI.receiveCoin();
+  const holder = PI.coinHolder();
+  t = PI.transfer(holder, bag(holder).findIndex(r => r && r.id === 'gold_coin'), holder === 1 ? 2 : 1);
+  eq('moedas não mudam de dono', [t.ok, t.reason, PI.coinHolder(), PI.totalCoins()], [false, 'coin_fixed', holder, 2]);
+  await fresh(0);
+  PI.receive('enchanted_map'); PI.receive('key_gold');
+  t = PI.transfer(0, 0, 1); PI.transfer(0, 0, 1);
+  eq('Mapa e chave passam; o jogo continua achando os dois (player.* sincronizado)', [ids(1).includes('enchanted_map'), ids(1).includes('key_gold'), player.hasEnchantedMap, player.keys.gold, PI.has('key_gold')], [true, true, true, true, true]);
+  // avisa a interface
+  await fresh(0); PI.receive('dagger');
+  let ping = 0; PartyState.onChange(() => { ping++; });
+  PI.transfer(0, 0, 1);
+  eq('a interface é avisada uma vez', ping, 1);
+
   let notified = 0;
   PartyState.onChange(() => { notified++; });
   PI.receive('key_iron'); PI.receiveCoin(); PI.consume('key_iron'); PI.clearMapBound(); PI.clearCoins();

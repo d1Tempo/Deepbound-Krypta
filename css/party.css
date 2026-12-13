@@ -814,3 +814,57 @@ body.player-gui .workspace {
   text-transform: uppercase;
   letter-spacing: 0.8px;
 }
+
+
+/* Passar item para outro personagem (botão → no slot, lista de nomes e alvo do arrasto) */
+.inv-slot { position: relative; }
+.inv-slot-send {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  line-height: 16px;
+  font-size: 12px;
+  color: #c9d1d9;
+  background: rgba(13, 17, 23, 0.85);
+  border: 1px solid #30363d;
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 2;
+}
+.inv-slot:hover .inv-slot-send,
+.inv-slot-send:focus { opacity: 1; }
+.inv-slot-send:hover { color: #ffffff; border-color: #58a6ff; }
+.inv-send-menu {
+  position: absolute;
+  top: 22px;
+  right: 2px;
+  min-width: 96px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: #0d1117;
+  border: 1px solid #58a6ff;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  z-index: 20;
+}
+.inv-send-title { font-size: 10px; color: #8b949e; padding: 0 2px 2px; }
+.inv-send-option {
+  font-size: 12px;
+  color: #e6edf3;
+  text-align: left;
+  padding: 3px 6px;
+  background: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.inv-send-option:hover { border-color: #58a6ff; background: #1f2937; }
+.inv-slot img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+@media (hover: none) { .inv-slot-send { opacity: 1; } }

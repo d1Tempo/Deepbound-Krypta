@@ -167,6 +167,46 @@ async function initBare() {
   eq('ícone que falha mostra as 3 primeiras letras', byClass(slots()[0], 'inv-slot-fallback').map(n => n.textContent), ['POÇ']);
   eq('sempre 20 slots', slots().length, 20);
 
+  // --- Passar item para outro personagem (botão →, lista de nomes)
+  await initBare();
+  PartyState.select(0);
+  PI.receive('scroll_healing'); PI.receive('dagger'); PI.receiveCoin(3);
+  const sendBtn = i => byClass(slots()[i], 'inv-slot-send')[0];
+  check('cada item (menos moedas) tem o botão →', Boolean(sendBtn(0)) && Boolean(sendBtn(1)) && !sendBtn(2), slots().map((s, i) => i + ':' + Boolean(sendBtn(i))).slice(0, 4).join(' '));
+  check('o botão é um <button> com texto e dica (não depende do botão direito)', sendBtn(0).tagName === 'button' && sendBtn(0).textContent === '→' && sendBtn(0).attrs.title === 'Passar para outro personagem' && sendBtn(0).attrs.type === 'button');
+  check('sem clicar, não há lista aberta', byClass(grid, 'inv-send-menu').length === 0);
+  sendBtn(0).fire('click', { stopPropagation() {} });
+  const opts = () => byClass(grid, 'inv-send-option');
+  eq('clicar no → abre a lista com os 3 outros personagens (primeiros nomes)', opts().map(o => o.textContent), ['Helga', 'Sylvar', 'Aelindra']);
+  eq('a lista fica dentro do slot do item', byClass(slots()[0], 'inv-send-menu').length, 1);
+  sendBtn(0).fire('click', { stopPropagation() {} });
+  eq('clicar de novo no → fecha a lista', opts().length, 0);
+  sendBtn(0).fire('click', { stopPropagation() {} });
+  const tBefore = toasts.length;
+  opts()[2].fire('click', { stopPropagation() {} });   // Aelindra
+  eq('escolher Aelindra: o pergaminho sai do Durgan e vai para ela', [bagIds(0).includes('scroll_healing'), bagIds(3).includes('scroll_healing')], [false, true]);
+  eq('aviso diz quem passou o quê, e para quem', toasts[tBefore].msg, 'Durgan Pedraforte passou Pergaminho de Curar Ferimentos para Aelindra Lúmen.');
+  eq('a lista se fecha e a janela continua mostrando a bolsa do Durgan', [opts().length, title.textContent], [0, 'Inventário | Durgan Pedraforte']);
+  // destino cheio
+  for (let n = 0; n < 40 && PartyState.getMember(1).character.progress.inventory.length < 20; n++) PartyState.getMember(1).character.progress.inventory.push('dart');
+  PartyState.touch();
+  const dagIdx = bagIds(0).indexOf('dagger');
+  sendBtn(dagIdx).fire('click', { stopPropagation() {} });
+  const b2 = toasts.length;
+  opts()[0].fire('click', { stopPropagation() {} });   // Helga, cheia
+  eq('bolsa cheia do destino: aviso e nada muda', [toasts[b2].kind, toasts[b2].msg, bagIds(0).includes('dagger')], ['warn', 'A bolsa de Helga Forjaluz está cheia: não há lugar para Adaga.', true]);
+  // mudar a seleção fecha a lista
+  sendBtn(dagIdx).fire('click', { stopPropagation() {} });
+  PartyState.select(2);
+  eq('trocar de personagem selecionado fecha a lista', byClass(grid, 'inv-send-menu').length, 0);
+  PartyState.select(0);
+  // sem outros personagens: sem botão
+  PartyState.removeMember(1); PartyState.removeMember(2); PartyState.removeMember(3);
+  PartyState.select(0);
+  check('sem mais ninguém na equipe, o botão → não aparece', byClass(grid, 'inv-slot-send').length === 0);
+  const hudSrc = fs.readFileSync(path.join(root, 'party', 'party-bag-hud.js'), 'utf8');
+  check('o arrasto do item até o rosto existe e a imagem do item não usa o arrasto nativo', hudSrc.includes("addEventListener('pointerdown'") && hudSrc.includes("setAttribute('draggable', 'false')"));
+
   console.log('\nTestes da janela de bolsa aprovados: ' + passed + ' | falhas: ' + failures.length);
   if (failures.length) {
     console.log('\nFALHAS:');

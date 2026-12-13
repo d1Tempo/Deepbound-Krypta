@@ -270,6 +270,43 @@ const PartyInventory = (function () {
     return { ok: false, reason: 'unknown_effect' };
   }
 
+  // Passa um item (ou a pilha inteira) da bolsa de um personagem para a de outro, por exemplo quando o personagem errado pegou
+  // um pergaminho. Pilhas se juntam às do destino (até o máximo); o que não couber fica com quem passou (transferência parcial).
+  // A pilha de moedas não muda de dono (as moedas sempre ficam juntas, com quem pegou a primeira). Armas mantêm a durabilidade.
+  function transfer(fromIndex, bagSlot, toIndex) {
+    const from = PartyState.getMember(fromIndex);
+    const to = PartyState.getMember(toIndex);
+    if (!from || !to) return { ok: false, reason: 'no_member' };
+    if (fromIndex === toIndex) return { ok: false, reason: 'same_member' };
+    const src = from.character.progress.inventory;
+    const dst = to.character.progress.inventory;
+    if (!Number.isInteger(bagSlot) || bagSlot < 0 || bagSlot >= src.length) return { ok: false, reason: 'bad_slot' };
+    const ref = src[bagSlot];
+    const item = ItemCatalog.resolve(ref);
+    if (!item) return { ok: false, reason: 'unknown_item' };
+    if (item.id === COIN_ID) return { ok: false, reason: 'coin_fixed' };
+    const count = stackCount(ref);
+    let moved = 0;
+    if (item.stackable) {
+      const at = dst.findIndex(x => refId(x) === item.id && stackCount(x) < item.maxStack);
+      if (at !== -1) {
+        moved = Math.min(item.maxStack - stackCount(dst[at]), count);
+        dst[at] = { id: item.id, count: stackCount(dst[at]) + moved };
+      }
+    }
+    let left = count - moved;
+    if (left > 0 && hasSpace(toIndex)) {
+      dst.push(left === count ? ref : { id: item.id, count: left });
+      moved += left;
+      left = 0;
+    }
+    if (moved === 0) return { ok: false, reason: 'bag_full' };
+    if (left === 0) src.splice(bagSlot, 1);
+    else src[bagSlot] = { id: item.id, count: left };
+    finish();
+    return { ok: true, itemId: item.id, moved, left, partial: left > 0, fromIndex, toIndex };
+  }
+
   // Beber ou comer um item da bolsa: o efeito vale para o dono da bolsa e o item é consumido.
   // Não gasta o item se não houver nada a recuperar (Vida ou Fadiga já cheias).
   function use(memberIndex, bagSlot, rng) {
@@ -368,6 +405,6 @@ const PartyInventory = (function () {
     return { ok: true };
   }
 
-  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody, use, rollDice,
+  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody, use, rollDice, transfer,
     has, count, totalCoins, coinHolder, syncLegacy };
 })();
