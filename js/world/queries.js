@@ -29,6 +29,7 @@ function isClosedSecretDoor(x, y) {
 
 function isBlockedForMove(x, y) {
   if (isSolidWall(x, y)) return true;
+  if (typeof Enemies !== 'undefined' && Enemies.at(x, y)) return true;   // um inimigo ocupa a casa e bloqueia a passagem
   if (isAnyDoorCell(x, y)) {
     const door = getDoor(x, y);
     return !door || !door.open;

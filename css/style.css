@@ -169,7 +169,8 @@ header h1 {
 }
 
 /* Visão mágica (Pergaminho de Detectar o Oculto): camada sobre a masmorra, sem capturar o mouse */
-#magicSightCanvas {
+#magicSightCanvas,
+#combatFxCanvas {
   position: absolute;
   left: 0;
   top: 0;

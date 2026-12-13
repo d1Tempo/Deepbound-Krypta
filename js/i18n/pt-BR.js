@@ -43,6 +43,8 @@ I18n.register('pt-BR', {
   "item.scroll_healing": 'Pergaminho de Curar Ferimentos',
   "item.scroll_vigor": 'Pergaminho de Vigor',
   "item.scroll_detect": 'Pergaminho de Detectar o Oculto',
+  "enemy.goblin": 'Goblin',
+  "enemy.skeleton": 'Esqueleto',
   "transfer.button.title": 'Passar para outro personagem',
   "transfer.menu.title": 'Passar para:',
   "transfer.menu.option": 'Passar para {to}',

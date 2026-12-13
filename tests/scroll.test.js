@@ -163,7 +163,7 @@ const rng = v => () => v;   // sempre o mesmo resultado: 0 = mínimo dos dados; 
 
   // arquivos reais: a camada não captura o mouse, e o desenho da masmorra alimenta as âncoras
   const css = fs.readFileSync(path.join(root, '..', 'css', 'style.css'), 'utf8');
-  check('a camada da visão mágica não captura o mouse (pointer-events: none)', /#magicSightCanvas\s*\{[^}]*pointer-events:\s*none/.test(css));
+  check('a camada da visão mágica não captura o mouse (pointer-events: none)', /#magicSightCanvas[^{]*\{[^}]*pointer-events:\s*none/.test(css));
   const fp = read('render/first-person.js');
   check('first-person.js zera as âncoras a cada quadro e as registra nas 3 faces da passagem secreta', fp.includes('MagicSight.beginFrame()') && (fp.match(/MagicSight\.addAnchor\(/g) || []).length === 3);
   const gamejs = read('game.js');
