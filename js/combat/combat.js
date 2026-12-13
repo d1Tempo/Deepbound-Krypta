@@ -6,6 +6,7 @@
  * Aplica as regras de CombatRules (alcance, fileira de trás, acerto, dano), fere o inimigo, toca o efeito na tela (sangue se acertou,
  * vento se errou, saindo do inimigo), gasta a arma e conta o resultado em palavras, SEM números. Depois de atacar, o personagem leva um
  * instante para se recuperar (ATTACK_LOCK_MS); o combate por turnos (Etapa 3) vai trocar esse intervalo pela ordem dos turnos.
+ * Em combate por turnos (Turns), só o personagem da vez ataca e o ataque gasta o turno; atacar primeiro abre o combate. Atacar custa Fadiga.
  * Retaguarda da equipe (posições 2 e 3) só ataca com arma de longo alcance; arco, besta e funda gastam munição da bolsa de quem atira.
  * Depende de PartyState, PartyInventory, Enemies, EnemyCatalog, CombatRules, CombatFx, I18n e showToast.
  */
@@ -46,7 +47,11 @@ const Combat = (function () {
     const member = PartyState.getMember(memberIndex);
     if (!member) return { ok: false, reason: 'no_member' };
     if (!Enemies.all().length) { toast(I18n.t('combat.noEnemy'), 'info'); return { ok: false, reason: 'no_enemy' }; }
-    if (!isReady(member)) { toast(I18n.t('combat.busy', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'busy' }; }
+    const turns = typeof Turns !== 'undefined';
+    if (member.character.progress.hp <= 0) { toast(I18n.t('combat.fallen.cant', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'down' }; }
+    if (turns && Turns.isActive()) { const g = Turns.canAct(memberIndex); if (!g.ok) return g; }     // em combate: só o personagem da vez
+    const inTurns = turns && Turns.isActive();
+    if (!inTurns && !isReady(member)) { toast(I18n.t('combat.busy', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'busy' }; }
     const early = CombatRules.profile(member);
     if (!CombatRules.canStrike(early, memberIndex)) { toast(I18n.t('combat.partyBack', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'party_back' }; }
     const target = enemy || defaultTarget(member);
@@ -66,10 +71,13 @@ const Combat = (function () {
       return { ok: false, reason: 'no_ammo' };
     }
 
+    if (turns && !Turns.isActive()) Turns.start({ opener: memberIndex });     // atacar primeiro abre o combate, com este personagem agindo antes
     const type = EnemyCatalog.get(target.typeId);
     const rng = opts && opts.rng;
     const res = CombatRules.resolve(prof, type, rng);
-    lockedUntil[nameOf(member)] = clock() + ATTACK_LOCK_MS;
+    const turnBased = turns && Turns.isActive();
+    if (!turnBased) lockedUntil[nameOf(member)] = clock() + ATTACK_LOCK_MS;     // sem turnos, só um intervalo entre golpes
+    if (typeof PartyFatigue !== 'undefined') PartyFatigue.spendForAction(memberIndex, PartyFatigue.attackCost(prof.weapon));   // atacar cansa
     Enemies.setTarget(target);
     const p = { name: nameOf(member), enemy: type.name, weapon: prof.weapon ? prof.weapon.name : '' };
 
@@ -102,6 +110,7 @@ const Combat = (function () {
 
     const result = { ok: true, hit: res.hit, crit: res.crit, fumble: res.fumble, killed, damage: res.damage, enemyId: target.id, weaponBroken: Boolean(wear && wear.broken), ammoLeft };
     for (const fn of listeners) fn(memberIndex, result);
+    if (turnBased) Turns.actionDone(memberIndex);                 // atacar gasta o turno
     if (typeof renderFirstPerson === 'function') renderFirstPerson();
     return result;
   }

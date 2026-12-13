@@ -273,7 +273,7 @@ const spawn = (type, d, opts) => Enemies.create(type, 5, 10 - d, opts);
 
   // --- Os arquivos reais: os dois jeitos de atacar estão ligados
   const hit = fs.readFileSync(path.join(root, 'render', 'hitboxes.js'), 'utf8');
-  check('clicar no inimigo na tela: o personagem SELECIONADO ataca', /hit\.type === 'enemy'[\s\S]*Combat\.attack\(PartyState\.getSelectedIndex\(\), hit\.enemyObj\)/.test(hit));
+  check('clicar no inimigo na tela: o personagem SELECIONADO ataca (em combate, o da vez)', /hit\.type === 'enemy'[\s\S]*Combat\.attack\(\(typeof Turns !== 'undefined' && Turns\.activeIndex\(\) !== null\) \? Turns\.activeIndex\(\) : PartyState\.getSelectedIndex\(\), hit\.enemyObj\)/.test(hit));
   check('o inimigo tem prioridade de clique (como chaves e itens)', /item\.type === 'enemy'/.test(hit));
   const hud = read('party/party-hud.js');
   check('o cartão tem o botão ⚔, que ataca com aquele personagem', /party-attack-btn/.test(hud) && /Combat\.attack\(index\)/.test(hud));

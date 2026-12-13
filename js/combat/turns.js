@@ -1,0 +1,261 @@
+/**
+ * js/combat/turns.js
+ * Combate por turnos (Etapa 3). Um turno por combatente, na ordem da INICIATIVA (SRD: d20 + modificador de Destreza, equipe e inimigos juntos).
+ *  - Turno da equipe: só o personagem da vez age (atacar, usar poção ou pergaminho, ou "Passar"), dentro de um limite de tempo (TURN_MS;
+ *    a contagem para quando a aba do navegador fica oculta). Esgotado o tempo, a vez é perdida.
+ *  - Turno do inimigo: automático. O inimigo ao alcance ataca um personagem (a FRENTE da equipe primeiro; a retaguarda só quando a frente
+ *    caiu); o que está longe avança uma casa; o da fileira de trás espera (avança quando a da frente cai).
+ *  - Quem chega a 0 de Vida fica CAÍDO: não age, e os inimigos o ignoram. Todos caídos = derrota. Sem inimigos = vitória (moedas nos corpos).
+ *  - A matemática fica oculta: só aparecem "acertou/errou" e a gravidade do ferimento.
+ * O combate começa quando um inimigo fica ao lado da equipe (check) ou quando a equipe ataca primeiro (Combat.attack chama start com o atacante).
+ * Depende de PartyState, PartyInventory, CombatRules, Enemies, EnemyCatalog, I18n e, se existirem, showToast, player, dungeonMap.
+ */
+const Turns = (function () {
+  const TURN_MS = 15000;          // tempo de cada personagem para agir (proposta, a calibrar)
+  const ENEMY_WAIT_MS = 650;      // pausa antes de o inimigo agir
+  const ENEMY_STEP_MS = 550;      // duração de um avanço
+  const ENEMY_PAD_MS = 300;       // pausa depois do golpe do inimigo
+  const TICK_MS = 100;
+
+  let clock = () => Date.now();
+  let rng = () => Math.random();
+  let active = false;
+  let order = [], pos = 0, current = null, phase = 'idle';     // phase: 'party' | 'enemy'
+  let timeLimit = TURN_MS, turnEndsAt = null, turnStartedAt = 0, actAt = 0, doneAt = 0, acted = false, lastTick = 0;
+  let timer = null;
+  let fighters = [];                                            // tipos dos inimigos do começo (para as moedas da vitória)
+  const listeners = [], tickListeners = [], hitListeners = [], endListeners = [];
+
+  function toast(msg, kind) { if (typeof showToast === 'function') showToast(msg, kind || 'info'); }
+  function members() { const out = []; for (let i = 0; i < PartyState.SLOT_COUNT; i++) { const m = PartyState.getMember(i); if (m) out.push({ index: i, member: m }); } return out; }
+  function nameOf(m) { return m.character.identity.name; }
+  function isDown(m) { return m.character.progress.hp <= 0; }
+  function indexByName(name) { for (const x of members()) if (nameOf(x.member) === name) return x.index; return -1; }
+  function d20() { return 1 + Math.floor(rng() * 20); }
+  function dexMod(score) { return Math.floor((score - 10) / 2); }
+  function notify() { for (const fn of listeners) fn(snapshot()); }
+  function snapshot() { return { active, phase, activeIndex: activeIndex(), enemyId: current && current.kind === 'enemy' ? current.id : null }; }
+
+  function isActive() { return active; }
+  function activeIndex() { return active && phase === 'party' && current ? current.index : null; }
+  function allDown() { return members().every(x => isDown(x.member)); }
+  function adjacent(e) { return typeof player !== 'undefined' && Math.abs(e.x - player.x) + Math.abs(e.y - player.y) <= 1; }
+  // Há inimigo ao lado da equipe? Então a luta começa.
+  function check() {
+    if (active || typeof Enemies === 'undefined') return false;
+    if (!Enemies.all().some(adjacent)) return false;
+    return start();
+  }
+
+  // Começa o combate. opts.opener: posição de quem atacou primeiro (age no primeiro turno).
+  function start(opts) {
+    if (active) return false;
+    const foes = Enemies.all();
+    const mine = members().filter(x => !isDown(x.member));
+    if (!foes.length || !mine.length) return false;
+    const rolled = [];
+    for (const x of mine) rolled.push({ kind: 'party', name: nameOf(x.member), total: d20() + x.member.derived.abilities.dex.mod, party: 1 });
+    for (const e of foes) rolled.push({ kind: 'enemy', id: e.id, total: d20() + dexMod(EnemyCatalog.get(e.typeId).dex || 10), party: 0 });
+    rolled.sort((a, b) => (b.total - a.total) || (b.party - a.party));
+    const opener = opts && Number.isInteger(opts.opener) ? PartyState.getMember(opts.opener) : null;
+    if (opener) {
+      const k = rolled.findIndex(r => r.kind === 'party' && r.name === nameOf(opener));
+      if (k > 0) rolled.unshift(rolled.splice(k, 1)[0]);
+    }
+    order = rolled; pos = 0; active = true; phase = 'idle'; current = null; fighters = foes.map(e => e.typeId);
+    lastTick = clock();
+    if (typeof PartyState.setBattle === 'function') PartyState.setBattle(true);     // em batalha não se troca a formação
+    toast(I18n.t('turn.start'), 'danger');
+    beginTurn();
+    if (active && typeof setInterval === 'function' && timer === null) timer = setInterval(() => tick(clock()), TICK_MS);
+    return true;
+  }
+
+  function stop() {
+    if (typeof PartyState.setBattle === 'function') PartyState.setBattle(false);
+    active = false; phase = 'idle'; current = null; order = [];
+    if (timer !== null && typeof clearInterval === 'function') clearInterval(timer);
+    timer = null;
+    notify();
+  }
+
+  function enemyOf(id) { return Enemies.all().find(e => e.id === id) || null; }
+
+  // Vai para o próximo combatente capaz de agir; termina o combate se não houver mais um lado.
+  function beginTurn() {
+    for (let guard = 0; guard <= order.length + 1; guard++) {
+      if (!Enemies.all().length) return finish('victory');
+      if (allDown()) return finish('defeat');
+      const c = order[pos];
+      if (c.kind === 'party') {
+        const idx = indexByName(c.name);
+        const m = idx >= 0 ? PartyState.getMember(idx) : null;
+        if (m && !isDown(m)) {
+          current = { kind: 'party', index: idx, name: c.name };
+          phase = 'party';
+          turnStartedAt = clock();
+          turnEndsAt = timeLimit === null ? null : turnStartedAt + timeLimit;
+          if (PartyState.getSelectedIndex() !== idx) PartyState.select(idx);
+          notify();
+          return;
+        }
+      } else {
+        const e = enemyOf(c.id);
+        if (e) {
+          current = { kind: 'enemy', id: c.id };
+          phase = 'enemy'; acted = false;
+          Enemies.advanceRows();
+          actAt = clock() + ENEMY_WAIT_MS; doneAt = 0;
+          notify();
+          return;
+        }
+      }
+      pos = (pos + 1) % order.length;
+    }
+    finish('victory');
+  }
+  function nextTurn() { pos = (pos + 1) % order.length; beginTurn(); }
+
+  // --- Turno da equipe ---------------------------------------------------------------------------------------------------------------
+  // Este personagem pode agir agora? Fora do combate, sempre. Dentro: só o da vez, e só se não estiver caído.
+  function canAct(memberIndex) {
+    const m = PartyState.getMember(memberIndex);
+    if (!m) return { ok: false, reason: 'no_member' };
+    if (isDown(m)) { toast(I18n.t('combat.fallen.cant', { name: nameOf(m) }), 'info'); return { ok: false, reason: 'down' }; }
+    if (!active) return { ok: true };
+    if (phase !== 'party') { toast(I18n.t('turn.enemyTurn'), 'info'); return { ok: false, reason: 'enemy_turn' }; }
+    if (memberIndex !== current.index) {
+      toast(I18n.t('turn.notYours', { name: nameOf(m), active: current.name }), 'info');
+      return { ok: false, reason: 'not_turn' };
+    }
+    return { ok: true };
+  }
+  // O personagem da vez agiu: passa para o próximo (ou encerra se já não há inimigos).
+  function actionDone(memberIndex) {
+    if (!active || phase !== 'party' || !current || memberIndex !== current.index) return false;
+    if (!Enemies.all().length) { finish('victory'); return true; }
+    nextTurn();
+    return true;
+  }
+  function pass() {
+    if (!active || phase !== 'party') return false;
+    toast(I18n.t('turn.passed', { name: current.name }), 'info');
+    nextTurn();
+    return true;
+  }
+  function setTimeLimit(ms) { timeLimit = ms === null || ms === undefined ? null : ms; if (active && phase === 'party') turnEndsAt = timeLimit === null ? null : clock() + timeLimit; }
+  function remaining() {
+    if (!active || phase !== 'party' || turnEndsAt === null) return null;
+    return Math.max(0, Math.min(1, (turnEndsAt - clock()) / timeLimit));
+  }
+
+  // --- Turno do inimigo --------------------------------------------------------------------------------------------------------------
+  function pickTarget(e) {
+    const alive = members().filter(x => !isDown(x.member));
+    const front = alive.filter(x => x.index < CombatRules.FRONT_ROW_SIZE);
+    const pool = front.length ? front : alive;
+    return pool.length ? pool[Math.floor(rng() * pool.length)] : null;
+  }
+  function open(x, y) { return typeof dungeonMap !== 'undefined' && y >= 0 && y < dungeonMap.length && x >= 0 && x < dungeonMap[y].length && dungeonMap[y][x] === TILE_FREE; }
+  function stepToward(e) {
+    const dx = player.x - e.x, dy = player.y - e.y;
+    const tries = Math.abs(dx) >= Math.abs(dy) ? [[Math.sign(dx), 0], [0, Math.sign(dy)]] : [[0, Math.sign(dy)], [Math.sign(dx), 0]];
+    for (const [sx, sy] of tries) {
+      if (!sx && !sy) continue;
+      const nx = e.x + sx, ny = e.y + sy;
+      if (nx === player.x && ny === player.y) continue;
+      if (open(nx, ny) && Enemies.move(e, nx, ny)) return true;
+    }
+    return false;
+  }
+  function hurt(index, amount, crit, enemyName) {
+    const m = PartyState.getMember(index);
+    if (!m) return;
+    const prog = m.character.progress;
+    prog.hp = Math.max(0, prog.hp - amount);
+    PartyState.touch();
+    const sev = CombatRules.severity(amount, m.derived.maxHp);
+    const p = { enemy: enemyName, name: nameOf(m) };
+    toast(I18n.t(crit ? 'enemy.hit.crit' : 'enemy.hit', p) + ' ' + I18n.t('enemy.wound.' + sev, p), 'danger');
+    for (const fn of hitListeners) fn(index, true);
+    if (prog.hp === 0) toast(I18n.t('combat.fallen', p), 'danger');
+  }
+  function act(now) {
+    acted = true;
+    const e = enemyOf(current.id);
+    if (!e) { doneAt = now; return; }
+    const type = EnemyCatalog.get(e.typeId);
+    const backBlocked = (e.slot >> 1) === 1 && Enemies.all().some(o => o !== e && o.x === e.x && o.y === e.y && (o.slot >> 1) === 0);
+    if (backBlocked) { doneAt = now + 150; return; }                  // segunda fileira sem arma de alcance: espera a vez dela chegar
+    if (!adjacent(e)) {
+      doneAt = now + (stepToward(e) ? ENEMY_STEP_MS : 150);
+      if (typeof renderFirstPerson === 'function') renderFirstPerson();
+      return;
+    }
+    const target = pickTarget(e);
+    if (!target) { doneAt = now; return; }
+    const natural = d20();
+    const crit = natural === 20, fumble = natural === 1;
+    const ac = target.member.derived.armorClass;
+    const hit = crit || (!fumble && natural + type.attackBonus >= ac);
+    let amount = 0;
+    if (hit) { amount = PartyInventory.rollDice(type.damage, rng) + (crit ? PartyInventory.rollDice(type.damage, rng) : 0); amount = Math.max(1, amount); }
+    const p = { enemy: type.name, name: nameOf(target.member) };
+    Enemies.startAttack(e, hit ? 'hit' : 'miss');
+    e.onImpact = () => {
+      if (!active) return;
+      if (hit) hurt(target.index, amount, crit, type.name);
+      else { toast(I18n.t('enemy.miss', p), 'info'); for (const fn of hitListeners) fn(target.index, false); }
+    };
+    doneAt = now + EnemyCatalog.duration(type.attack) + ENEMY_PAD_MS;
+  }
+
+  function paused() { return typeof document !== 'undefined' && document && document.hidden === true; }
+  function tick(now) {
+    if (!active) return;
+    const dt = now - lastTick; lastTick = now;
+    if (paused()) { if (turnEndsAt !== null) turnEndsAt += dt; actAt += dt; if (doneAt) doneAt += dt; return; }
+    if (phase === 'party') {
+      if (turnEndsAt !== null && now >= turnEndsAt) { toast(I18n.t('turn.lost', { name: current.name }), 'warn'); nextTurn(); return; }
+    } else if (phase === 'enemy') {
+      if (!acted && now >= actAt) act(now);
+      else if (acted && now >= doneAt) {
+        if (allDown()) return finish('defeat');
+        if (!Enemies.all().length) return finish('victory');
+        nextTurn();
+        return;
+      }
+    }
+    for (const fn of tickListeners) fn(remaining());
+  }
+
+  function finish(result) {
+    const wasActive = active;
+    if (typeof PartyState.setBattle === 'function') PartyState.setBattle(false);
+    active = false; phase = 'idle'; current = null;
+    if (timer !== null && typeof clearInterval === 'function') clearInterval(timer);
+    timer = null;
+    if (!wasActive) return;
+    let coins = 0;
+    if (result === 'victory') {
+      for (const id of fighters) {
+        const c = EnemyCatalog.get(id).coins;
+        if (c) coins += c[0] + Math.floor(rng() * (c[1] - c[0] + 1));
+      }
+      if (coins > 0) PartyInventory.receiveCoin(coins);
+      toast(I18n.t('combat.victory'), 'success');
+      if (coins > 0) toast(I18n.t('combat.victory.coins', { n: coins }), 'success');
+    } else {
+      toast(I18n.t('combat.defeat.toast'), 'danger');
+    }
+    notify();
+    for (const fn of endListeners) fn(result, coins);
+  }
+
+  return {
+    TURN_MS, ENEMY_WAIT_MS, start, check, stop, isActive, activeIndex, canAct, actionDone, pass, tick, remaining, setTimeLimit,
+    phase: () => phase, order: () => order.slice(), current: () => current,
+    onChange: fn => listeners.push(fn), onTick: fn => tickListeners.push(fn), onHit: fn => hitListeners.push(fn), onEnd: fn => endListeners.push(fn),
+    setClock: fn => { clock = fn; }, setRng: fn => { rng = fn; }
+  };
+})();

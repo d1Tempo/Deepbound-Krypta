@@ -70,6 +70,7 @@ function tryMoveTo(targetX, targetY) {
     player.x = targetX;
     player.y = targetY;
     player.steps++;
+    setTimeout(checkCombatAfterMove, 0);
 
     initAmbientAudio();
     playFootstep();
@@ -106,12 +107,23 @@ function tryMoveTo(targetX, targetY) {
   }
 }
 
+// Em combate por turnos não se anda (a fuga virá numa etapa própria); girar no lugar continua livre.
+function movementLockedByCombat() {
+  if (typeof Turns !== 'undefined' && Turns.isActive()) {
+    showToast(I18n.t('turn.noMove'), 'info');
+    return true;
+  }
+  return false;
+}
+
 function moveForwardBackward(stepSign) {
+  if (movementLockedByCombat()) return;
   const d = DIRECTIONS[player.dir];
   tryMoveTo(player.x + d.dx * stepSign, player.y + d.dy * stepSign);
 }
 
 function moveStrafe(sideSign) {
+  if (movementLockedByCombat()) return;
   const d = DIRECTIONS[player.dir];
   const rightX = -d.dy;
   const rightY = d.dx;
@@ -122,4 +134,9 @@ function rotatePlayer(turnSign) {
   player.dir = (player.dir + turnSign + 4) % 4;
   updateFogOfWar();
   updateAll();
+}
+
+// Depois de andar: se há inimigo ao lado da equipe, a batalha começa.
+function checkCombatAfterMove() {
+  if (typeof Turns !== 'undefined') Turns.check();
 }

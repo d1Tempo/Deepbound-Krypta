@@ -5,6 +5,7 @@
  */
 
 loadMap(1);
+if (typeof TurnsHud !== 'undefined') TurnsHud.init();      // barra do turno e tela de derrota
 
 updateInventoryHUD();
 

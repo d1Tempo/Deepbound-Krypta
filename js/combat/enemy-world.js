@@ -106,11 +106,33 @@ const Enemies = (function () {
       const elapsed = t - e.stateSince;
       if (!e.fxFired && elapsed >= EnemyCatalog.impactTime(anim)) {
         e.fxFired = true;
+        if (typeof e.onImpact === 'function') { const cb = e.onImpact; e.onImpact = null; cb(e); }   // o golpe chegou: quem pediu aplica o dano
         if (typeof CombatFx !== 'undefined') CombatFx.play(e.outcome === 'hit' ? 'blood' : 'wind', { from: 'enemy' });
       }
       if (elapsed >= EnemyCatalog.duration(anim) + 120) { e.state = 'idle'; e.stateSince = t; e.outcome = null; }
     }
     return list.length > 0;
+  }
+  // Muda o inimigo de casa (e de posição na casa, se a posição estiver ocupada). Devolve true se mudou.
+  function move(e, x, y) {
+    const used = new Set(list.filter(q => q !== e && q.hp > 0 && q.x === x && q.y === y).map(q => q.slot));
+    let slot = used.has(e.slot) ? 0 : e.slot;
+    while (used.has(slot) && slot < MAX_PER_CELL) slot++;
+    if (slot >= MAX_PER_CELL) return false;
+    e.x = x; e.y = y; e.slot = slot;
+    changed();
+    return true;
+  }
+  // A fileira de trás avança para o lugar vago da frente (mesma casa).
+  function advanceRows() {
+    let moved = false;
+    for (const e of list) {
+      if (e.hp <= 0 || (e.slot >> 1) !== 1) continue;
+      const front = e.slot - 2;
+      if (!list.some(q => q !== e && q.hp > 0 && q.x === e.x && q.y === e.y && q.slot === front)) { e.slot = front; moved = true; }
+    }
+    if (moved) changed();
+    return moved;
   }
   function onChange(fn) { listeners.push(fn); }
 
@@ -125,5 +147,5 @@ const Enemies = (function () {
     if (timer !== null) { clearInterval(timer); timer = null; }
   }
 
-  return { MAX_PER_CELL, DYING_MS, HURT_MS, create, all, drawable, setTarget, getTarget, damage, isHurt, dyingProgress, onChange, at, inCell, count: (x, y) => list.filter(e => e.hp > 0 && e.x === x && e.y === y).length, drawableCount: (x, y) => list.filter(e => e.x === x && e.y === y && (e.hp > 0 || e.diedAt !== null)).length, clear, remove, startAttack, frameOf, update, tick, setClock: fn => { clock = fn; }, hasTimer: () => timer !== null, TICK_MS };
+  return { MAX_PER_CELL, DYING_MS, HURT_MS, create, all, drawable, setTarget, getTarget, damage, isHurt, dyingProgress, onChange, move, advanceRows, at, inCell, count: (x, y) => list.filter(e => e.hp > 0 && e.x === x && e.y === y).length, drawableCount: (x, y) => list.filter(e => e.x === x && e.y === y && (e.hp > 0 || e.diedAt !== null)).length, clear, remove, startAttack, frameOf, update, tick, setClock: fn => { clock = fn; }, hasTimer: () => timer !== null, TICK_MS };
 })();

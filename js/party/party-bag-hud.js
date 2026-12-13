@@ -72,6 +72,7 @@ const PartyBagHud = (function () {
     if (!member) return;
     const name = member.character.identity.name;
     const result = PartyInventory.use(memberIndex, bagSlot);
+    if (result.silent) return;                      // em combate, quem não é da vez já foi avisado
     if (item.type === 'scroll') {
       scrollToast(member, item, result);
       return;

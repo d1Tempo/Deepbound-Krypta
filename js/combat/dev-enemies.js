@@ -17,6 +17,7 @@ const DevEnemies = (function () {
   function redraw() {
     if (typeof preloadEnemySheets === 'function') preloadEnemySheets();
     if (typeof renderFirstPerson === 'function') renderFirstPerson();
+    if (typeof Turns !== 'undefined') Turns.check();   // inimigo ao lado da equipe: a batalha começa
   }
   function list() { return EnemyCatalog.all().map(e => e.id); }
   // Coloca o inimigo na casa livre mais próxima à frente do jogador, sem atravessar paredes. Devolve o inimigo ou null.
@@ -68,6 +69,6 @@ const DevEnemies = (function () {
     return Enemies.startAttack(e, outcome === 'miss' ? 'miss' : 'hit');
   }
   function fx(kind, opts) { return CombatFx.play(kind, opts); }
-  function clear() { Enemies.clear(); CombatFx.stop(); redraw(); }
+  function clear() { if (typeof Turns !== 'undefined') Turns.stop(); Enemies.clear(); CombatFx.stop(); redraw(); }
   return { spawn, spawnGroup, attackGroup, attack, fx, clear, list };
 })();

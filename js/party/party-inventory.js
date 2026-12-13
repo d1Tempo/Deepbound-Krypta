@@ -350,7 +350,7 @@ const PartyInventory = (function () {
 
   // Beber ou comer um item da bolsa: o efeito vale para o dono da bolsa e o item é consumido.
   // Não gasta o item se não houver nada a recuperar (Vida ou Fadiga já cheias).
-  function use(memberIndex, bagSlot, rng) {
+  function useNow(memberIndex, bagSlot, rng) {
     const m = PartyState.getMember(memberIndex);
     if (!m) return { ok: false, reason: 'no_member' };
     const inv = m.character.progress.inventory;
@@ -385,6 +385,15 @@ const PartyInventory = (function () {
     finish();
     if (cast) return Object.assign({ ok: true, itemId: item.id }, cast.result);
     return { ok: true, kind: e.kind === 'heal' ? 'hp' : 'fp', amount, itemId: item.id };
+  }
+
+  // Usar um item é a AÇÃO do turno: em combate só o personagem da vez usa, e usar com sucesso gasta o turno.
+  function use(memberIndex, bagSlot, rng) {
+    const turns = typeof Turns !== 'undefined' && Turns.isActive();
+    if (turns) { const g = Turns.canAct(memberIndex); if (!g.ok) return { ok: false, reason: g.reason, silent: true }; }
+    const res = useNow(memberIndex, bagSlot, rng);
+    if (turns && res.ok) Turns.actionDone(memberIndex);
+    return res;
   }
 
   // Troca de equipamento: arma ou escudo da bolsa para a mão. O item que estava na mão volta para a bolsa.

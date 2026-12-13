@@ -19,6 +19,7 @@ function loadMap(mapIndex) {
   player.keysUsed.gold = false;
   // Chaves e Mapa Encantado são de cada mapa: somem das bolsas ao trocar de mapa (moedas e armas ficam).
   PartyInventory.clearMapBound();
+  if (typeof Turns !== 'undefined') Turns.stop();               // a batalha acaba ao trocar de mapa
   if (typeof Enemies !== 'undefined') Enemies.clear();         // os inimigos não passam para o mapa seguinte
   if (typeof CombatFx !== 'undefined') CombatFx.stop();
   if (typeof MagicSight !== 'undefined') MagicSight.stop();   // a visão mágica não passa para o mapa seguinte
@@ -51,6 +52,11 @@ function resetGame() {
   player.steps = 0;
   player.coins = 0;
   PartyInventory.clearCoins();
+  // nova partida: a equipe volta com Vida e Fadiga cheias (depois de uma derrota, todos estavam caídos)
+  if (typeof PartyState !== 'undefined') {
+    for (const m of PartyState.getMembers()) if (m) { m.character.progress.hp = m.derived.maxHp; m.character.progress.fp = m.derived.maxFp; }
+    PartyState.touch();
+  }
   if (typeof LootRules !== 'undefined') LootRules.resetState();   // nova partida: a memória dos tesouros recomeça
   loadMap(1);
   showToast(`Nova Masmorra gerada: ${currentTheme.name}!`, 'info');

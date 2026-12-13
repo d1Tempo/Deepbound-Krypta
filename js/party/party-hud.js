@@ -294,6 +294,9 @@ const PartyHud = (function () {
     const selected = PartyState.getSelectedIndex() === index;
     const slot = el('div', 'party-slot' + (selected ? ' selected' : '') + (swapFrom === index ? ' swap-source' : ''));
     slot.setAttribute('data-index', String(index));
+    // Caído (Vida em 0): escurece e mostra a marca. De quem é a vez: borda dourada (só em combate por turnos).
+    if (ch.progress.hp <= 0) { slot.className += ' fallen'; slot.appendChild(el('div', 'party-fallen-tag', I18n.t('combat.fallen.tag'))); }
+    if (typeof Turns !== 'undefined' && Turns.activeIndex() === index) slot.className += ' turn-active';
 
     // Rosto e nome: clicar (ou Enter/Espaço) seleciona o personagem.
     const top = el('div', 'party-slot-top');
@@ -381,6 +384,22 @@ const PartyHud = (function () {
     }
   }
 
+  // Marca de quem é a vez (sem recriar os cartões).
+  function updateTurnMarks() {
+    if (!root || typeof Turns === 'undefined') return;
+    const turn = Turns.activeIndex();
+    for (const node of slotNodes()) setClass(node, 'turn-active', node.getAttribute('data-index') === String(turn));
+    setClass(root, 'in-combat', Enemies.all().length > 0);
+  }
+  // O personagem foi atacado: o cartão pisca em vermelho (acertou) ou cinza (errou) por um instante.
+  function flashSlot(memberIndex, wasHit) {
+    const node = slotNodes().find(n => n.getAttribute('data-index') === String(memberIndex));
+    if (!node) return;
+    const cls = wasHit ? 'hit-flash' : 'miss-flash';
+    setClass(node, cls, true);
+    if (typeof setTimeout === 'function') setTimeout(() => setClass(node, cls, false), 450);
+  }
+
   function updateCombatMarks() {
     if (!root) return;
     setClass(root, 'in-combat', typeof Enemies !== 'undefined' && Enemies.all().length > 0);
@@ -434,6 +453,7 @@ const PartyHud = (function () {
     PartyState.onSelect(updateSelection);
     // Com inimigos na masmorra, o botão ⚔ de cada cartão aparece; logo depois de atacar, o cartão fica "recuperando" por um instante.
     if (typeof Enemies !== 'undefined') Enemies.onChange(updateCombatMarks);
+    if (typeof Turns !== 'undefined') { Turns.onChange(updateTurnMarks); Turns.onHit(flashSlot); }
     if (typeof Combat !== 'undefined') Combat.onAttack(memberIndex => {
       const node = slotNodes().find(n => n.getAttribute('data-index') === String(memberIndex));
       if (!node) return;

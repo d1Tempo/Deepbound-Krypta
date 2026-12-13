@@ -90,7 +90,7 @@ fpCanvas.addEventListener('click', (e) => {
 
   if (hit.type === 'enemy') {
     // Clicar no inimigo: o personagem SELECIONADO o ataca.
-    Combat.attack(PartyState.getSelectedIndex(), hit.enemyObj);
+    Combat.attack((typeof Turns !== 'undefined' && Turns.activeIndex() !== null) ? Turns.activeIndex() : PartyState.getSelectedIndex(), hit.enemyObj);
   } else if (hit.type === 'key') {
     const k = hit.keyObj;
     const dist = Math.abs(player.x - k.x) + Math.abs(player.y - k.y);
