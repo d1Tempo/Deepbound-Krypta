@@ -81,15 +81,17 @@ LootRules.resetState();
 
 // --- Sorteio dos itens de um mapa
 let loot = LootRules.rollMapLoot(1, seeded(5), { mapIndex: 1, treasureCount: 0 });
-eq('sem tesouro: só as 3 rações (suprimento), em todo mapa', [loot.length, loot.map(x => x.id), loot.map(x => x.kind), loot.map(x => x.ref)], [3, ['ration', 'ration', 'ration'], ['supply', 'supply', 'supply'], ['ration', 'ration', 'ration']]);
+const noAmmo = l => l.filter(x => x.kind !== 'ammo');
+eq('sem tesouro: 3 rações (suprimento) e 3 munições soltas, em todo mapa', [loot.length, noAmmo(loot).map(x => x.id), noAmmo(loot).map(x => x.kind), loot.filter(x => x.kind === 'ammo').length], [6, ['ration', 'ration', 'ration'], ['supply', 'supply', 'supply'], 3]);
+check('a munição vem SOLTA: cada unidade é um item avulso (texto simples, sem contagem), de um tipo de munição', loot.filter(x => x.kind === 'ammo').every(x => typeof x.ref === 'string' && ['arrow', 'bolt', 'sling_bullet'].includes(x.id)));
 loot = LootRules.rollMapLoot(1, seeded(5), { mapIndex: 1, treasureCount: 1 });
-check('com 1 tesouro: 3 rações e 1 tesouro (que não é ração)', loot.length === 4 && loot.filter(x => x.kind === 'treasure').length === 1 && loot.filter(x => x.kind === 'treasure')[0].id !== 'ration', JSON.stringify(loot.map(x => x.id)));
+check('com 1 tesouro: 3 rações e 1 tesouro (que não é ração)', noAmmo(loot).length === 4 && loot.filter(x => x.kind === 'treasure').length === 1 && loot.filter(x => x.kind === 'treasure')[0].id !== 'ration', JSON.stringify(loot.map(x => x.id)));
 loot = LootRules.rollMapLoot(1, seeded(5), { mapIndex: 1, treasureCount: 2 });
-eq('com 2 tesouros: 5 itens', [loot.length, loot.filter(x => x.kind === 'treasure').length], [5, 2]);
+eq('com 2 tesouros: 5 itens (fora a munição)', [noAmmo(loot).length, loot.filter(x => x.kind === 'treasure').length], [5, 2]);
 eq('mesma semente, mesmo sorteio', JSON.stringify(LootRules.rollMapLoot(3, seeded(99), { mapIndex: 3, treasureCount: 2 })), JSON.stringify(LootRules.rollMapLoot(3, seeded(99), { mapIndex: 3, treasureCount: 2 })));
 check('sementes diferentes dão tesouros diferentes', JSON.stringify(LootRules.rollMapLoot(3, seeded(1), { mapIndex: 3, treasureCount: 2 })) !== JSON.stringify(LootRules.rollMapLoot(3, seeded(2), { mapIndex: 3, treasureCount: 2 })));
 loot = LootRules.rollMapLoot(2, seeded(5), { mapIndex: 9, treasureCount: 2 });
-check('plano de outro mapa é ignorado (sorteio próprio, sem garantia)', loot.length >= 3 && loot.length <= 5);
+check('plano de outro mapa é ignorado (sorteio próprio, sem garantia)', noAmmo(loot).length >= 3 && noAmmo(loot).length <= 5);
 const stateBefore = JSON.stringify(LootRules.state);
 LootRules.rollMapLoot(4, seeded(3)); LootRules.rollMapLoot(4, seeded(4), null);
 eq('rollMapLoot não mexe na memória entre os mapas (só planMap mexe)', JSON.stringify(LootRules.state), stateBefore);
@@ -115,7 +117,7 @@ for (let m = 1; m <= SEQ; m++) {
   const mapIndex = 1 + (m % 8);
   const plan = LootRules.planMap(mapIndex, stream);
   const l = LootRules.rollMapLoot(mapIndex, stream, plan);
-  itemTotal += l.length;
+  itemTotal += l.filter(x => x.kind !== 'ammo').length;
   if (l.filter(x => x.id === 'ration').length !== 3) rationsOk = false;
   fp += l.filter(x => x.id === 'ration').length * 6 + l.filter(x => x.id === 'potion_vigor').length * 10;
   healing += l.filter(x => x.id === 'potion_healing').length;
@@ -164,7 +166,7 @@ for (let i = 0; i < N; i++) {
     if (taken.has(k) || mine.has(k)) dupTile++;
     if (!seen.has(k)) unreachable++;
     if (k === g.start.x + ',' + g.start.y || k === g.goal.x + ',' + g.goal.y) startGoal++;
-    if (!['room', 'dead_end', 'secret'].includes(it.place) || !['room', 'dead_end', 'secret'].includes(it.rolledPlace) || it.spot !== 'floor' || it.type !== 'item' || it.collected !== false || !['supply', 'treasure'].includes(it.kind)) badFields++;
+    if (!['room', 'dead_end', 'secret'].includes(it.place) || !['room', 'dead_end', 'secret'].includes(it.rolledPlace) || it.spot !== 'floor' || it.type !== 'item' || it.collected !== false || !['supply', 'treasure', 'ammo'].includes(it.kind)) badFields++;
     mine.add(k);
     if (it.kind === 'supply') supplyShare[it.place]++;
   }
@@ -179,7 +181,7 @@ eq('todo item é alcançável a partir da partida', unreachable, 0);
 eq('campos dos itens do chão válidos (lugar, tipo, chão, não coletado, suprimento ou tesouro)', badFields, 0);
 const supplyTotal = supplyShare.room + supplyShare.dead_end + supplyShare.secret;
 check('as rações ficam mais nas salas (cerca de 60%)', supplyShare.room / supplyTotal > 0.5 && supplyShare.room / supplyTotal < 0.7, (supplyShare.room / supplyTotal).toFixed(2));
-check('os itens são sorteados de novo a cada mapa (não acumulam)', (g.gen(2), g.items.length <= 5));
+check('os itens são sorteados de novo a cada mapa (não acumulam)', (g.gen(2), g.items.length <= 8));
 const withoutLoot = noLoot.gen(1);
 eq('sem as regras de itens carregadas, o gerador funciona e não coloca item nenhum', [Array.isArray(withoutLoot.grid), noLoot.items.length], [true, 0]);
 check('nomes dos itens do mapa existem no idioma', (g.gen(4), g.items.every(it => ItemCatalog.resolve(it.ref).name.length > 0)));

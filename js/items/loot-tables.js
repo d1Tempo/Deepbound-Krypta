@@ -11,6 +11,9 @@ const LootTables = {
   // Suprimentos: aparecem em TODO mapa (a comida é o jeito seguro de recuperar Fadiga).
   SUPPLIES: [{ id: 'ration', count: 3 }],
 
+  // Munição: achada SOLTA, uma unidade por vez (que empilha na bolsa, até 20 por slot). Em todo mapa, "count" unidades sorteadas pelo peso.
+  AMMO: { count: 3, entries: [{ id: 'arrow', weight: 5 }, { id: 'bolt', weight: 3 }, { id: 'sling_bullet', weight: 2 }] },
+
   // Tesouros: armas, peças de armadura, poções e pergaminhos. Raros: a chance por mapa é pequena, mas depois de
   // "pityAfter" mapas seguidos sem tesouro, o mapa seguinte TEM um (nunca mais de 2 mapas seguidos sem). Com chance 0,25 dá um
   // tesouro a cada 2,3 mapas em média. Quando há tesouro, "extraChance" é a chance de vir um segundo.

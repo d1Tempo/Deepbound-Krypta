@@ -156,6 +156,27 @@ const PartyInventory = (function () {
     return false;
   }
 
+  // Munição do personagem: quantas unidades de ammoId ele leva na própria bolsa (a aljava é pessoal; passe para outro pela troca de itens).
+  function ammoCount(memberIndex, ammoId) {
+    const b = bag(memberIndex);
+    if (!b) return 0;
+    let n = 0;
+    for (const ref of b) if (refId(ref) === ammoId) n += stackCount(ref);
+    return n;
+  }
+  // Gasta 1 unidade de munição da bolsa do personagem (a pilha menor primeiro). Devolve { ok, left } (left: quantas sobraram).
+  function spendAmmo(memberIndex, ammoId) {
+    const b = bag(memberIndex);
+    if (!b) return { ok: false, reason: 'no_member' };
+    let at = -1;
+    for (let i = 0; i < b.length; i++) if (refId(b[i]) === ammoId && (at === -1 || stackCount(b[i]) < stackCount(b[at]))) at = i;
+    if (at === -1) return { ok: false, reason: 'no_ammo' };
+    if (stackCount(b[at]) > 1) b[at] = { id: ammoId, count: stackCount(b[at]) - 1 };
+    else b.splice(at, 1);
+    finish();
+    return { ok: true, left: ammoCount(memberIndex, ammoId) };
+  }
+
   // Ao trocar de mapa: chaves e Mapa Encantado somem de todas as bolsas; o resto fica.
   function clearMapBound() {
     for (let i = 0; i < PartyState.SLOT_COUNT; i++) {
@@ -425,6 +446,6 @@ const PartyInventory = (function () {
     return { ok: true };
   }
 
-  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody, use, rollDice, transfer, wearWeapon,
+  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody, use, rollDice, transfer, wearWeapon, ammoCount, spendAmmo,
     has, count, totalCoins, coinHolder, syncLegacy };
 })();

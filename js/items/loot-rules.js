@@ -90,6 +90,12 @@ const LootRules = (function () {
       if (!ItemCatalog.has(s.id)) continue;
       for (let i = 0; i < s.count; i++) add(s.id, 'supply');
     }
+    if (LootTables.AMMO) {
+      for (let i = 0; i < LootTables.AMMO.count; i++) {
+        const e = pickWeighted(LootTables.AMMO.entries.filter(x => ItemCatalog.has(x.id)), random);
+        if (e) add(e.id, 'ammo');
+      }
+    }
     const usable = plan && (plan.mapIndex === undefined || plan.mapIndex === mapIndex) ? plan : null;
     const treasureCount = usable ? usable.treasureCount : treasureCountFor(random, false);
     for (let i = 0; i < treasureCount; i++) {

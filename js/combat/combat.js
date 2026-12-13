@@ -6,6 +6,7 @@
  * Aplica as regras de CombatRules (alcance, fileira de trás, acerto, dano), fere o inimigo, toca o efeito na tela (sangue se acertou,
  * vento se errou, saindo do inimigo), gasta a arma e conta o resultado em palavras, SEM números. Depois de atacar, o personagem leva um
  * instante para se recuperar (ATTACK_LOCK_MS); o combate por turnos (Etapa 3) vai trocar esse intervalo pela ordem dos turnos.
+ * Retaguarda da equipe (posições 2 e 3) só ataca com arma de longo alcance; arco, besta e funda gastam munição da bolsa de quem atira.
  * Depende de PartyState, PartyInventory, Enemies, EnemyCatalog, CombatRules, CombatFx, I18n e showToast.
  */
 const Combat = (function () {
@@ -46,6 +47,8 @@ const Combat = (function () {
     if (!member) return { ok: false, reason: 'no_member' };
     if (!Enemies.all().length) { toast(I18n.t('combat.noEnemy'), 'info'); return { ok: false, reason: 'no_enemy' }; }
     if (!isReady(member)) { toast(I18n.t('combat.busy', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'busy' }; }
+    const early = CombatRules.profile(member);
+    if (!CombatRules.canStrike(early, memberIndex)) { toast(I18n.t('combat.partyBack', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'party_back' }; }
     const target = enemy || defaultTarget(member);
     if (!target) {
       // nenhum ao alcance: explica o motivo com o inimigo mais próximo
@@ -58,6 +61,11 @@ const Combat = (function () {
     const reach = CombatRules.canReach(prof, target, distanceTo(target), Enemies.all());
     if (!reach.ok) { toast(reasonMessage(reach.reason, member, target), 'info'); return { ok: false, reason: reach.reason }; }
 
+    if (prof.ammoType && PartyInventory.ammoCount(memberIndex, prof.ammoType) < 1) {
+      toast(I18n.t('combat.noAmmo', { name: nameOf(member), weapon: prof.weapon.name }), 'info');
+      return { ok: false, reason: 'no_ammo' };
+    }
+
     const type = EnemyCatalog.get(target.typeId);
     const rng = opts && opts.rng;
     const res = CombatRules.resolve(prof, type, rng);
@@ -65,7 +73,8 @@ const Combat = (function () {
     Enemies.setTarget(target);
     const p = { name: nameOf(member), enemy: type.name, weapon: prof.weapon ? prof.weapon.name : '' };
 
-    let killed = false, wear = null;
+    let killed = false, wear = null, ammoLeft = null;
+    if (prof.ammoType) ammoLeft = PartyInventory.spendAmmo(memberIndex, prof.ammoType).left;   // o disparo gasta a munição, acertando ou não
     if (res.hit) {
       const r = Enemies.damage(target, res.damage);
       killed = r.killed;
@@ -87,10 +96,11 @@ const Combat = (function () {
     } else {
       toast(I18n.t(res.fumble ? 'combat.miss.fumble' : 'combat.miss', p), 'info');
     }
+    if (ammoLeft === 0) toast(I18n.t('combat.ammo.last', p), 'warn');
     if (wear && wear.broken) toast(I18n.t('combat.weapon.broke', p), 'danger');
     else if (wear && wear.low) toast(I18n.t('combat.weapon.low', p), 'warn');
 
-    const result = { ok: true, hit: res.hit, crit: res.crit, fumble: res.fumble, killed, damage: res.damage, enemyId: target.id, weaponBroken: Boolean(wear && wear.broken) };
+    const result = { ok: true, hit: res.hit, crit: res.crit, fumble: res.fumble, killed, damage: res.damage, enemyId: target.id, weaponBroken: Boolean(wear && wear.broken), ammoLeft };
     for (const fn of listeners) fn(memberIndex, result);
     if (typeof renderFirstPerson === 'function') renderFirstPerson();
     return result;

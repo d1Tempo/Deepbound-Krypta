@@ -63,9 +63,12 @@ const ItemCatalog = (function () {
     iron_helm: 4, bronze_amulet: 0.5, iron_bracers: 4, leather_gloves: 1, iron_greaves: 8, leather_boots: 3, copper_ring: 0.1
   };
 
+  // Munição de cada arma com a propriedade "ammunition": cada disparo gasta 1 unidade (regra do jogo; o SRD recupera metade, ignorado por ora).
+  const AMMO_FOR = { shortbow: 'arrow', longbow: 'arrow', light_crossbow: 'bolt', hand_crossbow: 'bolt', sling: 'sling_bullet' };
+
   const items = {};
   for (const w of WEAPON_LIST) {
-    items[w.id] = Object.freeze(Object.assign({ type: 'weapon', slot: 'hand', twoHanded: w.properties.includes('two_handed'), icon: 'assets/items/' + w.id + '.png', maxDurability: MAX_DURABILITY[w.id], weight: WEIGHTS[w.id] }, w));
+    items[w.id] = Object.freeze(Object.assign({ type: 'weapon', slot: 'hand', ammoType: AMMO_FOR[w.id] || null, twoHanded: w.properties.includes('two_handed'), icon: 'assets/items/' + w.id + '.png', maxDurability: MAX_DURABILITY[w.id], weight: WEIGHTS[w.id] }, w));
   }
   for (const a of ARMOR_LIST) {
     items[a.id] = Object.freeze(Object.assign({ type: 'armor', slot: 'torso', icon: 'assets/items/' + a.id + '.png', weight: WEIGHTS[a.id] }, a));
@@ -102,6 +105,10 @@ const ItemCatalog = (function () {
   items.enchanted_map = Object.freeze({ id: 'enchanted_map', name: 'Mapa Encantado', type: 'map', slot: 'bag', weight: 0.1, icon: 'assets/keys/map.png', mapBound: true });
   // Moeda: empilhável (até 99 por pilha, ocupando 1 slot da bolsa).
   items.gold_coin = Object.freeze({ id: 'gold_coin', name: 'Dobrão de Ouro', type: 'coin', slot: 'bag', weight: 0.02, icon: 'assets/objects/coin_icon.png', stackable: true, maxStack: 99 });
+  // Munição: empilha até 20 por slot (a aljava do SRD), como as moedas. Pesos do SRD (20 flechas = 1 lb; 20 virotes = 1,5 lb; 20 projéteis = 1,5 lb).
+  items.arrow = Object.freeze({ id: 'arrow', name: 'Flecha', type: 'ammo', slot: 'bag', weight: 0.05, stackable: true, maxStack: 20, icon: 'assets/items/arrow.png' });
+  items.bolt = Object.freeze({ id: 'bolt', name: 'Virote', type: 'ammo', slot: 'bag', weight: 0.075, stackable: true, maxStack: 20, icon: 'assets/items/bolt.png' });
+  items.sling_bullet = Object.freeze({ id: 'sling_bullet', name: 'Projétil de Funda', type: 'ammo', slot: 'bag', weight: 0.075, stackable: true, maxStack: 20, icon: 'assets/items/sling_bullet.png' });
   // O nome de cada item vem do arquivo de textos do idioma (item.<id>), lido na hora: trocar de idioma troca os nomes.
   for (const id of Object.keys(items)) {
     const copy = {};

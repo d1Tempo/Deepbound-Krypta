@@ -172,7 +172,7 @@ const spawn = (type, d, opts) => Enemies.create(type, 5, 10 - d, opts);
   eq('o botão (sem alvo) escolhe o da FRENTE', Combat.defaultTarget(m(0)).id, f0.id);
   Enemies.setTarget(b2);
   eq('alvo escolhido fora de alcance é ignorado pelo botão', Combat.defaultTarget(m(0)).id, f0.id);
-  hands(0).right = 'shortbow'; PartyState.touch();
+  hands(0).right = 'shortbow'; m(0).character.progress.inventory.push({ id: 'arrow', count: 5 }); PartyState.touch();
   check('com arco, o mesmo inimigo de trás é atingido', Combat.attack(0, b2, { rng: seq(nat(20), 0.99, 0.99) }).ok === true);
   Enemies.setTarget(null);
   // alvo escolhido ao alcance é respeitado
@@ -189,12 +189,85 @@ const spawn = (type, d, opts) => Enemies.create(type, 5, 10 - d, opts);
   spawn('goblin', 3);
   res = Combat.attack(0); 
   check('inimigo a 3 casas e arma corpo a corpo: longe demais, com o motivo', res.ok === false && /longe demais/.test(toasts[toasts.length - 1].m));
-  hands(0).right = 'longbow'; hands(0).left = null; PartyState.touch();
+  hands(0).right = 'longbow'; hands(0).left = null; m(0).character.progress.inventory.push({ id: 'arrow', count: 5 }); PartyState.touch();
   check('com arco longo, o de 3 casas é atingido', Combat.attack(0, null, { rng: seq(nat(20), 0.99) }).ok === true);
   await fresh();
   Enemies.create('goblin', 7, 10);
   res = Combat.attack(0);
   check('inimigo fora da linha à frente: pede para se virar', res.reason === 'not_in_line' && /vire-se/.test(toasts[0].m), toasts[0] && toasts[0].m);
+
+
+  // --- Retaguarda da equipe: só ataca com arma de alcance
+  await fresh();
+  const gb = spawn('goblin', 1, { slot: 0 });
+  eq('posições 0 e 1 são a frente; 2 e 3, a retaguarda', [0, 1, 2, 3].map(i => CombatRules.canStrike({ ranged: false, magic: false }, i)), [true, true, false, false]);
+  res = Combat.attack(2, gb, { rng: seq(nat(15), 0.5) });
+  check('Sylvar (retaguarda) com espada curta: recusa, avisa, não ataca nem gasta o golpe', res.ok === false && res.reason === 'party_back' && gb.hp === 7 && toasts[0].m.includes('fileira de trás') && Combat.isReady(m(2)) && fxPlayed.length === 0, toasts[0] && toasts[0].m);
+  res = Combat.attack(3, gb, { rng: seq(nat(15), 0.5) });
+  eq('Aelindra (retaguarda) com bordão também não alcança', res.reason, 'party_back');
+  hands(3).right = null; PartyState.touch();
+  eq('desarmada (soco) na retaguarda: também recusa', Combat.attack(3, gb).reason, 'party_back');
+  check('o botão da retaguarda recusa do mesmo jeito (sem alvo)', Combat.attack(2).reason === 'party_back');
+  eq('a frente continua atacando', Combat.attack(0, gb, { rng: seq(nat(1)) }).ok, true);
+  // com arma de alcance a retaguarda ataca (e gasta munição)
+  await fresh();
+  const gc = spawn('goblin', 2, { slot: 0 });
+  hands(2).right = 'shortbow'; hands(2).left = null; m(2).character.progress.inventory.push({ id: 'arrow', count: 3 }); PartyState.touch();
+  res = Combat.attack(2, gc, { rng: seq(nat(10), 0.5) });
+  check('Sylvar com arco curto, na retaguarda, atira a 2 casas', res.ok === true && res.ammoLeft === 2, JSON.stringify(res));
+
+  // --- Munição
+  await fresh();
+  const ar = ItemCatalog.get('arrow'), bo = ItemCatalog.get('bolt'), sb = ItemCatalog.get('sling_bullet');
+  check('flecha, virote e projétil: empilham até 20 num só slot, como as moedas', [ar, bo, sb].every(i => i.type === 'ammo' && i.stackable && i.maxStack === 20 && i.slot === 'bag'));
+  eq('cada arma de disparo aponta a sua munição', ['shortbow', 'longbow', 'light_crossbow', 'hand_crossbow', 'sling', 'dagger', 'dart'].map(i => ItemCatalog.get(i).ammoType), ['arrow', 'arrow', 'bolt', 'bolt', 'sling_bullet', null, null]);
+  const gd = spawn('skeleton', 1);
+  hands(0).right = 'shortbow'; hands(0).left = null; PartyState.touch();
+  eq('sem munição: não atira, avisa, não gasta o golpe', [Combat.attack(0, gd).reason, Combat.isReady(m(0)), toasts[toasts.length - 1].m.includes('sem munição') && toasts[toasts.length - 1].m.includes('Arco curto')], ['no_ammo', true, true]);
+  eq('contagem da aljava vazia', PI.ammoCount(0, 'arrow'), 0);
+  m(0).character.progress.inventory.push({ id: 'bolt', count: 9 }); PartyState.touch();
+  eq('virotes não servem para arco', Combat.attack(0, gd).reason, 'no_ammo');
+  m(0).character.progress.inventory.push({ id: 'arrow', count: 2 }); PartyState.touch();
+  res = Combat.attack(0, gd, { rng: seq(nat(1)) });
+  check('errar também gasta a flecha (2 -> 1)', res.ok && !res.hit && res.ammoLeft === 1 && PI.ammoCount(0, 'arrow') === 1);
+  now += 2000; toasts.length = 0;
+  res = Combat.attack(0, gd, { rng: seq(nat(1)) });
+  check('última flecha: some da bolsa (nada de pilha vazia) e avisa', res.ammoLeft === 0 && !m(0).character.progress.inventory.some(r => (r.id || r) === 'arrow') && toasts.some(t => t.m.includes('última munição')) && toasts.every(t => !/\d/.test(t.m)), toasts.map(t => t.m).join(' | '));
+  now += 2000;
+  check('a pilha de virotes não foi tocada', PI.ammoCount(0, 'bolt') === 9);
+  hands(0).right = 'light_crossbow'; PartyState.touch();
+  res = Combat.attack(0, gd, { rng: seq(nat(1)) });
+  check('besta leve gasta virote', res.ok && res.ammoLeft === 8 && PI.ammoCount(0, 'bolt') === 8);
+  now += 2000;
+  hands(0).right = 'sling'; PartyState.touch();
+  eq('funda sem projétil: recusa', Combat.attack(0, gd).reason, 'no_ammo');
+  hands(0).right = 'dart'; PartyState.touch();
+  check('dardo e armas de arremesso não gastam munição', Combat.attack(0, gd, { rng: seq(nat(1)) }).ok === true);
+  hands(0).right = 'mace'; PartyState.touch(); now += 2000;
+  const bagBefore = JSON.stringify(m(0).character.progress.inventory);
+  Combat.attack(0, gd, { rng: seq(nat(1)) });
+  check('arma corpo a corpo não mexe na bolsa', JSON.stringify(m(0).character.progress.inventory) === bagBefore);
+  // pilhas e contagem
+  await fresh();
+  const bg = m(1).character.progress.inventory; bg.length = 0;
+  bg.push({ id: 'arrow', count: 5 }, { id: 'arrow', count: 2 }); PartyState.touch();
+  eq('ammoCount soma as pilhas', PI.ammoCount(1, 'arrow'), 7);
+  PI.spendAmmo(1, 'arrow');
+  eq('gasta primeiro a pilha MENOR (para liberar slot)', bg.map(r => r.count), [5, 1]);
+  PI.spendAmmo(1, 'arrow');
+  eq('pilha de 1 some ao gastar', bg, [{ id: 'arrow', count: 5 }]);
+  eq('sem munição do tipo: spendAmmo recusa', [PI.spendAmmo(1, 'bolt').ok, PI.spendAmmo(1, 'bolt').reason], [false, 'no_ammo']);
+  // achar flechas soltas no chão: cada uma empilha na pilha existente (um slot só)
+  await fresh();
+  m(0).character.progress.inventory.length = 0; PartyState.touch();
+  PartyState.select && PartyState.select(0);
+  for (let i = 0; i < 7; i++) PI.receive('arrow');
+  eq('7 flechas soltas viram UMA pilha de 7 num slot', m(0).character.progress.inventory, [{ id: 'arrow', count: 7 }]);
+  for (let i = 0; i < 14; i++) PI.receive('arrow');
+  eq('a pilha enche em 20 e a 21ª abre outra', m(0).character.progress.inventory.map(r => (typeof r === 'string' ? 1 : r.count)), [20, 1]);
+  check('pegar munição não ocupa slot a mais (7 flechas + 5 virotes = 2 slots)', (() => { m(1).character.progress.inventory.length = 0; PartyState.touch(); PartyState.select(1); for (let i = 0; i < 7; i++) PI.receive('arrow'); for (let i = 0; i < 5; i++) PI.receive('bolt'); return m(1).character.progress.inventory.length === 2; })());
+  eq('transferência leva a pilha de flechas inteira', (() => { PI.transfer(1, 0, 0); return [PI.ammoCount(1, 'arrow'), PI.ammoCount(0, 'arrow')]; })(), [0, 28]);
+  check('personagem continua válido no esquema com munição', valid(0) && valid(1));
 
   // --- Os arquivos reais: os dois jeitos de atacar estão ligados
   const hit = fs.readFileSync(path.join(root, 'render', 'hitboxes.js'), 'utf8');

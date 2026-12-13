@@ -7,11 +7,14 @@
  *    20 natural sempre acerta (e é crítico: dados do dano em dobro); 1 natural sempre erra.
  *    Atributo: Destreza para armas de longo alcance; Força para as corpo a corpo; a melhor das duas para armas de acuidade.
  *  - Dano: dados da arma (versátil usa o dado maior com a outra mão livre) + modificador, no mínimo 1 com arma.
+ *  - Munição: arco, besta e funda gastam 1 flecha, virote ou projétil por disparo (da bolsa de quem atira), acertando ou não.
+ *  - Equipe: quem está na fileira de TRÁS da equipe só ataca com arma de longo alcance (ou magia); corpo a corpo e soco só na frente.
  *  - Alcance: corpo a corpo só na casa à frente; arma de longo alcance até 4 casas. A fileira de TRÁS de um grupo só é atingida
  *    por arma de longo alcance (ou magia, nas próximas etapas) ou depois que a fileira da frente caiu.
  * Depende de ItemCatalog e PartyInventory.rollDice (ou passe rng).
  */
 const CombatRules = (function () {
+  const FRONT_ROW_SIZE = 2;     // posições 0 e 1 da equipe são a frente; 2 e 3, a retaguarda
   const MAX_RANGE = 4;          // casas que uma arma de longo alcance alcança
   const UNARMED = { id: null, name: null, dice: null };
 
@@ -45,7 +48,7 @@ const CombatRules = (function () {
     const other = hands[handId === 'right' ? 'left' : 'right'];
     const oneHandedGrip = other === null || other === undefined;
     const dice = (props.includes('versatile') && oneHandedGrip && weapon.versatileDice) ? weapon.versatileDice : weapon.dice;
-    return { weapon, handId, ranged, unarmed: false, dice, magic: false,
+    return { weapon, handId, ranged, unarmed: false, dice, magic: false, ammoType: (props.includes('ammunition') && weapon.ammoType) || null,
       attackBonus: abilityMod + (proficient(member, weapon) ? member.derived.proficiencyBonus : 0), damageBonus: abilityMod };
   }
 
@@ -69,6 +72,11 @@ const CombatRules = (function () {
       if (frontAlive) return { ok: false, reason: 'back_row' };
     }
     return { ok: true };
+  }
+
+  // A posição da equipe (0..3) pode atacar com este perfil? Na retaguarda, só longo alcance ou magia.
+  function canStrike(prof, memberIndex) {
+    return memberIndex < FRONT_ROW_SIZE || Boolean(prof.ranged || prof.magic);
   }
 
   // Rola o ataque. rng: 0 (inclusive) a 1 (exclusive). Devolve { natural, hit, crit, fumble, damage }.
@@ -95,5 +103,5 @@ const CombatRules = (function () {
     return f >= 0.5 ? 'heavy' : (f >= 0.25 ? 'medium' : 'light');
   }
 
-  return { MAX_RANGE, profile, distanceAhead, canReach, resolve, severity };
+  return { FRONT_ROW_SIZE, canStrike, MAX_RANGE, profile, distanceAhead, canReach, resolve, severity };
 })();

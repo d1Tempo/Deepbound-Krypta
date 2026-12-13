@@ -10,7 +10,7 @@ Cada item do jogo usa **até duas imagens**. O nome do arquivo é sempre o **id 
 
 ## 2. Arte do chão (opcional)
 
-- **Arquivo:** `assets/items/floor/<id>.png`, **160 × 112 pixels**, fundo transparente. **Hoje:** já existe uma arte **provisória** para os 41 itens (objeto deitado, visto de cima, com sombra suave).
+- **Arquivo:** `assets/items/floor/<id>.png`, **160 × 112 pixels**, fundo transparente. **Hoje:** já existe uma arte **provisória** para todos os itens (objeto deitado, visto de cima, com sombra suave).
 - **Se o arquivo existir, o jogo o usa no lugar do ícone ampliado. Se não existir (ou você apagar), o jogo volta ao ícone.** Pode trocar item por item, sem pressa.
 - **Estilo, como a arte das suas chaves:** objeto deitado no chão, **visto de cima**, levemente inclinado, **centralizado**, sem fundo. Sombra: opcional, e se quiser, pinte na própria imagem (o jogo só desenha sombra quando usa o ícone).
 - **Margem:** deixe pelo menos 10 px livres em cada borda (veja `docs/gabarito_chao.png`, com a área segura em amarelo).
@@ -38,6 +38,8 @@ Cada item do jogo usa **até duas imagens**. O nome do arquivo é sempre o **id 
 **Escudo e peças do corpo (8):** `shield` (Escudo), `iron_helm` (Elmo de Ferro), `bronze_amulet` (Amuleto de Bronze), `iron_bracers` (Braceletes de Ferro), `leather_gloves` (Luvas de Couro), `iron_greaves` (Grevas de Ferro), `leather_boots` (Botas de Couro), `copper_ring` (Anel de Cobre)
 
 **Poções e comida (3):** `potion_healing` (Poção de Cura), `potion_vigor` (Poção de Vigor), `ration` (Ração)
+
+**Munição (3):** `arrow` (Flecha), `bolt` (Virote), `sling_bullet` (Projétil de Funda). Arte provisória gerada por `tools/gerar_municao.py`; no inventário cada tipo empilha até 20 num só slot, e no chão aparece **uma unidade por vez**.
 
 **Pergaminhos mágicos (3):** `scroll_healing` (Pergaminho de Curar Ferimentos), `scroll_vigor` (Pergaminho de Vigor), `scroll_detect` (Pergaminho de Detectar o Oculto)
 
