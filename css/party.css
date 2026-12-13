@@ -1,3 +1,8 @@
+:root {
+  /* Como os ícones de item são ampliados: pixelated = pixel art nítida; auto = arte suave (troque aqui se a sua arte não for pixel art) */
+  --item-art-rendering: pixelated;
+}
+
 /**
  * css/party.css
  * Equipe de personagens: HUD 2 × 2 (etapa 3). Carregado depois de css/style.css.
@@ -226,7 +231,7 @@ body.player-gui .workspace {
 .party-hand-icon {
   width: 48px;
   height: 48px;
-  image-rendering: pixelated;
+  image-rendering: var(--item-art-rendering);
 }
 
 /* Mão livre: silhueta da mão (direita ou esquerda), esmaecida. */
@@ -263,7 +268,7 @@ body.player-gui .workspace {
 
 /* Janela de inventário (bolsa do personagem selecionado): ícones de pixel art sem suavização; armas e escudos são clicáveis. */
 .inv-slot img.pixel-icon {
-  image-rendering: pixelated;
+  image-rendering: var(--item-art-rendering);
 }
 
 .inv-slot.equippable {
@@ -662,7 +667,7 @@ body.player-gui .workspace {
   width: 36px;
   height: 36px;
   margin-top: 4px;
-  image-rendering: pixelated;
+  image-rendering: var(--item-art-rendering);
   -webkit-user-drag: none;
   user-select: none;
 }

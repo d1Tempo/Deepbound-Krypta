@@ -48,6 +48,7 @@ let renderMode = 'textured';
 let guiMode = 'player';
 let hoveredHitbox = null;
 let interactiveHitboxes = [];
+let itemsOnFloor = [];
 let mousePos = { x: 0, y: 0 };
 function projectPoint(x, y, z, W, H) { return { sx: W / 2 + x * 200 / (z + 0.5), sy: H / 2 + y * 200 / (z + 0.5), scale: 1 }; }
 function drawPerspectiveFloorTile(ctx, canvas, pts, z0, z1, H) { calls.floorTiles.push({ canvas, pts, z0, z1 }); }
@@ -64,9 +65,9 @@ const fpCanvas = { width: 640, height: 400, style: {}, title: '', listeners: {},
 `;
 const source = stubs + partyFiles.map(read).join('\n') + '\n' + read('player/state.js') + '\n' + read('player/interactions.js') + '\n' + read('render/objects.js') + '\n' + read('render/hitboxes.js') + `
 return { calls, toasts, fpCtx, keyScratchCtx, keyScratchCanvas, images, fpCanvas, player, PartyState, PartyInventory, ItemCatalog, CharacterSchema,
-  drawItemIn3D, getItemIconImage, findHitboxAt, collectItemByClick, lootItemName,
+  drawItemIn3D, getItemIconImage, getItemFloorArt, preloadFloorItemArt, findHitboxAt, collectItemByClick, lootItemName,
   setMode: m => { renderMode = m; }, setGui: m => { guiMode = m; }, setHover: h => { hoveredHitbox = h; }, getHover: () => hoveredHitbox,
-  setHitboxes: l => { interactiveHitboxes = l; }, getHitboxes: () => interactiveHitboxes };`;
+  setHitboxes: l => { interactiveHitboxes = l; }, setFloorItems: l => { itemsOnFloor = l; }, getHitboxes: () => interactiveHitboxes };`;
 const g = new Function(source)();
 const { calls, toasts, fpCtx, keyScratchCtx, keyScratchCanvas, images, fpCanvas, player, PartyState, PartyInventory: PI, ItemCatalog, CharacterSchema } = g;
 
@@ -78,6 +79,7 @@ function check(name, cond, detail) {
 }
 const eq = (name, a, b) => check(name, JSON.stringify(a) === JSON.stringify(b), 'obtido ' + JSON.stringify(a) + ', esperado ' + JSON.stringify(b));
 const loaded = img => { img.complete = true; img.naturalWidth = 24; if (img.onload) img.onload(); };
+const failed = img => { if (img.onerror) img.onerror(); };
 const reset = () => { calls.floorTiles.length = 0; calls.quads.length = 0; keyScratchCtx.log.ops.length = 0; keyScratchCtx.log.sets.length = 0; keyScratchCtx.log.gradients.length = 0; g.setHitboxes([]); g.setHover(null); g.setMode('textured'); g.setGui('player'); };
 const item = (ref, tier, extra) => Object.assign({ id: 'item-1', type: 'item', itemId: ref && typeof ref === 'object' ? ref.id : ref, ref, tier: tier || 'common', x: 5, y: 6, place: 'room', spot: 'floor', collected: false }, extra || {});
 const ops = name => keyScratchCtx.log.ops.filter(o => o[0] === name);
@@ -88,10 +90,10 @@ const ops = name => keyScratchCtx.log.ops.filter(o => o[0] === name);
   const it = item('ration');
   g.drawItemIn3D(0, 2, it, 640, 400);
   check('imagem ainda não carregada: contorno no chão, sem textura, e a caixa de clique já existe', calls.quads.length === 1 && calls.floorTiles.length === 0 && g.getHitboxes().length === 1, JSON.stringify(calls.quads.map(q => q.stroke)));
-  eq('o ícone do item é pedido ao navegador uma única vez (e é o do catálogo)', [images.length, images[0].src], [1, 'assets/items/ration.png']);
-  eq('o cache devolve a mesma imagem', [g.getItemIconImage('assets/items/ration.png') === images[0], images.length], [true, 1]);
+  eq('a arte de chão e o ícone são pedidos ao navegador uma única vez cada (arte primeiro)', [images.length, images.map(i => i.src)], [2, ['assets/items/floor/ration.png', 'assets/items/ration.png']]);
+  eq('o cache devolve as mesmas imagens', [g.getItemIconImage('assets/items/ration.png') === images[1], g.getItemFloorArt('ration').img === images[0], images.length], [true, true, 2]);
   const renderBefore = calls.render;
-  loaded(images[0]);
+  loaded(images[1]);
   eq('ao terminar de carregar, o mapa é redesenhado', calls.render - renderBefore, 1);
 
   reset();
@@ -140,6 +142,46 @@ const ops = name => keyScratchCtx.log.ops.filter(o => o[0] === name);
   eq('item desconhecido ou vazio: nada é desenhado nem clicável', [calls.floorTiles.length, calls.quads.length, g.getHitboxes().length], [0, 0, 0]);
   reset(); g.drawItemIn3D(0, 2, item({ id: 'longsword', durability: 20 }, 'rare'), 640, 400);
   eq('item em formato de instância (arma com durabilidade) também aparece', [images.some(i => i.src === 'assets/items/longsword.png'), g.getHitboxes().length], [true, 1]);
+
+  // --- Arte própria do chão: assets/items/floor/<id>.png (160x112), com volta ao ícone quando não existe
+  reset();
+  const potion = item('potion_healing', 'rare');
+  g.drawItemIn3D(0, 2, potion, 640, 400);
+  const potionArt = images.find(i => i.src === 'assets/items/floor/potion_healing.png');
+  const potionIcon = images.find(i => i.src === 'assets/items/potion_healing.png');
+  check('a arte de chão é pedida em assets/items/floor/<id>.png, junto do ícone', Boolean(potionArt && potionIcon));
+  check('nada carregado ainda: só o contorno, e a caixa de clique já existe', calls.floorTiles.length === 0 && calls.quads.length === 1 && g.getHitboxes().length === 1);
+  loaded(potionIcon);
+  reset(); g.drawItemIn3D(0, 2, potion, 640, 400);
+  eq('arte ainda carregando e ícone pronto: usa o ícone (não fica invisível)', [ops('drawImage')[0][1] === potionIcon, ops('ellipse').length], [true, 1]);
+  loaded(potionArt);
+  eq('arte carregada: o estado vira "ok"', g.getItemFloorArt('potion_healing').state, 'ok');
+  reset(); g.drawItemIn3D(0, 2, potion, 640, 400);
+  eq('com a arte pronta: ela é esticada sobre a casa inteira (0, 0, 160, 112) e o ícone não é usado', [ops('drawImage').length, ops('drawImage')[0][1] === potionArt, ops('drawImage')[0].slice(2)], [1, true, [0, 0, 160, 112]]);
+  eq('com arte própria o código não desenha sombra (a sombra vai na arte)', ops('ellipse').length, 0);
+  eq('o brilho de raridade continua por trás da arte (raro = azul)', [keyScratchCtx.log.gradients.length, keyScratchCtx.log.gradients[0].stops[0][1]], [1, 'rgba(96, 168, 255, 0.55)']);
+  check('a arte própria é ampliada sem suavização por padrão', keyScratchCtx.log.sets.some(s => s[0] === 'imageSmoothingEnabled' && s[1] === false));
+  check('a arte é projetada no piso como as moedas e chaves (1 vez, com a tela de rascunho)', calls.floorTiles.length === 1 && calls.floorTiles[0].canvas === keyScratchCanvas);
+  reset();
+  const dagger = item('dagger');
+  g.drawItemIn3D(0, 2, dagger, 640, 400);
+  const daggerArt = images.find(i => i.src === 'assets/items/floor/dagger.png');
+  const daggerIcon = images.find(i => i.src === 'assets/items/dagger.png');
+  loaded(daggerIcon);
+  const renderPre = calls.render;
+  failed(daggerArt);
+  eq('arte de chão inexistente (erro 404): marca "missing" e o mapa é redesenhado', [g.getItemFloorArt('dagger').state, calls.render - renderPre], ['missing', 1]);
+  reset(); g.drawItemIn3D(0, 2, dagger, 640, 400);
+  eq('sem a arte, o jogo volta ao ícone ampliado 3× com a sombra do código', [ops('drawImage')[0][1] === daggerIcon, ops('drawImage')[0].slice(2), ops('ellipse').length], [true, [44, 18, 72, 72], 1]);
+  check('o cache da arte devolve sempre a mesma entrada', g.getItemFloorArt('dagger') === g.getItemFloorArt('dagger'));
+  const before = images.length;
+  g.setFloorItems([item('spear'), item('shield', 'uncommon'), item({ id: 'longbow', durability: 10 }, 'rare'), item('lightsaber'), item(null)]);
+  g.preloadFloorItemArt();
+  eq('a pré-carga pede a arte e o ícone dos itens do chão (3 itens x 2 imagens), ignorando os inválidos', [images.length - before, images.slice(before).map(i => i.src).sort()],
+    [6, ['assets/items/floor/longbow.png', 'assets/items/floor/shield.png', 'assets/items/floor/spear.png', 'assets/items/longbow.png', 'assets/items/shield.png', 'assets/items/spear.png']]);
+  g.preloadFloorItemArt();
+  eq('pré-carga repetida não pede nada de novo', images.length - before, 6);
+  g.setFloorItems([]);
 
   // --- Clique, dica do nome e prioridade
   await PartyState.init();

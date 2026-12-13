@@ -26,6 +26,7 @@ function loadMap(mapIndex) {
   const generated = generateProceduralDungeon(currentMapIndex);
   dungeonMap = generated.grid;
   currentRooms = generated.rooms;
+  if (typeof preloadFloorItemArt === 'function') preloadFloorItemArt();
 
   player.x = START_POS.x;
   player.y = START_POS.y;

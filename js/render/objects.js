@@ -159,6 +159,11 @@ function drawCoinIn3D(rx, rz, coinObj, W, H) {
 // perspectiva sobre o piso da casa. A imagem é o PRÓPRIO ÍCONE de pixel art do item (assets/items/<id>.png), sobre uma sombra
 // e, conforme a raridade, um brilho (comum: nenhum; incomum: verde; raro: azul; mágico: roxo). Não precisa de arte nova por item.
 const ITEM_ICON_IMAGES = {};
+// ARTE PRÓPRIA DO CHÃO (opcional): se existir assets/items/floor/<id>.png (160x112, vista de cima, fundo transparente), ela é usada
+// no lugar do ícone ampliado; se não existir, volta ao ícone. Veja docs/arte_itens.md.
+const ITEM_FLOOR_ART = {};
+const ITEM_FLOOR_ART_SMOOTHING = false;   // true se a SUA arte de chão não é pixel art (suaviza ao ampliar)
+const ITEM_FLOOR_ART_GLOW = true;         // false para desligar o brilho de raridade por baixo da sua arte
 const ITEM_TIER_GLOW = { common: null, uncommon: '90, 224, 130', rare: '96, 168, 255', magical: '196, 128, 255' };
 
 function getItemIconImage(path) {
@@ -169,6 +174,28 @@ function getItemIconImage(path) {
     ITEM_ICON_IMAGES[path] = img;
   }
   return ITEM_ICON_IMAGES[path];
+}
+
+function getItemFloorArt(itemId) {
+  let entry = ITEM_FLOOR_ART[itemId];
+  if (!entry) {
+    entry = { state: 'loading', img: new Image() };
+    entry.img.onload = () => { entry.state = 'ok'; if (typeof renderFirstPerson === 'function') renderFirstPerson(); };
+    entry.img.onerror = () => { entry.state = 'missing'; if (typeof renderFirstPerson === 'function') renderFirstPerson(); };
+    entry.img.src = 'assets/items/floor/' + itemId + '.png';
+    ITEM_FLOOR_ART[itemId] = entry;
+  }
+  return entry;
+}
+
+// Pede ao navegador, ao carregar o mapa, a arte e o ícone dos itens que estão no chão (evita a troca ícone -> arte à vista).
+function preloadFloorItemArt() {
+  for (const it of itemsOnFloor) {
+    const item = ItemCatalog.resolve(it.ref);
+    if (!item) continue;
+    getItemFloorArt(item.id);
+    if (item.icon) getItemIconImage(item.icon);
+  }
 }
 
 function drawItemIn3D(rx, rz, itemObj, W, H) {
@@ -198,34 +225,38 @@ function drawItemIn3D(rx, rz, itemObj, W, H) {
   const isHovered = Boolean(hoveredHitbox && hoveredHitbox.id === itemObj.id);
   const glow = ITEM_TIER_GLOW[itemObj.tier] || null;
 
+  const art = getItemFloorArt(item.id);
+  const artReady = art.state === 'ok' && art.img.complete && (art.img.naturalWidth > 0 || art.img.width > 0);
   const img = getItemIconImage(item.icon);
-  const hasTex = Boolean(
-    renderMode !== 'wireframe' &&
-    img && img.complete && (img.naturalWidth > 0 || img.width > 0) &&
-    keyScratchCtx
-  );
+  const iconReady = Boolean(img && img.complete && (img.naturalWidth > 0 || img.width > 0));
+  const hasTex = Boolean(renderMode !== 'wireframe' && keyScratchCtx && (artReady || iconReady));
 
   if (hasTex) {
     const g = keyScratchCtx;
     g.save();
     g.clearRect(0, 0, 160, 112);
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = artReady ? ITEM_FLOOR_ART_SMOOTHING : false;
     g.globalCompositeOperation = 'source-over';
-    // sombra no chão
-    g.fillStyle = 'rgba(0, 0, 0, 0.38)';
-    g.beginPath();
-    g.ellipse(80, 66, 50, 24, 0, 0, Math.PI * 2);
-    g.fill();
+    // sombra no chão (só no ícone ampliado; a arte de chão traz a sua própria sombra, se quiser)
+    if (!artReady) {
+      g.fillStyle = 'rgba(0, 0, 0, 0.38)';
+      g.beginPath();
+      g.ellipse(80, 66, 50, 24, 0, 0, Math.PI * 2);
+      g.fill();
+    }
     // brilho da raridade
-    if (glow && g.createRadialGradient) {
+    if (glow && g.createRadialGradient && (!artReady || ITEM_FLOOR_ART_GLOW)) {
       const grad = g.createRadialGradient(80, 58, 4, 80, 58, 52);   // o brilho se apaga antes da borda da imagem (sem linha reta no chão)
       grad.addColorStop(0, `rgba(${glow}, 0.55)`);
       grad.addColorStop(1, `rgba(${glow}, 0)`);
       g.fillStyle = grad;
       g.fillRect(0, 0, 160, 112);
     }
-    // o ícone de 24x24, ampliado 3 vezes sem suavização
-    g.drawImage(img, 44, 18, 72, 72);
+    if (artReady) {
+      g.drawImage(art.img, 0, 0, 160, 112);   // a sua arte de chão (ou a provisória), esticada sobre a casa
+    } else {
+      g.drawImage(img, 44, 18, 72, 72);       // o ícone de 24x24, ampliado 3 vezes sem suavização
+    }
 
     g.globalCompositeOperation = 'source-atop';
     if (isHovered) {
