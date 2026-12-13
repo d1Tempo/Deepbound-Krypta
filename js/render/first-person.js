@@ -3,11 +3,17 @@
  * Função principal que desenha a visão em primeira pessoa (renderFirstPerson).
  */
 
+// Escala das estrelinhas da visão mágica: 1 perto, menor longe.
+function distFactorOf(rz) {
+  return Math.max(0.12, 1 - rz / (MAX_DEPTH + 1));
+}
+
 function renderFirstPerson() {
   const W = fpCanvas.width;
   const H = fpCanvas.height;
   fpCtx.clearRect(0, 0, W, H);
   interactiveHitboxes = [];
+  if (typeof MagicSight !== 'undefined') MagicSight.beginFrame();
 
   if (renderMode === 'wireframe') {
     fpCtx.fillStyle = '#05080c';
@@ -117,6 +123,7 @@ function renderFirstPerson() {
               projectPoint(xRight, 0.5,       zNear, W, H)
             ];
             drawWallFace(pts, rz + 0.5, Math.abs(rx), 'side', mx, my, rightWorldFace, zNear, zFar, -1);
+            if (secretDoorObj && typeof MagicSight !== 'undefined') MagicSight.addAnchor(pts, mx, my, rightWorldFace, distFactorOf(rz));
             if (!secretDoorObj) drawButtonsOnWallFace(mx, my, rightWorldFace, W, H);
           }
         }
@@ -131,6 +138,7 @@ function renderFirstPerson() {
               projectPoint(xLeft, 0.5,       zNear, W, H)
             ];
             drawWallFace(pts, rz + 0.5, Math.abs(rx), 'side', mx, my, leftWorldFace, zNear, zFar, 1);
+            if (secretDoorObj && typeof MagicSight !== 'undefined') MagicSight.addAnchor(pts, mx, my, leftWorldFace, distFactorOf(rz));
             if (!secretDoorObj) drawButtonsOnWallFace(mx, my, leftWorldFace, W, H);
           }
         }
@@ -145,6 +153,7 @@ function renderFirstPerson() {
               projectPoint(xLeft,  0.5,       zNear, W, H)
             ];
             drawWallFace(pts, rz, Math.abs(rx), 'front', mx, my, frontWorldFace, zNear, zFar, 0);
+            if (secretDoorObj && typeof MagicSight !== 'undefined') MagicSight.addAnchor(pts, mx, my, frontWorldFace, distFactorOf(rz));
             if (!secretDoorObj) drawButtonsOnWallFace(mx, my, frontWorldFace, W, H);
           }
         }

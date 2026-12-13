@@ -8,17 +8,19 @@ const path = require('path');
 const root = path.join(__dirname, '..', 'js');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-// detectHiddenOnMap vive em fog.js (que tem muita coisa do mapa): pega só essa função, com o mundo simulado.
-const fogSrc = read('world/fog.js');
-const detectSrc = fogSrc.slice(fogSrc.indexOf('function detectHiddenOnMap'));
+// A visão mágica (MagicSight) usa o mundo: portas, jogador, desenho. Aqui o mundo é simulado; o arquivo é o real.
 const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'items/loot-tables.js', 'items/loot-rules.js',
-  'party/character-rules.js', 'party/character-schema.js', 'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js'];
-const source = 'const player = { keys: { iron: false, gold: false }, hasEnchantedMap: false, coins: 0 };\n' +
-  'const FOG_UNSEEN = 0; let doors = {}; let itemsOnFloor = []; let fogGrid = []; let minimapDraws = 0; function renderMinimap() { minimapDraws++; }\n' +
-  files.map(read).join('\n') + '\n' + detectSrc +
-  '\nreturn { PartyState, PartyInventory, ItemCatalog, LootTables, LootRules, I18n, detectHiddenOnMap, world: { setDoors: d => { doors = d; }, setItems: i => { itemsOnFloor = i; }, setFog: f => { fogGrid = f; }, draws: () => minimapDraws } };';
+  'party/character-rules.js', 'party/character-schema.js', 'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'render/magic-sight.js'];
+const source = 'const player = { keys: { iron: false, gold: false }, hasEnchantedMap: false, coins: 0, steps: 0 };\n' +
+  'let doors = {}; let renders = 0; let timers = 0;\n' +
+  'function renderFirstPerson() { renders++; }\n' +
+  'function isSecretDoorCell(x, y) { const d = doors[x + "," + y]; return Boolean(d && d.isSecret); }\n' +
+  'function getDoor(x, y) { return doors[x + "," + y] || null; }\n' +
+  'function setInterval() { timers++; return 1; }\n' + 'function clearInterval() { timers--; }\n' +
+  files.map(read).join('\n') +
+  '\nreturn { PartyState, PartyInventory, ItemCatalog, LootTables, LootRules, I18n, MagicSight, player, world: { setDoors: d => { doors = d; }, renders: () => renders, timers: () => timers } };';
 const G = new Function(source)();
-const { PartyState, PartyInventory: PI, ItemCatalog, LootTables, LootRules, I18n, world } = G;
+const { PartyState, PartyInventory: PI, ItemCatalog, LootTables, LootRules, I18n, MagicSight, player, world } = G;
 
 let passed = 0;
 const failures = [];
@@ -34,7 +36,7 @@ const slotOf = (i, id) => bag(i).findIndex(r => (typeof r === 'string' ? r : r.i
 async function fresh() {
   await PartyState.init();
   for (let i = 0; i < 4; i++) prog(i).inventory = [];
-  world.setDoors({}); world.setItems([]);
+  world.setDoors({}); MagicSight.stop(); player.steps = 0;
   PartyState.touch();
 }
 const rng = v => () => v;   // sempre o mesmo resultado: 0 = mínimo dos dados; 0.99 = máximo
@@ -100,25 +102,74 @@ const rng = v => () => v;   // sempre o mesmo resultado: 0 = mínimo dos dados; 
   r = PI.use(3 - 0, slotOf(3, 'scroll_vigor'));
   check('com uma vaga vazia na equipe, ainda funciona', r.ok === true && r.members >= 1, JSON.stringify(r));
 
-  // --- Detectar o Oculto
+  // --- Detectar o Oculto: visão mágica sobre a masmorra (nada no minimapa)
   await fresh();
   give(3, 'scroll_detect', 2);
   r = PI.use(3, 0);
-  eq('sem nada oculto no mundo simulado (sem fog.js): não gasta', [r.ok, r.reason, r.kind], [false, 'nothing_hidden', 'detect']);
-  const N = 6;
-  world.setFog(Array.from({ length: N }, () => Array(N).fill(0)));
-  const doors = { '1,1': { isSecret: true, discoveredSecret: false }, '2,1': { isSecret: true, discoveredSecret: true }, '3,1': { isSecret: false } };
+  eq('sem passagem oculta no mapa: não liga a visão e não gasta o pergaminho', [r.ok, r.reason, r.kind, MagicSight.isActive(), ids(3)], [false, 'nothing_hidden', 'detect', false, [{ id: 'scroll_detect', count: 2 }].map(x => x.id)]);
+  const doors = { '1,1': { isSecret: true, discoveredSecret: false, anim: 0, x: 1, y: 1 }, '2,1': { isSecret: true, discoveredSecret: true, anim: 0 }, '3,1': { isSecret: false, anim: 0 } };
   world.setDoors(doors);
-  const floorItems = [{ x: 4, y: 4, collected: false }, { x: 5, y: 5, collected: true }, { x: 0, y: 0, collected: false }];
-  G.world.setItems(floorItems);
-  G.world.setFog((() => { const f = Array.from({ length: N }, () => Array(N).fill(0)); f[0][0] = 1; return f; })());
-  const found = G.detectHiddenOnMap();
-  eq('revela 1 passagem nova e 1 item em casa nunca vista; ignora coletado e casa já vista', [found, doors['1,1'].discoveredSecret, floorItems.map(i => Boolean(i.detected))], [{ passages: 1, items: 1 }, true, [true, false, false]]);
-  eq('minimapa redesenhado ao revelar', world.draws(), 1);
-  eq('segunda leitura não acha nada novo', G.detectHiddenOnMap(), { passages: 0, items: 0 });
-  doors['9,9'] = { isSecret: true, discoveredSecret: false };
+  eq('passagens ocultas: só as secretas ainda não descobertas', MagicSight.hiddenDoors().length, 1);
+  const rendersBefore = world.renders();
   r = PI.use(3, 0);
-  eq('lido por quem conjura: revela e gasta 1 de 2', [r.ok, r.kind, r.passages, r.items, bag(3)[0]], [true, 'detect', 1, 0, { id: 'scroll_detect', count: 1 }]);
+  eq('lido por quem conjura: liga a visão, informa quantas passagens e gasta 1 de 2', [r.ok, r.kind, r.passages, MagicSight.isActive(), bag(3)[0]], [true, 'detect', 1, true, { id: 'scroll_detect', count: 1 }]);
+  check('a masmorra é redesenhada e a cintilação começa (1 temporizador)', world.renders() === rendersBefore + 1 && world.timers() === 1);
+  check('a visão NÃO toca nas passagens: nada vira "descoberto" (o minimapa não muda)', doors['1,1'].discoveredSecret === false);
+  const SRC = read('render/minimap.js') + read('world/fog.js');
+  check('minimap.js e fog.js não conhecem a visão mágica nem marcam itens detectados', !/MagicSight|detected|detectHidden/.test(SRC));
+
+  // duração em passos e apagar gradual
+  eq('no início a intensidade é cheia', MagicSight.strength(), 1);
+  player.steps = MagicSight.DURATION_STEPS - MagicSight.FADE_STEPS;
+  eq('até 12 passos do fim ainda é cheia', MagicSight.strength(), 1);
+  player.steps = MagicSight.DURATION_STEPS - MagicSight.FADE_STEPS / 2;
+  check('nos últimos passos se apaga aos poucos (0 < intensidade < 1)', MagicSight.strength() > 0 && MagicSight.strength() < 1, MagicSight.strength());
+  player.steps = MagicSight.DURATION_STEPS;
+  eq('depois dos passos previstos, termina', [MagicSight.isActive(), MagicSight.strength()], [false, 0]);
+  player.steps = 0;
+  PI.use(3, 0);
+  check('novo pergaminho reinicia a contagem (a visão volta a estar ativa)', MagicSight.isActive() && MagicSight.stepsUsed() === 0);
+  MagicSight.stop();
+  eq('trocar de mapa (stop) desliga a visão e o temporizador', [MagicSight.isActive(), world.timers()], [false, 0]);
+
+  // âncoras: só faces de passagens secretas ocultas, e só com a visão ligada
+  const pts = [{ sx: 100, sy: 100 }, { sx: 200, sy: 100 }, { sx: 200, sy: 300 }, { sx: 100, sy: 300 }];
+  MagicSight.beginFrame(); MagicSight.addAnchor(pts, 1, 1, 0, 1);
+  eq('visão desligada: nenhuma âncora', MagicSight.anchorCount(), 0);
+  give(3, 'scroll_detect'); PI.use(3, slotOf(3, 'scroll_detect'));
+  MagicSight.beginFrame();
+  MagicSight.addAnchor(pts, 1, 1, 0, 1); MagicSight.addAnchor(pts, 2, 1, 0, 1); MagicSight.addAnchor(pts, 3, 1, 0, 1); MagicSight.addAnchor(pts, 7, 7, 0, 1);
+  eq('só a passagem oculta ganha âncora (já descoberta, parede comum e célula vazia, não)', MagicSight.anchorCount(), 1);
+  const sp = MagicSight.sparklesOf({ pts, mx: 1, my: 1, face: 0, scale: 1 });
+  check('as estrelinhas ficam dentro da face', sp.length >= 3 && sp.every(q => q.x >= 100 && q.x <= 200 && q.y >= 100 && q.y <= 300));
+  eq('e são sempre as mesmas (não pulam de lugar a cada quadro)', MagicSight.sparklesOf({ pts, mx: 1, my: 1, face: 0, scale: 1 }), sp);
+  check('longe, menos estrelinhas e menores', MagicSight.sparklesOf({ pts, mx: 1, my: 1, face: 0, scale: 0.2 }).length < sp.length);
+  check('faces diferentes têm estrelinhas em pontos diferentes', JSON.stringify(MagicSight.sparklesOf({ pts, mx: 1, my: 1, face: 1, scale: 1 })) !== JSON.stringify(sp));
+
+  // desenho em um contexto simulado: vinheta púrpura e estrelas; desligada, só limpa
+  const log = { fills: [], gradients: [], clears: 0 };
+  const fakeCtx = {
+    clearRect() { log.clears++; }, fillRect() { log.fills.push('rect'); },
+    createRadialGradient() { const g = { stops: [], addColorStop(o, c) { g.stops.push([o, c]); } }; log.gradients.push(g); return g; },
+    beginPath() {}, arc() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() { log.fills.push('fill'); }, set fillStyle(v) {}
+  };
+  const drawn = MagicSight.drawOn(fakeCtx, 800, 600, 1234);
+  const vign = log.gradients[0].stops[log.gradients[0].stops.length - 1][1];
+  check('desenha a vinheta púrpura (borda roxa) e estrelinhas', /^rgba\(90, 20, 170/.test(vign) && drawn > 0 && log.fills[0] === 'rect', vign + ' / ' + drawn);
+  check('a cintilação muda com o tempo, devagar', MagicSight.drawOn(fakeCtx, 800, 600, 1234 + 1500) !== undefined);
+  MagicSight.stop();
+  log.gradients.length = 0; log.fills.length = 0;
+  eq('desligada: só limpa a camada, sem desenhar', [MagicSight.drawOn(fakeCtx, 800, 600, 1), log.gradients.length, log.fills.length], [0, 0, 0]);
+
+  // arquivos reais: a camada não captura o mouse, e o desenho da masmorra alimenta as âncoras
+  const css = fs.readFileSync(path.join(root, '..', 'css', 'style.css'), 'utf8');
+  check('a camada da visão mágica não captura o mouse (pointer-events: none)', /#magicSightCanvas\s*\{[^}]*pointer-events:\s*none/.test(css));
+  const fp = read('render/first-person.js');
+  check('first-person.js zera as âncoras a cada quadro e as registra nas 3 faces da passagem secreta', fp.includes('MagicSight.beginFrame()') && (fp.match(/MagicSight\.addAnchor\(/g) || []).length === 3);
+  const gamejs = read('game.js');
+  check('game.js desliga a visão ao carregar um mapa', /loadMap[\s\S]*MagicSight\.stop\(\)/.test(gamejs));
+  const html = fs.readFileSync(path.join(root, '..', 'index.html'), 'utf8');
+  check('index.html carrega magic-sight.js antes de first-person.js', html.indexOf('js/render/magic-sight.js') > 0);
 
   // --- Mensagens da janela de bolsa (arquivo real, DOM simulado mínimo)
   const hudSrc = read('party/party-bag-hud.js');

@@ -19,6 +19,7 @@ function loadMap(mapIndex) {
   player.keysUsed.gold = false;
   // Chaves e Mapa Encantado são de cada mapa: somem das bolsas ao trocar de mapa (moedas e armas ficam).
   PartyInventory.clearMapBound();
+  if (typeof MagicSight !== 'undefined') MagicSight.stop();   // a visão mágica não passa para o mapa seguinte
   isEnchantedMapOpen = false;
   isMapBurning = false;
   syncEnchantedMapModalDOM();

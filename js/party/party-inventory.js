@@ -262,9 +262,10 @@ const PartyInventory = (function () {
       return { ok: true, result: { kind: 'fp', spell: e.spell, amount: total, members: healed } };
     }
     if (e.spell === 'detect_hidden') {
-      const found = typeof detectHiddenOnMap === 'function' ? detectHiddenOnMap() : { passages: 0, items: 0 };
-      if (found.passages + found.items === 0) return { ok: false, reason: 'nothing_hidden', kind: 'detect' };
-      return { ok: true, result: { kind: 'detect', spell: e.spell, passages: found.passages, items: found.items } };
+      // Visão mágica sobre a masmorra (MagicSight). Não marca nada no minimapa. Sem nada oculto no mapa, o pergaminho não se gasta.
+      const found = typeof MagicSight !== 'undefined' ? MagicSight.cast() : { passages: 0 };
+      if (found.passages === 0) return { ok: false, reason: 'nothing_hidden', kind: 'detect' };
+      return { ok: true, result: { kind: 'detect', spell: e.spell, passages: found.passages } };
     }
     return { ok: false, reason: 'unknown_effect' };
   }

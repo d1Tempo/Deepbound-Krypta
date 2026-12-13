@@ -168,6 +168,16 @@ header h1 {
   display: block;
 }
 
+/* Visão mágica (Pergaminho de Detectar o Oculto): camada sobre a masmorra, sem capturar o mouse */
+#magicSightCanvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
 .toast-banner {
   position: absolute;
   bottom: 14px;
