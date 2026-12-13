@@ -41,6 +41,9 @@ const source = preamble + files.map(f => fs.readFileSync(path.join(root, f), 'ut
 const env = new Function(source)();
 const { El, PartyState, PartyInventory: PI, PartyBagHud, toasts } = env;
 
+// As bolsas iniciais agora trazem arco/besta e munição; estes testes, que miram em outras coisas, começam sem elas.
+function stripShooting() { for (let i = 0; i < 4; i++) { const m = PartyState.getMember(i); if (!m) continue; const b = m.character.progress.inventory; for (let k = b.length - 1; k >= 0; k--) if (['longbow', 'shortbow', 'light_crossbow', 'arrow', 'bolt'].includes(typeof b[k] === 'string' ? b[k] : b[k].id)) b.splice(k, 1); } }
+
 let passed = 0;
 const failures = [];
 function check(name, cond, detail) {
@@ -53,7 +56,7 @@ const bagIds = i => PartyState.getMember(i).character.progress.inventory.map(r =
 
 // Equipe sem as rações iniciais, para os testes da janela que não são sobre ração.
 async function initBare() {
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
   for (let i = 0; i < 4; i++) PartyState.getMember(i).character.progress.inventory = PartyState.getMember(i).character.progress.inventory.filter(r => r !== 'ration');
   PartyState.touch();
 }

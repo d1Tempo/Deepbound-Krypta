@@ -44,6 +44,9 @@ const source = domStub + files.map(f => fs.readFileSync(path.join(root, f), 'utf
   '\nreturn { El, PartyState, PartyHud, CharacterProviders, CharacterPresets, toasts, document, fireDoc, docCount };';
 const { El, PartyState, PartyHud, CharacterProviders, CharacterPresets, toasts, document, fireDoc, docCount } = new Function(source)();
 
+// As bolsas iniciais agora trazem arco/besta e munição; estes testes, que miram em outras coisas, começam sem elas.
+function stripShooting() { for (let i = 0; i < 4; i++) { const m = PartyState.getMember(i); if (!m) continue; const b = m.character.progress.inventory; for (let k = b.length - 1; k >= 0; k--) if (['longbow', 'shortbow', 'light_crossbow', 'arrow', 'bolt'].includes(typeof b[k] === 'string' ? b[k] : b[k].id)) b.splice(k, 1); } }
+
 let passed = 0;
 const failures = [];
 function check(name, cond, detail) {
@@ -110,13 +113,13 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   check('mão livre não tem menu de botão direito', handsOf(3)[1].listeners.contextmenu === undefined);
   const shieldHand = handsOf(1)[1];
   eq('botão direito no escudo da Helga: o menu do navegador é bloqueado', rc(shieldHand), true);
-  eq('o escudo sai da mão e vai para a bolsa', [PartyState.getMember(1).character.progress.hands.left, bagOf(1)], [null, ['potion_healing', 'ration', 'shield']]);
+  eq('o escudo sai da mão e vai para a bolsa', [PartyState.getMember(1).character.progress.hands.left, bagOf(1)], [null, ['potion_healing', 'ration', 'shortbow', { id: 'arrow', count: 20 }, 'shield']]);
   eq('aviso de quem guardou o quê', toasts[0], { msg: 'Helga Forjaluz guardou Escudo na bolsa.', kind: 'info' });
   eq('a mão esquerda passa a mostrar a silhueta', byClass(handsOf(1)[1], 'party-hand-empty')[0].src, 'assets/ui/hand_left.png');
   eq('Classe de Armadura da Helga sem o escudo (brunea 14 + DES 0)', CharacterProviders.build(PartyState.getMember(1).character).derived.armorClass, 14);
   const gsHand = handsOf(0)[0];
   rc(gsHand);
-  eq('botão direito no slot de duas mãos guarda o montante', [PartyState.getMember(0).character.progress.hands.right, bagOf(0)], [null, ['ration', 'greatsword']]);
+  eq('botão direito no slot de duas mãos guarda o montante', [PartyState.getMember(0).character.progress.hands.right, bagOf(0)], [null, ['ration', 'longbow', { id: 'arrow', count: 20 }, 'greatsword']]);
   eq('o slot largo some e voltam as duas mãos livres', [handsOf(0).length, handsOf(0).map(h => byClass(h, 'party-hand-empty').length)], [2, [1, 1]]);
   while (bagOf(2).length < 20) bagOf(2).push('dagger');
   PartyState.touch();
@@ -124,14 +127,14 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   rc(handsOf(2)[0]);
   eq('bolsa cheia: avisa e o item continua na mão', [toasts[0] && toasts[0].kind, PartyState.getMember(2).character.progress.hands.right], ['warn', 'rapier']);
   check('o aviso da bolsa cheia cita o personagem e o item', toasts[0].msg === 'A bolsa de Sylvar Ventofino está cheia: não há espaço para guardar Rapieira.', toasts[0].msg);
-  await PartyState.init();   // volta à equipe inicial para os testes seguintes
+  await PartyState.init(); stripShooting();   // volta à equipe inicial para os testes seguintes
 
   // --- Arrastar o rosto para trocar de lugar
   const layout = () => byClass(rootEl, 'party-slot').forEach((n, i) => { const c = i % 2, r = Math.floor(i / 2); n.rect = { left: c * 100, top: r * 100, right: c * 100 + 90, bottom: r * 100 + 90 }; });
   const names = () => byClass(rootEl, 'party-name').map(n => n.textContent.split(' ')[0]);
   const faceOf = i => byClass(byClass(rootEl, 'party-slot')[i], 'party-portrait')[0];
   const down = (i, ev) => faceOf(i).fire('pointerdown', Object.assign({ button: 0, clientX: 150, clientY: 150 }, ev || {}));
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
   layout();
   eq('ordem inicial', names(), ['Durgan', 'Helga', 'Sylvar', 'Aelindra']);
   toasts.length = 0;
@@ -184,7 +187,7 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   eq('a troca avisa a seleção só quando ela mudou de posição', selEvents, [0, 2]);
   PartyState.swap(1, 3);
   eq('trocar outros dois não mexe na seleção', [PartyState.getSelectedIndex(), selEvents.length], [2, 2]);
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
   await new Promise(r => setTimeout(r, 15));   // o aviso "acabou de arrastar" se desliga logo depois do arrasto
 
   // --- Trocar de lugar por cliques (botão ⇄), sem arrastar nem botão direito
@@ -227,7 +230,7 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   PartyState.setBattle(false);
   swapBtn(0).fire('click'); PartyState.openSheet(1); PartyState.closeSheet();
   eq('abrir a ficha desfaz o modo de troca', marks(), [false, false, false, false]);
-  swapBtn(0).fire('click'); await PartyState.init();
+  swapBtn(0).fire('click'); await PartyState.init(); stripShooting();
   eq('recarregar a equipe desfaz o modo de troca', marks(), [false, false, false, false]);
 
   // --- Botão ↓ nas mãos (guardar na bolsa), sem botão direito
@@ -241,11 +244,11 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   stowBtns(0)[0].fire('click');
   eq('↓ no slot de duas mãos guarda o montante', [PartyState.getMember(0).character.progress.hands.right, PartyState.getMember(0).character.progress.inventory], [null, ['ration', 'greatsword']]);
   eq('o botão some junto com o item', [0, 1].map(i => stowBtns(i).length), [0, 1]);
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
   await new Promise(r => setTimeout(r, 15));
 
   // --- Gente que sai e gente que entra
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
   PartyState.select(1);
   const selEv = [];
   PartyState.onSelect(() => selEv.push(PartyState.getSelectedIndex()));
@@ -264,7 +267,7 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   eq('remover quem está com a ficha aberta fecha a ficha', [PartyState.getSheetIndex(), byClass(rootEl, 'sheet').length], [null, 0]);
   PartyState.removeMember(0); PartyState.removeMember(2);
   eq('a equipe nunca fica sem ninguém (o último não sai)', [PartyState.removeMember(3), PartyState.getMember(3) !== null], [false, true]);
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
 
   // --- Ficha (duplo clique), no lugar dos 4 slots
   layout();
@@ -286,7 +289,7 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   fireDoc('keydown', { key: 'Escape' });
   eq('Esc fecha a ficha', [PartyState.getSheetIndex(), byClass(rootEl, 'party-slot').length], [null, 4]);
   // Guardar peças e armas clicando na silhueta da ficha
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
   PartyState.openSheet(0);
   const sheetSlot = id => byClass(rootEl, 'sheet-slot').find(s => s.attrs['data-slot'] === id);
   const acChip = () => byClass(rootEl, 'sheet-chip').filter(c => byClass(c, 'sheet-chip-label')[0].textContent === 'Armadura').map(c => byClass(c, 'sheet-chip-value')[0].textContent)[0];
@@ -298,14 +301,14 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   sheetSlot('right').fire('click');
   eq('clicar na mão direita guarda o montante; o slot esmaecido da esquerda desaparece', [PartyState.getMember(0).character.progress.hands.right, sheetSlot('left').className.includes('ghost')], [null, false]);
   PartyState.closeSheet();
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
   while (PartyState.getMember(0).character.progress.inventory.length < 20) PartyState.getMember(0).character.progress.inventory.push('dagger');
   PartyState.openSheet(0);
   toasts.length = 0;
   sheetSlot('torso').fire('click');
   eq('bolsa cheia: avisa e a armadura continua vestida', [toasts[0] && toasts[0].kind, PartyState.getMember(0).character.progress.equipment.torso], ['warn', 'chain_mail']);
   PartyState.closeSheet();
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
   topOf(3).fire('keydown', { key: 'Enter', shiftKey: true, preventDefault() {} });
   eq('Shift+Enter abre a ficha pelo teclado', PartyState.getSheetIndex(), 3);
   PartyState.closeSheet();
@@ -314,7 +317,7 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   eq('fechar sem ficha aberta', PartyState.closeSheet(), false);
   eq('abrir ficha com posições inválidas', [-1, 4, 1.5, '1', null].map(v => PartyState.openSheet(v)), [false, false, false, false, false]);
   PartyState.openSheet(0);
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
   eq('recarregar a equipe fecha a ficha', [PartyState.getSheetIndex(), byClass(rootEl, 'party-slot').length], [null, 4]);
 
   // Seleção: o primeiro personagem começa selecionado (borda branca); clicar ou usar Enter/Espaço no rosto seleciona

@@ -33,13 +33,15 @@ const eq = (name, a, b) => check(name, JSON.stringify(a) === JSON.stringify(b), 
 const m = i => PartyState.getMember(i);
 const hands = i => m(i).character.progress.hands;
 const valid = i => CharacterSchema.validate(m(i).character).ok;
+// As bolsas iniciais agora trazem arco/besta e munição; estes testes, que miram em outras coisas, começam sem elas.
+function stripShooting() { for (let i = 0; i < 4; i++) { const m = PartyState.getMember(i); if (!m) continue; const b = m.character.progress.inventory; for (let k = b.length - 1; k >= 0; k--) if (['longbow', 'shortbow', 'light_crossbow', 'arrow', 'bolt'].includes(typeof b[k] === 'string' ? b[k] : b[k].id)) b.splice(k, 1); } }
 const seq = (...vals) => { let i = 0; return () => vals[Math.min(i++, vals.length - 1)]; };
 const nat = n => (n - 0.5) / 20;     // rng que dá o d20 "n"
 let now = 100000;
 Enemies.setClock(() => now); Combat.setClock(() => now);
 
 async function fresh() {
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
   player.x = 5; player.y = 10; player.dir = 0;
   Enemies.clear(); toasts.length = 0; fxPlayed.length = 0; now += 10000;
 }

@@ -43,6 +43,9 @@ return { toasts, calls, player, PartyState, PartyInventory, ItemCatalog, Charact
 const g = new Function(source)();
 const { toasts, calls, player, PartyState, PartyInventory: PI } = g;
 
+// As bolsas iniciais agora trazem arco/besta e munição; estes testes, que miram em outras coisas, começam sem elas.
+function stripShooting() { for (let i = 0; i < 4; i++) { const m = PartyState.getMember(i); if (!m) continue; const b = m.character.progress.inventory; for (let k = b.length - 1; k >= 0; k--) if (['longbow', 'shortbow', 'light_crossbow', 'arrow', 'bolt'].includes(typeof b[k] === 'string' ? b[k] : b[k].id)) b.splice(k, 1); } }
+
 let passed = 0;
 const failures = [];
 function check(name, cond, detail) {
@@ -65,7 +68,7 @@ const door = (lock) => ({ type: 2, x: 5, y: 5, lockType: lock, unlocked: false, 
   g.collectCoinByClick({ collected: false });
   check('moeda também espera a equipe', last().msg.includes('carregando'));
 
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
   PartyState.select(1);   // Helga
 
   // Chaves e Mapa
@@ -92,7 +95,7 @@ const door = (lock) => ({ type: 2, x: 5, y: 5, lockType: lock, unlocked: false, 
   eq('todas as bolsas cheias: não pega e avisa', [blocked.collected, last().kind, last().msg.includes('cheias')], [false, 'warn', true]);
 
   // Moedas: a primeira para o selecionado, as seguintes sempre para o mesmo
-  await PartyState.init(); PartyState.select(2);   // Sylvar
+  await PartyState.init(); stripShooting(); PartyState.select(2);   // Sylvar
   const c1 = { collected: false }, c2 = { collected: false };
   g.collectCoinByClick(c1);
   eq('primeira moeda vai para o selecionado (Sylvar)', [c1.collected, PI.coinHolder(), player.coins], [true, 2, 1]);
@@ -105,7 +108,7 @@ const door = (lock) => ({ type: 2, x: 5, y: 5, lockType: lock, unlocked: false, 
   eq('limite de 99: a moeda fica no chão e o jogador é avisado', [c3.collected, PI.totalCoins(), last().msg.includes('99')], [false, 99, true]);
 
   // Fechadura: a chave é consumida da bolsa
-  await PartyState.init(); PartyState.select(0);
+  await PartyState.init(); stripShooting(); PartyState.select(0);
   g.setPlayerPos(0, 0);
   const d1 = door('iron');
   g.activateWallButton(dummyBtn, d1);
@@ -126,7 +129,7 @@ const door = (lock) => ({ type: 2, x: 5, y: 5, lockType: lock, unlocked: false, 
   check('porta especial abre e o Mapa queima', special.open && g.burning() && toasts.some(t => t.msg.includes('queimou')));
 
   // Trocar de mapa: chaves e Mapa somem; moedas e armas ficam
-  await PartyState.init(); PartyState.select(0);
+  await PartyState.init(); stripShooting(); PartyState.select(0);
   PI.receive('key_iron'); PI.receive('key_gold'); PI.receive('enchanted_map'); PI.receiveCoin(7);
   bag(0).push('longsword');
   player.keysUsed.iron = true;

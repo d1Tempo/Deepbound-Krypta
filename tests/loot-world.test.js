@@ -71,6 +71,9 @@ return { calls, toasts, fpCtx, keyScratchCtx, keyScratchCanvas, images, fpCanvas
 const g = new Function(source)();
 const { calls, toasts, fpCtx, keyScratchCtx, keyScratchCanvas, images, fpCanvas, player, PartyState, PartyInventory: PI, ItemCatalog, CharacterSchema } = g;
 
+// As bolsas iniciais agora trazem arco/besta e munição; estes testes, que miram em outras coisas, começam sem elas.
+function stripShooting() { for (let i = 0; i < 4; i++) { const m = PartyState.getMember(i); if (!m) continue; const b = m.character.progress.inventory; for (let k = b.length - 1; k >= 0; k--) if (['longbow', 'shortbow', 'light_crossbow', 'arrow', 'bolt'].includes(typeof b[k] === 'string' ? b[k] : b[k].id)) b.splice(k, 1); } }
+
 let passed = 0;
 const failures = [];
 function check(name, cond, detail) {
@@ -184,7 +187,7 @@ const ops = name => keyScratchCtx.log.ops.filter(o => o[0] === name);
   g.setFloorItems([]);
 
   // --- Clique, dica do nome e prioridade
-  await PartyState.init();
+  await PartyState.init(); stripShooting();
   PartyState.select(0);
   player.x = 5; player.y = 5;
   const bag = i => PartyState.getMember(i).character.progress.inventory;
@@ -226,7 +229,7 @@ const ops = name => keyScratchCtx.log.ops.filter(o => o[0] === name);
   eq('em cima do item vale; na diagonal (distância 2) não', [under.collected, diag.collected, toasts[0] && toasts[0].msg], [true, false, 'Você está longe demais para pegar Lança. Aproxime-se.']);
 
   // --- Coleta
-  await PartyState.init(); PartyState.select(0);
+  await PartyState.init(); stripShooting(); PartyState.select(0);
   toasts.length = 0;
   g.collectItemByClick(item('ration', 'common'));
   eq('comum: aviso informativo e pilha de rações', [toasts[0].kind, bag(0)], ['info', [{ id: 'ration', count: 2 }]]);
@@ -251,7 +254,7 @@ const ops = name => keyScratchCtx.log.ops.filter(o => o[0] === name);
   eq('nome do item no idioma, e vazio se não existir', [g.lootItemName(item('longsword')), g.lootItemName(item('x')), g.lootItemName(null)], ['Espada longa', '', '']);
 
   // bolsas cheias
-  await PartyState.init(); PartyState.select(1);
+  await PartyState.init(); stripShooting(); PartyState.select(1);
   for (let i = 0; i < 4; i++) while (bag(i).length < 20) bag(i).push('dagger');
   const full = item('mace'); toasts.length = 0;
   g.collectItemByClick(full);
@@ -259,7 +262,7 @@ const ops = name => keyScratchCtx.log.ops.filter(o => o[0] === name);
   const stackable = item('ration'); toasts.length = 0;
   g.collectItemByClick(stackable);
   eq('com as bolsas cheias, a ração ainda entra na pilha que tem espaço', [stackable.collected, bag(1).some(x => x.id === 'ration' && x.count === 2) || bag(0).some(x => x.id === 'ration' && x.count === 2)], [true, true]);
-  await PartyState.init(); PartyState.select(3);
+  await PartyState.init(); stripShooting(); PartyState.select(3);
   g.collectItemByClick(item('shield', 'uncommon'));
   eq('o selecionado recebe: Aelindra (posição 3)', bag(3).includes('shield'), true);
   check('os dados das bolsas continuam válidos para o esquema depois de tudo (pilhas, durabilidade e peso)', [0, 1, 2, 3].every(i => CharacterSchema.validate(PartyState.getMember(i).character).ok));
