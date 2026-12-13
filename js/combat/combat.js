@@ -100,6 +100,7 @@ const Combat = (function () {
       let msg = I18n.t(res.crit ? 'combat.hit.crit' : 'combat.hit', p);
       if (!killed) msg += ' ' + I18n.t('combat.wound.' + sev, p);
       else msg += ' ' + I18n.t('combat.kill', p);
+      if (res.affinity) msg += ' ' + I18n.t('combat.affinity.' + res.affinity, p);
       toast(msg, killed ? 'success' : 'info');
     } else {
       toast(I18n.t(res.fumble ? 'combat.miss.fumble' : 'combat.miss', p), 'info');
@@ -178,6 +179,7 @@ const Combat = (function () {
       const q = Object.assign({ enemy: en.name }, p);
       if (r.hit) {
         let msg = I18n.t('spell.hit', q) + ' ' + (r.killed ? I18n.t('combat.kill', q) : I18n.t('combat.wound.' + CombatRules.severity(r.damage, en.hp), q));
+        if (r.affinity) msg += ' ' + I18n.t('combat.affinity.' + r.affinity, q);
         toast(msg, r.killed ? 'success' : 'info');
       } else toast(I18n.t(r.saved ? 'spell.resisted' : 'spell.miss', q), 'info');
     } else if (hurtCount === 0) toast(I18n.t('spell.area.none', p), 'info');
@@ -192,5 +194,34 @@ const Combat = (function () {
     return result;
   }
 
-  return { ATTACK_LOCK_MS, cast, attack, defaultTarget, reachability, isReady, onAttack, distanceTo, setClock: fn => { clock = fn; } };
+  // --- Magia de cura (clérigo) ---------------------------------------------------------------------------------------------------
+  // O personagem conjura Curar Ferimentos num aliado (targetIndex): recupera Vida (1d8 + Sabedoria) e cessa o veneno. Funciona também fora
+  // do combate. Em combate gasta o turno; gasta Fadiga. Sem nada a curar (Vida cheia e sem veneno) a magia não é conjurada.
+  function heal(memberIndex, spellId, targetIndex, opts) {
+    const o = opts || {};
+    const member = PartyState.getMember(memberIndex);
+    const target = PartyState.getMember(targetIndex);
+    const spell = SpellCatalog.get(spellId);
+    if (!member || !target || !spell || !spell.heal) return { ok: false, reason: 'no_spell' };
+    if (member.character.progress.hp <= 0) { toast(I18n.t('combat.fallen.cant', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'down' }; }
+    if (!SpellCatalog.forMember(member).some(s => s.id === spellId)) { toast(I18n.t('spell.unknown', { name: nameOf(member), spell: spell.name }), 'info'); return { ok: false, reason: 'unknown_spell' }; }
+    const turns = typeof Turns !== 'undefined' && Turns.isActive();
+    if (turns) { const g = Turns.canAct(memberIndex); if (!g.ok) return g; }
+    const prog = target.character.progress;
+    const room = target.derived.maxHp - prog.hp;
+    if (room <= 0 && !prog.poison) { toast(I18n.t('spell.heal.none', { name: nameOf(member), target: nameOf(target) }), 'info'); return { ok: false, reason: 'nothing_to_heal' }; }
+    if (typeof PartyFatigue !== 'undefined') PartyFatigue.spendForAction(memberIndex, spell.cost);
+    const mod = member.derived.abilities[member.derived.spellcasting.ability].mod;
+    const amount = Math.min(room, Math.max(1, PartyInventory.rollDice(spell.dice, o.rng) + mod));
+    prog.hp += amount;
+    const cured = typeof Poison !== 'undefined' ? Poison.cure(targetIndex, 'cleric') : false;
+    PartyState.touch();
+    toast(I18n.t(amount > 0 ? 'spell.heal' : 'spell.heal.cure', { name: nameOf(member), spell: spell.name, target: nameOf(target) }), 'success');
+    const result = { ok: true, spell: spellId, amount, curedPoison: cured, targetIndex, kind: 'heal_spell' };
+    for (const fn of listeners) fn(memberIndex, result);
+    if (turns) Turns.actionDone(memberIndex);
+    return result;
+  }
+
+  return { ATTACK_LOCK_MS, cast, heal, attack, defaultTarget, reachability, isReady, onAttack, distanceTo, setClock: fn => { clock = fn; } };
 })();

@@ -148,10 +148,10 @@ const spawn = (type, d, opts) => Enemies.create(type, 5, 10 - d, opts);
   // --- desgaste e quebra da arma
   check('a arma acertou: a maça virou instância com 1 ponto a menos', typeof hands(1).right === 'object' && hands(1).right.id === 'mace' && hands(1).right.durability === ItemCatalog.get('mace').maxDurability - 1, JSON.stringify(hands(1).right));
   check('o personagem continua válido no esquema (instância na mão)', valid(1));
-  hands(1).right = { id: 'mace', durability: 2 }; PartyState.touch(); now += 2000;
+  hands(1).right = { id: 'mace', durability: 2 }; PartyState.touch(); now += 2000; sk.hp = 13;
   Combat.attack(1, sk, { rng: seq(nat(18), 0.5) });
   eq('durabilidade 2 -> 1', hands(1).right, { id: 'mace', durability: 1 });
-  now += 2000; toasts.length = 0;
+  now += 2000; toasts.length = 0; sk.hp = 13;
   Combat.attack(1, sk, { rng: seq(nat(18), 0.5) });
   check('durabilidade 1 -> 0: a arma QUEBRA e some da mão, com aviso', hands(1).right === null && toasts.some(t => t.m.includes('quebrou')), toasts.map(t => t.m).join(' | '));
   check('depois de quebrar, o personagem continua válido', valid(1));

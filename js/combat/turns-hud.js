@@ -5,7 +5,7 @@
  * Depende de Turns, I18n e (para recomeçar) resetGame.
  */
 const TurnsHud = (function () {
-  let bar = null, label = null, fill = null, passBtn = null, overlay = null, bound = false;
+  let bar = null, label = null, fill = null, passBtn = null, fleeBtn = null, overlay = null, bound = false;
 
   function el(tag, cls, text) {
     const n = document.createElement(tag);
@@ -26,7 +26,11 @@ const TurnsHud = (function () {
     passBtn.setAttribute('type', 'button');
     passBtn.setAttribute('title', I18n.t('turn.pass.title'));
     passBtn.addEventListener('click', () => Turns.pass());
-    row.appendChild(label); row.appendChild(passBtn);
+    fleeBtn = el('button', 'turn-bar-flee', I18n.t('turn.flee'));
+    fleeBtn.setAttribute('type', 'button');
+    fleeBtn.setAttribute('title', I18n.t('turn.flee.title'));
+    fleeBtn.addEventListener('click', () => Turns.flee());
+    row.appendChild(label); row.appendChild(fleeBtn); row.appendChild(passBtn);
     const track = el('div', 'turn-bar-track');
     fill = el('div', 'turn-bar-fill');
     track.appendChild(fill);
@@ -45,6 +49,7 @@ const TurnsHud = (function () {
     const m = mine ? PartyState.getMember(state.activeIndex) : null;
     label.textContent = mine && m ? I18n.t('turn.yours', { name: m.character.identity.name }) : I18n.t('turn.enemy');
     passBtn.hidden = !mine;
+    fleeBtn.hidden = !mine;
     fill.style.width = '100%';
     fill.className = 'turn-bar-fill';
   }

@@ -916,7 +916,9 @@ body.player-gui .workspace {
 .turn-bar-label.enemy { color: #ff9a8a; }
 .turn-bar-pass { padding: 4px 12px; border: 1px solid #8a7a3b; border-radius: 6px; background: #2a2208; color: #f2e3a8; cursor: pointer; font-size: 0.85rem; }
 .turn-bar-pass:hover, .turn-bar-pass:focus-visible { background: #4a3c10; color: #fff; }
-.turn-bar-pass[hidden] { display: none; }
+.turn-bar-pass[hidden], .turn-bar-flee[hidden] { display: none; }
+.turn-bar-flee { margin-left: auto; padding: 4px 12px; border: 1px solid #7a4a3b; border-radius: 6px; background: #2a1408; color: #f2c9a8; cursor: pointer; font-size: 0.85rem; }
+.turn-bar-flee:hover, .turn-bar-flee:focus-visible { background: #4a2410; color: #fff; }
 .turn-bar-track { margin-top: 6px; height: 6px; border-radius: 3px; background: #2a2208; overflow: hidden; }
 .turn-bar-fill { height: 100%; width: 100%; background: #f2c14e; transition: width 0.1s linear; }
 .turn-bar-fill.low { background: #e0553d; }
@@ -935,7 +937,7 @@ body.player-gui .workspace {
   display: none; position: absolute; top: 5px; right: 57px; width: 22px; height: 22px; padding: 0;
   border: 1px solid #4a4a9a; border-radius: 5px; background: #0d0d1f; color: #b8b4ff; font-size: 0.8rem; line-height: 1; cursor: pointer;
 }
-#partyGrid.in-combat .party-spell-btn { display: block; }
+#partyGrid.in-combat .party-spell-btn, .party-spell-btn.can-heal { display: block; }
 .party-spell-btn:hover, .party-spell-btn:focus-visible { border-color: #8f8aff; color: #ffffff; background: #1a1a3a; }
 .party-slot.fallen .party-spell-btn { display: none !important; }
 .party-spell-menu {
@@ -944,3 +946,8 @@ body.player-gui .workspace {
 }
 .party-spell-option { padding: 4px 8px; border: 1px solid #34346a; border-radius: 4px; background: #14142e; color: #dcd8ff; font-size: 0.78rem; text-align: left; cursor: pointer; white-space: nowrap; }
 .party-spell-option:hover, .party-spell-option:focus-visible { border-color: #8f8aff; background: #25254f; color: #fff; }
+
+/* Veneno (Etapa 5): cartão esverdeado e a caveira no canto */
+.party-slot.poisoned { box-shadow: inset 0 0 0 1px #4fae4a, 0 0 8px rgba(80, 200, 80, 0.35); }
+.party-poison-tag { position: absolute; left: 5px; bottom: 5px; z-index: 6; padding: 0 4px; border-radius: 4px; background: rgba(10, 40, 12, 0.85);
+  border: 1px solid #4fae4a; color: #9bf08f; font-size: 0.8rem; line-height: 1.3; pointer-events: none; }

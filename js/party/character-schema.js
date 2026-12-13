@@ -141,7 +141,7 @@ const CharacterSchema = (function () {
   }
 
   function validateProgress(raw, errors) {
-    const progress = { hp: null, fp: null, hands: { right: null, left: null }, equipment: {}, inventory: [], stats: {} };
+    const progress = { hp: null, fp: null, hands: { right: null, left: null }, equipment: {}, inventory: [], stats: {}, poison: false };
     for (const s of EquipmentRules.BODY_SLOTS) progress.equipment[s] = null;
     for (const k of STAT_KEYS) progress.stats[k] = 0;
     if (raw === undefined || raw === null) return progress;
@@ -152,6 +152,10 @@ const CharacterSchema = (function () {
       if (v === undefined || v === null) progress[key] = null;
       else if (!isInt(v) || v < 0 || v > 9999) errors.push('progress.' + key + ': inteiro de 0 a 9999 (ou nulo = máximo)');
       else progress[key] = v;
+    }
+    if (raw.poison !== undefined && raw.poison !== null) {
+      if (typeof raw.poison !== 'boolean') errors.push('progress.poison: verdadeiro ou falso');
+      else progress.poison = raw.poison;
     }
     if (raw.hands !== undefined && raw.hands !== null) {
       if (!isPlainObject(raw.hands)) errors.push('progress.hands: objeto');

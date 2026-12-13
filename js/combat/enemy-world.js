@@ -20,12 +20,22 @@ const Enemies = (function () {
   let target = null;
   const TICK_MS = 110;   // ~9 quadros por segundo: o suficiente para a animação, sem pesar
 
+  // Posições da casa já ocupadas por inimigos vivos (um gigante ocupa as quatro). "ignore" não conta.
+  function occupied(x, y, ignore) {
+    const used = new Set();
+    for (const q of list) {
+      if (q === ignore || q.hp <= 0 || q.x !== x || q.y !== y) continue;
+      if (EnemyCatalog.get(q.typeId).size >= MAX_PER_CELL) for (let i = 0; i < MAX_PER_CELL; i++) used.add(i); else used.add(q.slot);
+    }
+    return used;
+  }
   function create(typeId, x, y, opts) {
     const type = EnemyCatalog.get(typeId);
     if (!type) return null;
     const o = opts || {};
-    const used = new Set(list.filter(q => q.hp > 0 && q.x === x && q.y === y).map(q => q.slot));
+    const used = occupied(x, y, null);
     let slot = o.slot;
+    if (type.size >= MAX_PER_CELL) { if (used.size > 0) return null; slot = 0; }       // o gigante precisa da casa inteira
     if (slot === undefined) { slot = 0; while (used.has(slot) && slot < MAX_PER_CELL) slot++; }
     if (!Number.isInteger(slot) || slot < 0 || slot >= MAX_PER_CELL || used.has(slot)) return null;   // casa cheia ou posição ocupada
     const e = { id: 'enemy-' + (++counter), typeId, x, y, slot, hp: type.hp, state: 'idle', stateSince: clock(),
@@ -115,7 +125,8 @@ const Enemies = (function () {
   }
   // Muda o inimigo de casa (e de posição na casa, se a posição estiver ocupada). Devolve true se mudou.
   function move(e, x, y) {
-    const used = new Set(list.filter(q => q !== e && q.hp > 0 && q.x === x && q.y === y).map(q => q.slot));
+    const used = occupied(x, y, e);
+    if (EnemyCatalog.get(e.typeId).size >= MAX_PER_CELL && used.size > 0) return false;     // o gigante só entra numa casa vazia
     let slot = used.has(e.slot) ? 0 : e.slot;
     while (used.has(slot) && slot < MAX_PER_CELL) slot++;
     if (slot >= MAX_PER_CELL) return false;

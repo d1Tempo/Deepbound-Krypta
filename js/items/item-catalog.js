@@ -77,6 +77,8 @@ const ItemCatalog = (function () {
   items.potion_healing = Object.freeze({ id: 'potion_healing', name: 'Poção de Cura', type: 'potion', slot: 'hand', weight: 0.5, stackable: true, maxStack: 5, icon: 'assets/items/potion_healing.png', effect: Object.freeze({ kind: 'heal', dice: '2d4', bonus: 2 }) });
   // Poção de Vigor e Ração: recuperam Fadiga (regra própria do jogo, a calibrar).
   items.potion_vigor = Object.freeze({ id: 'potion_vigor', name: 'Poção de Vigor', type: 'potion', slot: 'hand', weight: 0.5, stackable: true, maxStack: 5, icon: 'assets/items/potion_vigor.png', effect: Object.freeze({ kind: 'restore_fp', amount: 10 }) });
+  // Poção contra Veneno: cura o veneno de quem a bebe (Etapa 5). Não faz nada em quem não está envenenado (e então não se gasta).
+  items.potion_antidote = Object.freeze({ id: 'potion_antidote', name: 'Poção contra Veneno', type: 'potion', slot: 'hand', weight: 0.5, stackable: true, maxStack: 5, icon: 'assets/items/potion_antidote.png', effect: Object.freeze({ kind: 'cure_poison' }) });
   items.ration = Object.freeze({ id: 'ration', name: 'Ração', type: 'food', slot: 'bag', weight: 2, stackable: true, maxStack: 5, icon: 'assets/items/ration.png', effect: Object.freeze({ kind: 'restore_fp', amount: 6 }) });
   // Pergaminhos mágicos (regra própria do jogo): item de bolsa, lido por quem CONJURA (classe com magia e nível suficiente).
   // O pergaminho se gasta ao ser lido. effect.kind 'cast' + spell: cure_wounds (cura o mais ferido da equipe), restore_vigor

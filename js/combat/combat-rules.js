@@ -79,6 +79,18 @@ const CombatRules = (function () {
     return memberIndex < FRONT_ROW_SIZE || Boolean(prof.ranged || prof.magic);
   }
 
+  // Fraqueza ou resistência do inimigo ao tipo de dano: 'vulnerable' (dano em dobro), 'resistant' (metade) ou null.
+  function affinity(enemyType, damageType) {
+    if (!enemyType || !damageType) return null;
+    if ((enemyType.vulnerable || []).includes(damageType)) return 'vulnerable';
+    if ((enemyType.resistant || []).includes(damageType)) return 'resistant';
+    return null;
+  }
+  function applyAffinity(damage, aff) {
+    if (!(damage > 0) || !aff) return damage;
+    return aff === 'vulnerable' ? damage * 2 : Math.max(1, Math.floor(damage / 2));
+  }
+
   // Rola o ataque. rng: 0 (inclusive) a 1 (exclusive). Devolve { natural, hit, crit, fumble, damage }.
   function resolve(prof, enemyType, rng) {
     const random = rng || Math.random;
@@ -94,7 +106,8 @@ const CombatRules = (function () {
         damage = Math.max(1, roll + prof.damageBonus);
       }
     }
-    return { natural, hit, crit, fumble, damage };
+    const aff = hit ? affinity(enemyType, prof.unarmed ? 'bludgeoning' : (prof.weapon && prof.weapon.damageType)) : null;
+    return { natural, hit, crit, fumble, damage: applyAffinity(damage, aff), affinity: aff };
   }
 
   // Quem a magia atinge: o alvo ('single'), todos da casa dele ('cell') ou todos na linha reta à frente ('line'). alive: inimigos vivos.
@@ -119,12 +132,14 @@ const CombatRules = (function () {
       const hit = crit || (!fumble && natural + caster.attackBonus >= type.ac);
       let damage = 0;
       if (hit) damage = Math.max(1, dice(spell.dice) + (crit ? dice(spell.dice) : 0));
-      out.push({ enemy: e, hit, crit, fumble, saved: false, damage });
+      const aff = hit ? affinity(type, spell.damageType) : null;
+      out.push({ enemy: e, hit, crit, fumble, saved: false, damage: applyAffinity(damage, aff), affinity: aff });
     } else if (spell.roll === 'auto') {
       const e = enemies[0];
       let damage = 0;
       for (let i = 0; i < (spell.darts || 1); i++) damage += dice(spell.dice) + (spell.bonus || 0);
-      out.push({ enemy: e, hit: true, crit: false, fumble: false, saved: false, damage });
+      const aff = affinity(EnemyCatalog.get(e.typeId), spell.damageType);
+      out.push({ enemy: e, hit: true, crit: false, fumble: false, saved: false, damage: applyAffinity(damage, aff), affinity: aff });
     } else {
       const base = dice(spell.dice);
       for (const e of enemies) {
@@ -133,7 +148,8 @@ const CombatRules = (function () {
         const natural = 1 + Math.floor(random() * 20);
         const saved = natural + dexMod >= caster.saveDc;
         const damage = saved ? (spell.onSave === 'half' ? Math.floor(base / 2) : 0) : base;
-        out.push({ enemy: e, hit: damage > 0, crit: false, fumble: false, saved, damage });
+        const aff = damage > 0 ? affinity(type, spell.damageType) : null;
+        out.push({ enemy: e, hit: damage > 0, crit: false, fumble: false, saved, damage: applyAffinity(damage, aff), affinity: aff });
       }
     }
     return out;
@@ -145,5 +161,5 @@ const CombatRules = (function () {
     return f >= 0.5 ? 'heavy' : (f >= 0.25 ? 'medium' : 'light');
   }
 
-  return { FRONT_ROW_SIZE, canStrike, MAX_RANGE, profile, distanceAhead, canReach, resolve, resolveSpell, spellTargets, severity };
+  return { affinity, applyAffinity, FRONT_ROW_SIZE, canStrike, MAX_RANGE, profile, distanceAhead, canReach, resolve, resolveSpell, spellTargets, severity };
 })();

@@ -37,7 +37,7 @@ Cada item do jogo usa **até duas imagens**. O nome do arquivo é sempre o **id 
 
 **Escudo e peças do corpo (8):** `shield` (Escudo), `iron_helm` (Elmo de Ferro), `bronze_amulet` (Amuleto de Bronze), `iron_bracers` (Braceletes de Ferro), `leather_gloves` (Luvas de Couro), `iron_greaves` (Grevas de Ferro), `leather_boots` (Botas de Couro), `copper_ring` (Anel de Cobre)
 
-**Poções e comida (3):** `potion_healing` (Poção de Cura), `potion_vigor` (Poção de Vigor), `ration` (Ração)
+**Poções e comida (4):** `potion_healing` (Poção de Cura), `potion_vigor` (Poção de Vigor), `potion_antidote` (Poção contra Veneno), `ration` (Ração)
 
 **Munição (3):** `arrow` (Flecha), `bolt` (Virote), `sling_bullet` (Projétil de Funda). Arte provisória gerada por `tools/gerar_municao.py`; no inventário cada tipo empilha até 20 num só slot, e no chão aparece **uma unidade por vez**.
 

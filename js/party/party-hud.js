@@ -296,6 +296,7 @@ const PartyHud = (function () {
     const slot = el('div', 'party-slot' + (selected ? ' selected' : '') + (swapFrom === index ? ' swap-source' : ''));
     slot.setAttribute('data-index', String(index));
     // Caído (Vida em 0): escurece e mostra a marca. De quem é a vez: borda dourada (só em combate por turnos).
+    if (ch.progress.poison) { slot.className += ' poisoned'; slot.appendChild(el('div', 'party-poison-tag', '☠')); slot.setAttribute('title', I18n.t('poison.tag.title')); }
     if (ch.progress.hp <= 0) { slot.className += ' fallen'; slot.appendChild(el('div', 'party-fallen-tag', I18n.t('combat.fallen.tag'))); }
     if (typeof Turns !== 'undefined' && Turns.activeIndex() === index) slot.className += ' turn-active';
 
@@ -354,9 +355,11 @@ const PartyHud = (function () {
     slot.appendChild(attackBtn);
 
     // Botão ✦: quem conjura abre a lista das suas magias de ataque (truques e magias de 1º nível); escolher uma lança a magia no alvo atual.
-    const spells = typeof SpellCatalog !== 'undefined' ? SpellCatalog.forMember(member) : [];
-    if (spells.length) {
-      const spellBtn = el('button', 'party-spell-btn', '✦');
+    const allSpells = typeof SpellCatalog !== 'undefined' ? SpellCatalog.forMember(member) : [];
+    const inFight = typeof Enemies !== 'undefined' && Enemies.all().length > 0;
+    const spells = allSpells.filter(sp => sp.heal || inFight);       // fora da luta, só as magias de cura (o menu é montado ao abrir)
+    if (allSpells.length) {
+      const spellBtn = el('button', 'party-spell-btn' + (allSpells.some(sp => sp.heal) ? ' can-heal' : ''), '✦');
       spellBtn.setAttribute('type', 'button');
       spellBtn.setAttribute('title', I18n.t('spell.button.title'));
       spellBtn.setAttribute('aria-label', I18n.t('spell.button.title') + ': ' + ch.identity.name);
@@ -368,17 +371,28 @@ const PartyHud = (function () {
       slot.appendChild(spellBtn);
       if (spellMenuFor === index) {
         const menu = el('div', 'party-spell-menu');
-        for (const sp of spells) {
-          const opt = el('button', 'party-spell-option', sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost);
+        const addOption = (label, title, fn) => {
+          const opt = el('button', 'party-spell-option', label);
           opt.setAttribute('type', 'button');
-          opt.setAttribute('title', sp.description);
+          opt.setAttribute('title', title);
           opt.addEventListener('click', ev => {
             if (ev && ev.stopPropagation) ev.stopPropagation();
             spellMenuFor = null;
             render();
-            if (typeof Combat !== 'undefined') Combat.cast(index, sp.id);
+            fn();
           });
           menu.appendChild(opt);
+        };
+        for (const sp of spells) {
+          if (sp.heal) {
+            // a cura escolhe o aliado: uma opção por personagem (quem precisa de cura vem marcado)
+            PartyState.getMembers().forEach((ally, ai) => {
+              if (!ally) return;
+              const need = ally.character.progress.hp < ally.derived.maxHp || ally.character.progress.poison;
+              addOption(sp.name + ' → ' + ally.character.identity.name.split(' ')[0] + (ally.character.progress.poison ? ' ☠' : (need ? ' ♥' : '')) + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost, sp.description,
+                () => { if (typeof Combat !== 'undefined') Combat.heal(index, sp.id, ai); });
+            });
+          } else addOption(sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost, sp.description, () => { if (typeof Combat !== 'undefined') Combat.cast(index, sp.id); });
         }
         slot.appendChild(menu);
       }

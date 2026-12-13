@@ -2,6 +2,7 @@
  * js/combat/spells.js
  * Catálogo das magias de ATAQUE (dados puros, números do SRD 5.1). O nome vem de I18n (spell.<id>).
  *   level   0 = truque; 1 = magia de 1º nível; 3 = só em pergaminho (os personagens são de nível 1 e não evoluem)
+ *   cure_wounds (heal): magia de CURA do clérigo, em um aliado (1d8 + Sabedoria); cura também o veneno. Pode ser usada fora do combate.
  *   roll    'attack' (d20 + bônus de ataque de magia contra a CA; 20 natural é crítico), 'auto' (acerta sempre: Dardo Mágico) ou
  *           'save' (o inimigo faz um teste de resistência de Destreza contra a CD da magia; onSave: 'half' = metade do dano, 'none' = nada)
  *   area    'single' (o alvo), 'cell' (todos os inimigos da casa do alvo) ou 'line' (todos os inimigos na linha reta à frente)
@@ -16,13 +17,16 @@ const SpellCatalog = (function () {
     { id: 'sacred_flame',   level: 0, roll: 'save',   dice: '1d8',  area: 'single', element: 'holy',      classes: ['cleric'], onSave: 'none' },
     { id: 'magic_missile',  level: 1, roll: 'auto',   dice: '1d4',  bonus: 1, darts: 3, area: 'single', element: 'arcane', classes: ['wizard'] },
     { id: 'guiding_bolt',   level: 1, roll: 'attack', dice: '4d6',  area: 'single', element: 'holy',      classes: ['cleric'] },
+    { id: 'cure_wounds',    level: 1, roll: 'heal',   dice: '1d8',  area: 'ally',   element: 'holy',      classes: ['cleric'], heal: true },
     { id: 'fireball',       level: 3, roll: 'save',   dice: '8d6',  area: 'cell',   element: 'fire',      classes: [], onSave: 'half', scrollOnly: true },
     { id: 'ice_ball',       level: 3, roll: 'save',   dice: '6d6',  area: 'cell',   element: 'ice',       classes: [], onSave: 'half', scrollOnly: true },
     { id: 'lightning_bolt', level: 3, roll: 'save',   dice: '8d6',  area: 'line',   element: 'lightning', classes: [], onSave: 'half', scrollOnly: true }
   ];
+  // Tipo de dano de cada efeito (para fraquezas e resistências dos inimigos).
+  const DAMAGE_TYPE = { arcane: 'force', fire: 'fire', ice: 'cold', lightning: 'lightning', holy: 'radiant' };
   const byId = {};
   for (const s of LIST) {
-    const copy = Object.assign({ cost: Math.max(1, s.level) }, s);
+    const copy = Object.assign({ cost: Math.max(1, s.level), damageType: DAMAGE_TYPE[s.element] }, s);
     Object.defineProperty(copy, 'name', { enumerable: true, get: () => I18n.t('spell.' + s.id) });
     Object.defineProperty(copy, 'description', { enumerable: true, get: () => I18n.t('spell.' + s.id + '.desc') });
     byId[s.id] = Object.freeze(copy);
@@ -30,6 +34,8 @@ const SpellCatalog = (function () {
   function has(id) { return Object.prototype.hasOwnProperty.call(byId, id); }
   function get(id) { return has(id) ? byId[id] : null; }
   function all() { return Object.values(byId); }
+  // Magia de ataque (acerta inimigos); as de cura (heal) são outra coisa: acertam aliados.
+  function isAttack(id) { return has(id) && !byId[id].heal; }
   // Magias de ataque que o personagem conhece: da classe, e só se ele conjura (truques e magias de 1º nível).
   function forMember(member) {
     const sc = member && member.derived && member.derived.spellcasting;
@@ -37,5 +43,5 @@ const SpellCatalog = (function () {
     const cls = member.character.identity.class;
     return LIST.filter(s => !s.scrollOnly && s.classes.includes(cls) && (s.level === 0 ? sc.cantrips > 0 : (sc.slots && sc.slots.length > 0 && sc.slots[0] > 0))).map(s => byId[s.id]);
   }
-  return { has, get, all, forMember };
+  return { has, get, all, isAttack, forMember };
 })();

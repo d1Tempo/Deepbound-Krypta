@@ -255,26 +255,33 @@ const PartyInventory = (function () {
     const reader = PartyState.getMember(readerIndex);
     const members = PartyState.getMembers();
     // Pergaminhos de ataque (Dardo Mágico, Bola de Fogo, Bola de Gelo, Relâmpago): só com inimigo à frente e ao alcance; senão não se gasta.
-    if (typeof SpellCatalog !== 'undefined' && SpellCatalog.has(e.spell)) {
+    if (typeof SpellCatalog !== 'undefined' && SpellCatalog.isAttack(e.spell)) {
       if (typeof Combat === 'undefined') return { ok: false, reason: 'unknown_effect', kind: 'attack' };
       const r = Combat.cast(readerIndex, e.spell, null, { scroll: true, rng });
       if (!r.ok) return { ok: false, reason: r.reason, kind: 'attack' };
       return { ok: true, result: { kind: 'attack_spell', spell: e.spell, silent: true } };
     }
     if (e.spell === 'cure_wounds') {
-      // Cura quem está mais ferido (menor fração de Vida); empate: o de menor posição.
-      let target = -1, worst = 1;
+      // Cura quem está mais ferido (menor fração de Vida); empate: o de menor posição. Lido por um CLÉRIGO, o pergaminho também cura
+      // o veneno, e então quem está envenenado vem primeiro (mesmo com a Vida cheia).
+      const cleric = reader.character.identity.class === 'cleric';
+      let target = -1, worst = Infinity;
       members.forEach((mem, i) => {
         if (!mem) return;
         const frac = mem.character.progress.hp / mem.derived.maxHp;
-        if (frac < worst) { worst = frac; target = i; }
+        const venom = cleric && mem.character.progress.poison;
+        if (frac >= 1 && !venom) return;
+        const score = venom ? frac - 1 : frac;
+        if (score < worst) { worst = score; target = i; }
       });
       if (target < 0) return { ok: false, reason: 'already_full', kind: 'hp' };
       const t = members[target];
       const mod = reader.derived.abilities[reader.derived.spellcasting.ability].mod;
       const amount = Math.min(Math.max(1, rollDice(e.dice, rng) + mod), t.derived.maxHp - t.character.progress.hp);
       t.character.progress.hp += amount;
-      return { ok: true, result: { kind: 'hp', spell: e.spell, amount, targetIndex: target } };
+      let cured = false;
+      if (cleric && t.character.progress.poison) cured = typeof Poison !== 'undefined' ? Poison.cure(target, 'cleric') : (t.character.progress.poison = false, true);
+      return { ok: true, result: { kind: 'hp', spell: e.spell, amount, targetIndex: target, curedPoison: cured } };
     }
     if (e.spell === 'restore_vigor') {
       let healed = 0, total = 0;
@@ -379,6 +386,9 @@ const PartyInventory = (function () {
       if (room <= 0) return { ok: false, reason: 'already_full', kind: 'hp' };
       amount = Math.min(rollDice(e.dice, rng) + (e.bonus || 0), room);
       prog.hp += amount;
+    } else if (e.kind === 'cure_poison') {
+      if (!prog.poison) return { ok: false, reason: 'not_poisoned', kind: 'poison', itemId: item.id };
+      if (typeof Poison !== 'undefined') Poison.cure(memberIndex, 'antidote'); else prog.poison = false;
     } else if (e.kind === 'restore_fp') {
       const room = m.derived.maxFp - prog.fp;
       if (room <= 0) return { ok: false, reason: 'already_full', kind: 'fp' };
@@ -391,7 +401,7 @@ const PartyInventory = (function () {
     else inv.splice(bagSlot, 1);
     finish();
     if (cast) return Object.assign({ ok: true, itemId: item.id }, cast.result);
-    return { ok: true, kind: e.kind === 'heal' ? 'hp' : 'fp', amount, itemId: item.id };
+    return { ok: true, kind: e.kind === 'heal' ? 'hp' : (e.kind === 'cure_poison' ? 'poison' : 'fp'), amount, itemId: item.id };
   }
 
   // Usar um item é a AÇÃO do turno: em combate só o personagem da vez usa, e usar com sucesso gasta o turno.

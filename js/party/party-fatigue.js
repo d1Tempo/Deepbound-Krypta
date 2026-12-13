@@ -42,6 +42,7 @@ const PartyFatigue = (function () {
   // Cobra a Fadiga (e, sem Fadiga, a Vida) de n passos novos de toda a equipe.
   function onSteps(n) {
     if (PartyState.getStatus() !== 'ready' || !(n > 0)) return;
+    if (typeof Poison !== 'undefined') Poison.onSteps(n);
     let changed = false;
     PartyState.getMembers().forEach(m => {
       if (!m) return;
@@ -143,13 +144,13 @@ const PartyFatigue = (function () {
     if (!ambush) {
       present.forEach(({ m, i }) => {
         const prog = m.character.progress;
-        const gain = Math.min(m.derived.maxHp - prog.hp, Math.max(1, Math.round(m.derived.maxHp * REST.hpFraction)));
+        const gain = prog.poison ? 0 : Math.min(m.derived.maxHp - prog.hp, Math.max(1, Math.round(m.derived.maxHp * REST.hpFraction)));   // envenenado não recupera Vida
         prog.hp += gain;
         recovered[i].hp += gain;
       });
     }
     PartyState.touch();
-    return { ok: true, completed: !ambush, watchesDone, watchCount: n, ambush, recovered, watcherNames: present.map(p => nameOf(p.m)) };
+    return { ok: true, completed: !ambush, watchesDone, watchCount: n, ambush, recovered, watcherNames: present.map(p => nameOf(p.m)), poisoned: present.filter(p => p.m.character.progress.poison).map(p => nameOf(p.m)) };
   }
 
   let lastAmbush = null;   // o futuro combate lê aqui quem começa atacando
@@ -160,9 +161,15 @@ const PartyFatigue = (function () {
     if (result.ambush) {
       const a = result.ambush;
       const kinds = { alert: 'portal', normal: 'warn', surprised: 'danger' };
-      return { msg: I18n.tg('rest.toast.' + a.outcome, a.gender, { name: a.watcherName }) + I18n.t('rest.toast.noCombatYet'), kind: kinds[a.outcome] };
+      return { msg: I18n.tg('rest.toast.' + a.outcome, a.gender, { name: a.watcherName }), kind: kinds[a.outcome] };
     }
+    if (result.poisoned && result.poisoned.length) return { msg: I18n.t('rest.done') + ' ' + I18n.t('rest.poisoned', { names: result.poisoned.join(', ') }), kind: 'warn' };
     return { msg: I18n.t('rest.done'), kind: 'success' };
+  }
+
+  // Emboscada: acabado o aviso, os inimigos aparecem e a batalha começa (módulo Ambush, se carregado).
+  function startAmbush(result, o) {
+    if (result.ok && result.ambush && !o.noCombat && typeof Ambush !== 'undefined') Ambush.trigger(result.ambush, { mapIndex: o.mapIndex, rng: o.rng });
   }
 
   // Descansa e conta a história na tela de descanso (RestScene). O efeito vale na hora; o aviso final aparece quando a tela fecha.
@@ -175,9 +182,10 @@ const PartyFatigue = (function () {
     const d = describeRest(result);
     if (result.ok && !o.noScene && typeof RestScene !== 'undefined') {
       restPlaying = true;
-      RestScene.play(result, { schedule: o.sceneSchedule, onDone: () => { restPlaying = false; toast(d.msg, d.kind); } });
+      RestScene.play(result, { schedule: o.sceneSchedule, onDone: () => { restPlaying = false; toast(d.msg, d.kind); startAmbush(result, o); } });
     } else {
       toast(d.msg, d.kind);
+      startAmbush(result, o);
     }
     return result;
   }

@@ -38,6 +38,7 @@ const ENEMY_SLOTS = [{ dx: -0.36, dz: 0.18 }, { dx: 0.36, dz: 0.18 }, { dx: -0.1
 const ENEMY_GROUP_SCALE = 0.74;   // em grupo os inimigos ficam um pouco menores, para caberem lado a lado
 const ENEMY_POSITIONS = { center: ENEMY_CENTER, slots: ENEMY_SLOTS };
 function enemyPlace(enemy) {
+  if (EnemyCatalog.get(enemy.typeId).size >= Enemies.MAX_PER_CELL) return ENEMY_CENTER;
   return Enemies.drawableCount(enemy.x, enemy.y) > 1 ? ENEMY_SLOTS[enemy.slot] || ENEMY_CENTER : ENEMY_CENTER;
 }
 
@@ -55,7 +56,7 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
   const type = EnemyCatalog.get(enemy.typeId);
   if (!type || rz < 1) return;   // inimigo só aparece à frente (a casa do jogador não)
   const pos = enemyPlace(enemy);
-  const r = enemyScreenRect(rx, rz, type, W, H, pos, pos !== ENEMY_CENTER);
+  const r = enemyScreenRect(rx, rz, type, W, H, pos, pos !== ENEMY_CENTER && type.size < Enemies.MAX_PER_CELL);
   const euclid = Math.sqrt((rz + pos.dz) * (rz + pos.dz) + (rx + pos.dx) * (rx + pos.dx) * 0.45);
   const shade = Math.max(0.2, Math.min(1, 1.08 - euclid * 0.11));
 
@@ -63,7 +64,7 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
   fpCtx.save();
   fpCtx.fillStyle = 'rgba(0, 0, 0, ' + (0.42 * shade).toFixed(3) + ')';
   fpCtx.beginPath();
-  fpCtx.ellipse(r.cx, r.footY, r.frameW * 0.30, r.frameW * 0.075, 0, 0, Math.PI * 2);
+  fpCtx.ellipse(r.cx, r.footY, r.frameW * 0.30 * (type.figure.w / 0.46), r.frameW * 0.075 * (type.figure.w / 0.46), 0, 0, Math.PI * 2);
   fpCtx.fill();
   fpCtx.restore();
 
@@ -73,8 +74,8 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
   const dying = Enemies.dyingProgress(enemy);            // 0 a 1 enquanto cai; null se está vivo
   const hurt = dying === null && Enemies.isHurt(enemy);
   const shake = hurt ? Math.sin(Date.now() / 22) * r.frameW * 0.025 : 0;   // treme ao ser atingido
-  enemy.screen = { x: (r.cx + shake) / W, y: (r.footY - r.frameH * 0.34) / H };   // de onde saem o sangue e o vento do golpe da equipe
-  const figW = r.frameW * 0.46, figH = r.frameH * 0.74 * (dying === null ? 1 : 1 - 0.55 * dying);
+  enemy.screen = { x: (r.cx + shake) / W, y: (r.footY - r.frameH * (type.size > 1 ? 0.2 : 0.34)) / H };   // de onde saem o sangue e o vento do golpe da equipe
+  const figW = r.frameW * type.figure.w, figH = r.frameH * type.figure.h * (dying === null ? 1 : 1 - 0.55 * dying);
 
   // marca do alvo escolhido, no chão
   if (dying === null && Enemies.getTarget() === enemy) {
@@ -82,7 +83,7 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
     fpCtx.strokeStyle = 'rgba(255, 214, 90, 0.9)';
     fpCtx.lineWidth = Math.max(1.5, r.frameW * 0.012);
     fpCtx.beginPath();
-    fpCtx.ellipse(r.cx, r.footY, r.frameW * 0.34, r.frameW * 0.095, 0, 0, Math.PI * 2);
+    fpCtx.ellipse(r.cx, r.footY, r.frameW * 0.34 * (type.figure.w / 0.46), r.frameW * 0.095 * (type.figure.w / 0.46), 0, 0, Math.PI * 2);
     fpCtx.stroke();
     fpCtx.restore();
   }
@@ -122,7 +123,7 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
 
   // barra de vida: só quando está ferido ou é o alvo (sem números)
   if (enemy.hp < type.hp || Enemies.getTarget() === enemy) {
-    const bw = r.frameW * 0.34, bh = Math.max(3, r.frameH * 0.026), bx = r.cx - bw / 2, by = r.footY - r.frameH * 0.78;
+    const bw = r.frameW * 0.34, bh = Math.max(3, r.frameH * 0.026), bx = r.cx - bw / 2, by = r.footY - figH - r.frameH * 0.04;
     fpCtx.save();
     fpCtx.fillStyle = 'rgba(8, 10, 14, 0.85)';
     fpCtx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);

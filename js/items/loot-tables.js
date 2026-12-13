@@ -45,7 +45,7 @@ const LootTables = {
       { id: 'leather', weight: 5 }, { id: 'padded', weight: 4 }, { id: 'leather_boots', weight: 5 }, { id: 'leather_gloves', weight: 5 }, { id: 'copper_ring', weight: 4 }
     ],
     uncommon: [
-      { id: 'potion_vigor', weight: 34 }, { id: 'scroll_healing', weight: 14 }, { id: 'scroll_vigor', weight: 10 }, { id: 'scroll_missile', weight: 12 },
+      { id: 'potion_vigor', weight: 34 }, { id: 'potion_antidote', weight: 16 }, { id: 'scroll_healing', weight: 14 }, { id: 'scroll_vigor', weight: 10 }, { id: 'scroll_missile', weight: 12 },
       { id: 'longsword', weight: 8 }, { id: 'rapier', weight: 6 }, { id: 'shortbow', weight: 6 }, { id: 'light_crossbow', weight: 5 },
       { id: 'battleaxe', weight: 5 }, { id: 'warhammer', weight: 5 },
       { id: 'studded_leather', weight: 6 }, { id: 'hide', weight: 5 }, { id: 'chain_shirt', weight: 5 }, { id: 'shield', weight: 6, maxPerMap: 1 },

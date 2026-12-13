@@ -58,7 +58,7 @@ const PartyBagHud = (function () {
     if (result.ok) {
       if (result.kind === 'hp') {
         const t = PartyState.getMember(result.targetIndex);
-        toast(I18n.t('scroll.heal', Object.assign(p, { target: t ? t.character.identity.name : name, amount: result.amount })), 'success');
+        toast(I18n.t(result.amount > 0 ? 'scroll.heal' : 'scroll.heal.cure', Object.assign(p, { target: t ? t.character.identity.name : name, amount: result.amount })), 'success');
       } else if (result.kind === 'fp') toast(I18n.t('scroll.vigor', p), 'success');
       else toast(I18n.t('scroll.detect', p), 'success');
     } else if (result.reason === 'cannot_cast') toast(I18n.t('scroll.cannot', p), 'warn');
@@ -78,7 +78,11 @@ const PartyBagHud = (function () {
       scrollToast(member, item, result);
       return;
     }
-    if (result.ok) {
+    if (result.ok && result.kind === 'poison') {
+      // a mensagem do veneno cessar já foi dada por Poison.cure
+    } else if (result.reason === 'not_poisoned') {
+      toast(I18n.t('poison.none', { name, item: item.name }), 'info');
+    } else if (result.ok) {
       const verb = item.type === 'food' ? ' comeu ' : ' bebeu ';
       toast(name + verb + item.name + ' e recuperou ' + result.amount + (result.kind === 'hp' ? ' de Vida.' : ' de Fadiga.'), 'success');
     } else if (result.reason === 'already_full') {

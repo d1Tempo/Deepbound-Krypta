@@ -1,7 +1,7 @@
 /**
  * js/combat/dev-enemies.js
  * Ferramenta de desenvolvimento (Console) para ver os inimigos e as animações sem esperar o combate existir:
- *   DevEnemies.spawn('goblin')        coloca um goblin na casa livre à frente do jogador (1 a 4 casas); também 'skeleton'
+ *   DevEnemies.spawn('goblin')        coloca um goblin na casa livre à frente do jogador (1 a 4 casas); também 'skeleton' e 'giant_spider' (ocupa a casa inteira)
  *   DevEnemies.spawnGroup('goblin', 4)   um grupo de até 4 na casa à frente (2x2); também uma lista: ['goblin','goblin','skeleton']
  *   DevEnemies.attackGroup('hit')   todos atacam, um depois do outro; 'miss', ou 'mixed' (sorteia acerto e erro de cada um)
  *   DevEnemies.attack('hit')          o primeiro inimigo ataca e ACERTA (sangue na diagonal); 'miss' = errou (vento na diagonal)
@@ -69,6 +69,6 @@ const DevEnemies = (function () {
     return Enemies.startAttack(e, outcome === 'miss' ? 'miss' : 'hit');
   }
   function fx(kind, opts) { return CombatFx.play(kind, opts); }
-  function clear() { if (typeof Turns !== 'undefined') Turns.stop(); Enemies.clear(); CombatFx.stop(); redraw(); }
+  function clear() { if (typeof Pursuit !== 'undefined') Pursuit.stop(); if (typeof Turns !== 'undefined') Turns.stop(); Enemies.clear(); CombatFx.stop(); redraw(); }
   return { spawn, spawnGroup, attackGroup, attack, fx, clear, list };
 })();

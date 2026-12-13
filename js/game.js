@@ -20,6 +20,7 @@ function loadMap(mapIndex) {
   // Chaves e Mapa Encantado são de cada mapa: somem das bolsas ao trocar de mapa (moedas e armas ficam).
   PartyInventory.clearMapBound();
   if (typeof Turns !== 'undefined') Turns.stop();               // a batalha acaba ao trocar de mapa
+  if (typeof Pursuit !== 'undefined') Pursuit.stop();           // nem a perseguição
   if (typeof Enemies !== 'undefined') Enemies.clear();         // os inimigos não passam para o mapa seguinte
   if (typeof CombatFx !== 'undefined') CombatFx.stop();
   if (typeof MagicSight !== 'undefined') MagicSight.stop();   // a visão mágica não passa para o mapa seguinte

@@ -112,6 +112,46 @@ def sheet(frames, path):
     for i, f in enumerate(frames): im.alpha_composite(f, (i*F, 0))
     im.save(path)
 
+def spider(step=0.0, bob=0, lunge=0.0, fangs=0.0):
+    """Aranha gigante vista de frente, quadro cheio de 64x64 (ela ocupa a casa inteira). step: balanço das patas (-1..1);
+    lunge: 0..1 avanço do corpo (sobe e fica maior); fangs: 0..1 abertura das presas."""
+    im = Image.new('RGBA', (F, F), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    body, body_d, body_l = (58, 40, 66, 255), (36, 24, 44, 255), (92, 66, 100, 255)
+    leg, leg_d = (74, 52, 82, 255), (44, 30, 52, 255)
+    cx = 32; base = 50 - int(lunge * 2) + bob            # linha do corpo
+    # patas: 4 de cada lado, saindo do tronco, dobrando no "joelho" acima do corpo e apoiando no chão
+    for side in (-1, 1):
+        for i in range(4):
+            sw = step * (1 if i % 2 == 0 else -1) * side
+            root = (cx + side * (7 + i), base - 6 + i * 1.5)
+            knee = (cx + side * (15 + i * 3 + sw * 2), base - 22 + i * 4 - lunge * 3)
+            foot = (cx + side * (24 + i * 1.5 + sw * 2.5 + lunge * 2), min(61, base + 8 + (i % 2) * 2 - lunge * 2 - sw))
+            d.line([root, knee], fill=leg, width=3); d.line([knee, foot], fill=leg_d, width=2)
+            d.ellipse([knee[0]-1.5, knee[1]-1.5, knee[0]+1.5, knee[1]+1.5], fill=leg)
+    # abdômen (atrás, mais alto) e cefalotórax (à frente)
+    ab_y = base - 15 - int(lunge * 2)
+    d.ellipse([cx-13, ab_y-12, cx+13, ab_y+11], fill=body)
+    d.ellipse([cx-9, ab_y-9, cx+9, ab_y+3], fill=body_l)
+    d.polygon([(cx, ab_y-10), (cx-3, ab_y), (cx, ab_y+7), (cx+3, ab_y)], fill=(150, 30, 40, 255))       # marca vermelha no dorso
+    d.ellipse([cx-10, base-12, cx+10, base+5], fill=body_d)
+    d.ellipse([cx-8, base-10, cx+8, base+2], fill=body)
+    # olhos (vários, vermelhos) e presas
+    for ex, ey, r in ((-5, -6, 2), (5, -6, 2), (-2, -8, 1), (2, -8, 1), (-7, -3, 1), (7, -3, 1)):
+        d.ellipse([cx+ex-r, base+ey-r, cx+ex+r, base+ey+r], fill=(235, 50, 40, 255))
+    gap = int(fangs * 3)
+    for side in (-1, 1):
+        fx = cx + side * (3 + gap)
+        d.polygon([(fx-2, base-1), (fx+2, base-1), (fx + side * gap, base + 6 + int(fangs * 3))], fill=(236, 230, 210, 255))
+    return outline(im)
+
+def make_spider():
+    idle = [spider(step=v, bob=b) for v, b in zip([-1, -0.5, 0, 1, 0.5, 0], [0, 0, 1, 0, 0, 1])]
+    atk = [spider(step=0.5, lunge=0.0, fangs=0.0), spider(step=0.0, lunge=-0.3, fangs=0.2, bob=1), spider(step=-0.5, lunge=0.6, fangs=0.7),
+           spider(step=-1, lunge=1.0, fangs=1.0), spider(step=-0.5, lunge=0.8, fangs=0.8), spider(step=0.0, lunge=0.3, fangs=0.3)]
+    here = os.path.dirname(os.path.abspath(__file__)); out = os.path.join(here, '..', 'assets', 'enemies')
+    os.makedirs(out, exist_ok=True)
+    sheet(idle, os.path.join(out, 'giant_spider_idle.png')); sheet(atk, os.path.join(out, 'giant_spider_attack.png'))
+
 def make(name, fn):
     # parado, em posição de ataque: balança de um lado para o outro e sobe e desce a arma (6 quadros)
     sway = [-1, 0, 1, 1, 0, -1]; bob = [0, 1, 1, 0, 1, 0]; arm = [0.8, 0.9, 1.0, 0.9, 0.8, 0.7]
@@ -132,4 +172,5 @@ def make(name, fn):
 if __name__ == '__main__':
     make('goblin', goblin)
     make('skeleton', skeleton)
+    make_spider()
     print('Sprites gerados em assets/enemies/')

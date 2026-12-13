@@ -47,7 +47,8 @@ const Turns = (function () {
     return start();
   }
 
-  // Começa o combate. opts.opener: posição de quem atacou primeiro (age no primeiro turno).
+  // Começa o combate. opts.opener: posição de quem atacou primeiro (age no primeiro turno). opts.surprise: 'enemies' (os inimigos foram
+  // pegos de surpresa: perdem o primeiro turno) ou 'party' (a equipe foi pega de surpresa e perde o primeiro turno de cada um).
   function start(opts) {
     if (active) return false;
     const foes = Enemies.all();
@@ -62,6 +63,8 @@ const Turns = (function () {
       const k = rolled.findIndex(r => r.kind === 'party' && r.name === nameOf(opener));
       if (k > 0) rolled.unshift(rolled.splice(k, 1)[0]);
     }
+    const surprise = opts && opts.surprise;
+    if (surprise === 'enemies' || surprise === 'party') for (const r of rolled) if ((surprise === 'enemies') === (r.kind === 'enemy')) r.skip = true;
     order = rolled; pos = 0; active = true; phase = 'idle'; current = null; fighters = foes.map(e => e.typeId);
     lastTick = clock();
     if (typeof PartyState.setBattle === 'function') PartyState.setBattle(true);     // em batalha não se troca a formação
@@ -87,9 +90,21 @@ const Turns = (function () {
       if (!Enemies.all().length) return finish('victory');
       if (allDown()) return finish('defeat');
       const c = order[pos];
+      if (c.skip) {                                         // pego de surpresa: perde só o primeiro turno
+        c.skip = false;
+        const surprisedMember = c.kind === 'party' && indexByName(c.name) >= 0 ? PartyState.getMember(indexByName(c.name)) : null;
+        if (surprisedMember && !isDown(surprisedMember)) toast(I18n.t('turn.surprised', { name: c.name }), 'warn');
+        else if (c.kind === 'enemy' && enemyOf(c.id)) toast(I18n.t('turn.enemySurprised', { enemy: EnemyCatalog.get(enemyOf(c.id).typeId).name }), 'info');
+        pos = (pos + 1) % order.length;
+        continue;
+      }
       if (c.kind === 'party') {
         const idx = indexByName(c.name);
         const m = idx >= 0 ? PartyState.getMember(idx) : null;
+        if (m && !isDown(m) && typeof Poison !== 'undefined' && Poison.is(idx)) {
+          const t = Poison.combatTick(idx);                 // o veneno age no começo do turno
+          if (t.down) { if (allDown()) return finish('defeat'); pos = (pos + 1) % order.length; continue; }
+        }
         if (m && !isDown(m)) {
           current = { kind: 'party', index: idx, name: c.name };
           phase = 'party';
@@ -149,6 +164,40 @@ const Turns = (function () {
     return Math.max(0, Math.min(1, (turnEndsAt - clock()) / timeLimit));
   }
 
+  // --- Fuga ----------------------------------------------------------------------------------------------------------------------
+  // Um passo para longe dos inimigos: para trás; se não der, para o lado. Só vale uma casa livre, sem porta fechada e sem inimigo ao lado.
+  function retreatSpot() {
+    const d = DIRECTIONS[player.dir];
+    const right = { dx: -d.dy, dy: d.dx };
+    const cands = [{ x: player.x - d.dx, y: player.y - d.dy }, { x: player.x - right.dx, y: player.y - right.dy }, { x: player.x + right.dx, y: player.y + right.dy }];
+    return cands.find(c => open(c.x, c.y) && !(typeof isBlockedForMove === 'function' && isBlockedForMove(c.x, c.y))
+      && !(typeof isAnyDoorCell === 'function' && isAnyDoorCell(c.x, c.y) && !(getDoor(c.x, c.y) || {}).open)
+      && !Enemies.all().some(e => Math.abs(e.x - c.x) + Math.abs(e.y - c.y) <= 1)) || null;
+  }
+  // O personagem da vez tenta fugir: Destreza (oculta) contra uma dificuldade que cresce com os inimigos ao lado (o gigante pesa mais).
+  // Sucesso: a luta acaba, a equipe recua uma casa e os inimigos PERSEGUEM (Pursuit). Falha: perde a vez. Sem para onde recuar: não gasta a vez.
+  function flee() {
+    if (!active || phase !== 'party' || !current) return { ok: false, reason: 'not_turn' };
+    const spot = retreatSpot();
+    if (!spot) { toast(I18n.t('turn.flee.blocked'), 'warn'); return { ok: false, reason: 'blocked' }; }
+    const m = PartyState.getMember(current.index);
+    const dc = 8 + Enemies.all().filter(adjacent).reduce((n, e) => n + (EnemyCatalog.get(e.typeId).size >= 4 ? 4 : 2), 0);
+    const natural = d20();
+    const success = natural === 20 || (natural !== 1 && natural + m.derived.abilities.dex.mod >= dc);
+    if (!success) { toast(I18n.t('turn.flee.fail', { name: current.name }), 'warn'); nextTurn(); return { ok: true, fled: false }; }
+    const chasers = Enemies.all();
+    if (typeof PartyState.setBattle === 'function') PartyState.setBattle(false);
+    active = false; phase = 'idle'; current = null; order = [];
+    if (timer !== null && typeof clearInterval === 'function') clearInterval(timer);
+    timer = null;
+    toast(I18n.t('turn.flee.success'), 'info');
+    if (typeof tryMoveTo === 'function') tryMoveTo(spot.x, spot.y);
+    notify();
+    for (const fn of endListeners) fn('fled', 0);
+    if (typeof Pursuit !== 'undefined') Pursuit.begin(chasers);
+    return { ok: true, fled: true, spot };
+  }
+
   // --- Turno do inimigo --------------------------------------------------------------------------------------------------------------
   function pickTarget(e) {
     const alive = members().filter(x => !isDown(x.member));
@@ -199,12 +248,19 @@ const Turns = (function () {
     const ac = target.member.derived.armorClass;
     const hit = crit || (!fumble && natural + type.attackBonus >= ac);
     let amount = 0;
-    if (hit) { amount = PartyInventory.rollDice(type.damage, rng) + (crit ? PartyInventory.rollDice(type.damage, rng) : 0); amount = Math.max(1, amount); }
+    if (hit) { amount = PartyInventory.rollDice(type.damage, rng) + (crit ? PartyInventory.rollDice(type.damage, rng) : 0) + (type.damageBonus || 0); amount = Math.max(1, amount); }
     const p = { enemy: type.name, name: nameOf(target.member) };
     Enemies.startAttack(e, hit ? 'hit' : 'miss');
     e.onImpact = () => {
       if (!active) return;
-      if (hit) hurt(target.index, amount, crit, type.name);
+      if (hit) {
+        hurt(target.index, amount, crit, type.name);
+        // a mordida venenosa: quem não resiste (Constituição) fica envenenado. Quem já está envenenado nada sofre de novo.
+        if (type.poison && typeof Poison !== 'undefined' && !isDown(target.member) && !Poison.is(target.index)) {
+          if (Poison.resists(target.member, type.poison.dc, rng)) toast(I18n.tg('poison.resisted', target.member.character.identity.gender, { name: nameOf(target.member) }), 'info');
+          else Poison.apply(target.index);
+        }
+      }
       else { toast(I18n.t('enemy.miss', p), 'info'); for (const fn of hitListeners) fn(target.index, false); }
     };
     doneAt = now + EnemyCatalog.duration(type.attack) + ENEMY_PAD_MS;
@@ -253,7 +309,7 @@ const Turns = (function () {
   }
 
   return {
-    TURN_MS, ENEMY_WAIT_MS, start, check, stop, isActive, activeIndex, canAct, actionDone, pass, tick, remaining, setTimeLimit,
+    TURN_MS, ENEMY_WAIT_MS, start, check, stop, flee, stepToward, adjacent, isActive, activeIndex, canAct, actionDone, pass, tick, remaining, setTimeLimit,
     phase: () => phase, order: () => order.slice(), current: () => current,
     onChange: fn => listeners.push(fn), onTick: fn => tickListeners.push(fn), onHit: fn => hitListeners.push(fn), onEnd: fn => endListeners.push(fn),
     setClock: fn => { clock = fn; }, setRng: fn => { rng = fn; }
