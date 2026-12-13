@@ -115,5 +115,82 @@ const Combat = (function () {
     return result;
   }
 
-  return { ATTACK_LOCK_MS, attack, defaultTarget, reachability, isReady, onAttack, distanceTo, setClock: fn => { clock = fn; } };
+  // --- Magias de ataque ----------------------------------------------------------------------------------------------------------
+  // O personagem conjura uma magia de ataque (sua, de SpellCatalog.forMember, ou a de um pergaminho: opts.scroll). O alvo é o dado ou o
+  // alvo padrão; magia alcança até 4 casas e a fileira de trás; área atinge a casa toda ou a linha. Gasta Fadiga (pergaminho não) e o turno.
+  function cast(memberIndex, spellId, enemy, opts) {
+    const o = opts || {};
+    const member = PartyState.getMember(memberIndex);
+    const spell = SpellCatalog.get(spellId);
+    if (!member || !spell) return { ok: false, reason: 'no_spell' };
+    if (!Enemies.all().length) { if (!o.scroll) toast(I18n.t('combat.noEnemy'), 'info'); return { ok: false, reason: 'no_enemy' }; }
+    const caster = member.derived.spellcasting;
+    if (!caster) { toast(I18n.t('spell.cannot', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'cannot_cast' }; }
+    if (!o.scroll && !SpellCatalog.forMember(member).some(s => s.id === spellId)) { toast(I18n.t('spell.unknown', { name: nameOf(member), spell: spell.name }), 'info'); return { ok: false, reason: 'unknown_spell' }; }
+    const turns = typeof Turns !== 'undefined';
+    if (member.character.progress.hp <= 0) { toast(I18n.t('combat.fallen.cant', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'down' }; }
+    const wasActive = turns && Turns.isActive();
+    if (wasActive) { const g = Turns.canAct(memberIndex); if (!g.ok) return g; }
+    if (!wasActive && !isReady(member)) { toast(I18n.t('combat.busy', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'busy' }; }
+
+    const prof = { magic: true, ranged: false };
+    let target = enemy || null;
+    if (!target) {
+      const t = Enemies.getTarget();
+      if (t && CombatRules.canReach(prof, t, distanceTo(t), Enemies.all()).ok) target = t;
+      else target = Enemies.all().filter(e => distanceTo(e) !== null && CombatRules.canReach(prof, e, distanceTo(e), Enemies.all()).ok)
+        .sort((a, b) => (distanceTo(a) - distanceTo(b)) || ((a.slot >> 1) - (b.slot >> 1)) || ((a.slot & 1) - (b.slot & 1)))[0] || null;
+    }
+    if (!target) {
+      const first = Enemies.all()[0];
+      const why = CombatRules.canReach(prof, first, distanceTo(first), Enemies.all());
+      if (!o.scroll) toast(reasonMessage(why.reason || 'too_far', member, first), 'info');
+      return { ok: false, reason: why.reason || 'too_far' };
+    }
+    const reach = CombatRules.canReach(prof, target, distanceTo(target), Enemies.all());
+    if (!reach.ok) { if (!o.scroll) toast(reasonMessage(reach.reason, member, target), 'info'); return { ok: false, reason: reach.reason }; }
+
+    if (turns && !Turns.isActive()) Turns.start({ opener: memberIndex });
+    const turnBased = turns && Turns.isActive();
+    if (!turnBased) lockedUntil[nameOf(member)] = clock() + ATTACK_LOCK_MS;
+    if (!o.scroll && typeof PartyFatigue !== 'undefined') PartyFatigue.spendForAction(memberIndex, spell.cost);
+    Enemies.setTarget(target);
+
+    const hit = CombatRules.spellTargets(spell, target, Enemies.all(), e => distanceTo(e));
+    const rolls = CombatRules.resolveSpell(spell, { attackBonus: caster.attackBonus, saveDc: caster.saveDc }, spell.roll === 'save' ? hit : [target], o.rng);
+    const p = { name: nameOf(member), spell: spell.name };
+    let hurtCount = 0, killed = 0;
+    for (const r of rolls) {
+      if (!r.hit) continue;
+      hurtCount++;
+      if (Enemies.damage(r.enemy, r.damage).killed) { killed++; r.killed = true; }
+    }
+    // a animação: um ponto da tela por inimigo atingido (ou por alvo, se ninguém foi)
+    if (typeof CombatFx !== 'undefined') {
+      const spots = (rolls.some(r => r.hit) ? rolls.filter(r => r.hit) : rolls).map(r => r.enemy.screen || { x: 0.5, y: 0.5 });
+      CombatFx.play(spell.element, { from: 'party', targets: spots, big: spell.area !== 'single', ox: spots[0].x, oy: spots[0].y });
+    }
+    // o resultado em palavras
+    toast(I18n.t('spell.cast', p), 'info');
+    if (spell.area === 'single') {
+      const r = rolls[0];
+      const en = EnemyCatalog.get(r.enemy.typeId);
+      const q = Object.assign({ enemy: en.name }, p);
+      if (r.hit) {
+        let msg = I18n.t('spell.hit', q) + ' ' + (r.killed ? I18n.t('combat.kill', q) : I18n.t('combat.wound.' + CombatRules.severity(r.damage, en.hp), q));
+        toast(msg, r.killed ? 'success' : 'info');
+      } else toast(I18n.t(r.saved ? 'spell.resisted' : 'spell.miss', q), 'info');
+    } else if (hurtCount === 0) toast(I18n.t('spell.area.none', p), 'info');
+    else {
+      toast(I18n.t(hurtCount === 1 ? 'spell.area.one' : 'spell.area.many', { n: hurtCount }), 'info');
+      if (killed > 0) toast(I18n.t(killed === 1 ? 'spell.area.kill.one' : 'spell.area.kill.many', { n: killed }), 'success');
+    }
+    const result = { ok: true, spell: spellId, hit: hurtCount > 0, hurt: hurtCount, killed, kind: 'attack_spell', silent: true };
+    for (const fn of listeners) fn(memberIndex, result);
+    if (turnBased && (!o.scroll || !wasActive)) Turns.actionDone(memberIndex);     // o pergaminho já gasta o turno em PartyInventory.use
+    if (typeof renderFirstPerson === 'function') renderFirstPerson();
+    return result;
+  }
+
+  return { ATTACK_LOCK_MS, cast, attack, defaultTarget, reachability, isReady, onAttack, distanceTo, setClock: fn => { clock = fn; } };
 })();

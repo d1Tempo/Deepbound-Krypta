@@ -45,7 +45,7 @@ const LootTables = {
       { id: 'leather', weight: 5 }, { id: 'padded', weight: 4 }, { id: 'leather_boots', weight: 5 }, { id: 'leather_gloves', weight: 5 }, { id: 'copper_ring', weight: 4 }
     ],
     uncommon: [
-      { id: 'potion_vigor', weight: 34 }, { id: 'scroll_healing', weight: 14 }, { id: 'scroll_vigor', weight: 10 },
+      { id: 'potion_vigor', weight: 34 }, { id: 'scroll_healing', weight: 14 }, { id: 'scroll_vigor', weight: 10 }, { id: 'scroll_missile', weight: 12 },
       { id: 'longsword', weight: 8 }, { id: 'rapier', weight: 6 }, { id: 'shortbow', weight: 6 }, { id: 'light_crossbow', weight: 5 },
       { id: 'battleaxe', weight: 5 }, { id: 'warhammer', weight: 5 },
       { id: 'studded_leather', weight: 6 }, { id: 'hide', weight: 5 }, { id: 'chain_shirt', weight: 5 }, { id: 'shield', weight: 6, maxPerMap: 1 },
@@ -53,7 +53,7 @@ const LootTables = {
       { id: 'bronze_amulet', weight: 4, maxPerMap: 1 }
     ],
     rare: [
-      { id: 'scroll_detect', weight: 8 }, { id: 'greatsword', weight: 10 }, { id: 'longbow', weight: 8 }, { id: 'hand_crossbow', weight: 6 },
+      { id: 'scroll_detect', weight: 8 }, { id: 'scroll_fireball', weight: 6 }, { id: 'scroll_ice', weight: 6 }, { id: 'scroll_lightning', weight: 6 }, { id: 'greatsword', weight: 10 }, { id: 'longbow', weight: 8 }, { id: 'hand_crossbow', weight: 6 },
       { id: 'scale_mail', weight: 6, minMap: 3, maxPerMap: 1 }, { id: 'breastplate', weight: 6, minMap: 3, maxPerMap: 1 },
       { id: 'ring_mail', weight: 6, minMap: 3, maxPerMap: 1 }, { id: 'half_plate', weight: 4, minMap: 4, maxPerMap: 1 },
       { id: 'chain_mail', weight: 4, minMap: 4, maxPerMap: 1 }, { id: 'splint', weight: 3, minMap: 5, maxPerMap: 1 }, { id: 'plate', weight: 2, minMap: 5, maxPerMap: 1 }

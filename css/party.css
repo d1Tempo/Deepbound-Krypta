@@ -929,3 +929,18 @@ body.player-gui .workspace {
 .defeat-overlay button { padding: 10px 22px; border: 1px solid #8a3b3b; border-radius: 8px; background: #2a0f0f; color: #ffd0c8; font-size: 1rem; cursor: pointer; }
 .defeat-overlay button:hover, .defeat-overlay button:focus-visible { background: #4a1818; color: #fff; }
 @keyframes defeatIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Botão ✦ (magias) e a lista de magias no cartão */
+.party-spell-btn {
+  display: none; position: absolute; top: 5px; right: 57px; width: 22px; height: 22px; padding: 0;
+  border: 1px solid #4a4a9a; border-radius: 5px; background: #0d0d1f; color: #b8b4ff; font-size: 0.8rem; line-height: 1; cursor: pointer;
+}
+#partyGrid.in-combat .party-spell-btn { display: block; }
+.party-spell-btn:hover, .party-spell-btn:focus-visible { border-color: #8f8aff; color: #ffffff; background: #1a1a3a; }
+.party-slot.fallen .party-spell-btn { display: none !important; }
+.party-spell-menu {
+  position: absolute; top: 32px; right: 5px; z-index: 20; display: flex; flex-direction: column; gap: 3px; padding: 5px;
+  border: 1px solid #4a4a9a; border-radius: 6px; background: #0d0d1f; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+.party-spell-option { padding: 4px 8px; border: 1px solid #34346a; border-radius: 4px; background: #14142e; color: #dcd8ff; font-size: 0.78rem; text-align: left; cursor: pointer; white-space: nowrap; }
+.party-spell-option:hover, .party-spell-option:focus-visible { border-color: #8f8aff; background: #25254f; color: #fff; }

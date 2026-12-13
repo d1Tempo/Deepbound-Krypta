@@ -97,11 +97,53 @@ const CombatRules = (function () {
     return { natural, hit, crit, fumble, damage };
   }
 
+  // Quem a magia atinge: o alvo ('single'), todos da casa dele ('cell') ou todos na linha reta à frente ('line'). alive: inimigos vivos.
+  function spellTargets(spell, target, alive, distanceOf) {
+    if (spell.area === 'cell') return alive.filter(o => o.x === target.x && o.y === target.y);
+    if (spell.area === 'line') return alive.filter(o => { const d = distanceOf(o); return d !== null && d <= MAX_RANGE; });
+    return [target];
+  }
+
+  // Rola uma magia contra uma lista de inimigos. caster: { attackBonus, saveDc }. Devolve [{ enemy, hit, crit, fumble, saved, damage }].
+  //  'attack': d20 + bônus contra a CA (20 natural: crítico, dados em dobro; 1 natural erra); só o primeiro inimigo da lista é alvo.
+  //  'auto': Dardo Mágico, nunca erra: cada dardo é "dice + bonus".  'save': teste de Destreza do inimigo contra a CD; dano rolado uma vez.
+  function resolveSpell(spell, caster, enemies, rng) {
+    const random = rng || Math.random;
+    const dice = n => PartyInventory.rollDice(n, random);
+    const out = [];
+    if (spell.roll === 'attack') {
+      const e = enemies[0];
+      const type = EnemyCatalog.get(e.typeId);
+      const natural = 1 + Math.floor(random() * 20);
+      const crit = natural === 20, fumble = natural === 1;
+      const hit = crit || (!fumble && natural + caster.attackBonus >= type.ac);
+      let damage = 0;
+      if (hit) damage = Math.max(1, dice(spell.dice) + (crit ? dice(spell.dice) : 0));
+      out.push({ enemy: e, hit, crit, fumble, saved: false, damage });
+    } else if (spell.roll === 'auto') {
+      const e = enemies[0];
+      let damage = 0;
+      for (let i = 0; i < (spell.darts || 1); i++) damage += dice(spell.dice) + (spell.bonus || 0);
+      out.push({ enemy: e, hit: true, crit: false, fumble: false, saved: false, damage });
+    } else {
+      const base = dice(spell.dice);
+      for (const e of enemies) {
+        const type = EnemyCatalog.get(e.typeId);
+        const dexMod = Math.floor(((type.dex || 10) - 10) / 2);
+        const natural = 1 + Math.floor(random() * 20);
+        const saved = natural + dexMod >= caster.saveDc;
+        const damage = saved ? (spell.onSave === 'half' ? Math.floor(base / 2) : 0) : base;
+        out.push({ enemy: e, hit: damage > 0, crit: false, fumble: false, saved, damage });
+      }
+    }
+    return out;
+  }
+
   // Quão forte foi o golpe, para dizer ao jogador sem números: 'light' (menos de 25% da vida do inimigo), 'medium' ou 'heavy' (50% ou mais).
   function severity(damage, enemyMaxHp) {
     const f = damage / enemyMaxHp;
     return f >= 0.5 ? 'heavy' : (f >= 0.25 ? 'medium' : 'light');
   }
 
-  return { FRONT_ROW_SIZE, canStrike, MAX_RANGE, profile, distanceAhead, canReach, resolve, severity };
+  return { FRONT_ROW_SIZE, canStrike, MAX_RANGE, profile, distanceAhead, canReach, resolve, resolveSpell, spellTargets, severity };
 })();

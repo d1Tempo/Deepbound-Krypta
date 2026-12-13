@@ -18,7 +18,8 @@ const PartyHud = (function () {
   let root = null;
   let titleEl = null;
   let escBound = false;
-  let swapFrom = null;        // posição escolhida no botão ⇄ (modo de troca por cliques)
+  let swapFrom = null;              // posição escolhida no botão ⇄ (modo de troca por cliques)
+  let spellMenuFor = null;          // posição do personagem com a lista de magias aberta
   let drag = null;            // arrasto em andamento: { index, startX, startY, active, ghost, src }
   let justDragged = false;    // o fim de um arrasto não conta como clique de seleção
   const DRAG_THRESHOLD = 6;   // pixels de movimento para começar a arrastar
@@ -352,6 +353,37 @@ const PartyHud = (function () {
     });
     slot.appendChild(attackBtn);
 
+    // Botão ✦: quem conjura abre a lista das suas magias de ataque (truques e magias de 1º nível); escolher uma lança a magia no alvo atual.
+    const spells = typeof SpellCatalog !== 'undefined' ? SpellCatalog.forMember(member) : [];
+    if (spells.length) {
+      const spellBtn = el('button', 'party-spell-btn', '✦');
+      spellBtn.setAttribute('type', 'button');
+      spellBtn.setAttribute('title', I18n.t('spell.button.title'));
+      spellBtn.setAttribute('aria-label', I18n.t('spell.button.title') + ': ' + ch.identity.name);
+      spellBtn.addEventListener('click', ev => {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        spellMenuFor = spellMenuFor === index ? null : index;
+        render();
+      });
+      slot.appendChild(spellBtn);
+      if (spellMenuFor === index) {
+        const menu = el('div', 'party-spell-menu');
+        for (const sp of spells) {
+          const opt = el('button', 'party-spell-option', sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost);
+          opt.setAttribute('type', 'button');
+          opt.setAttribute('title', sp.description);
+          opt.addEventListener('click', ev => {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            spellMenuFor = null;
+            render();
+            if (typeof Combat !== 'undefined') Combat.cast(index, sp.id);
+          });
+          menu.appendChild(opt);
+        }
+        slot.appendChild(menu);
+      }
+    }
+
     const bars = el('div', 'party-bars');
     bars.appendChild(buildBar('hp', 'Vida', ch.progress.hp, d.maxHp));
     bars.appendChild(buildBar('fp', 'Fadiga', ch.progress.fp, d.maxFp));
@@ -445,6 +477,7 @@ const PartyHud = (function () {
       document.addEventListener('keydown', ev => {
         if (!ev || ev.key !== 'Escape') return;
         if (swapFrom !== null) { swapFrom = null; updateSwapMarks(); }
+        if (spellMenuFor !== null) { spellMenuFor = null; render(); }
         PartyState.closeSheet();
       });
     }

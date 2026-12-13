@@ -254,6 +254,13 @@ const PartyInventory = (function () {
   function castScroll(readerIndex, e, rng) {
     const reader = PartyState.getMember(readerIndex);
     const members = PartyState.getMembers();
+    // Pergaminhos de ataque (Dardo Mágico, Bola de Fogo, Bola de Gelo, Relâmpago): só com inimigo à frente e ao alcance; senão não se gasta.
+    if (typeof SpellCatalog !== 'undefined' && SpellCatalog.has(e.spell)) {
+      if (typeof Combat === 'undefined') return { ok: false, reason: 'unknown_effect', kind: 'attack' };
+      const r = Combat.cast(readerIndex, e.spell, null, { scroll: true, rng });
+      if (!r.ok) return { ok: false, reason: r.reason, kind: 'attack' };
+      return { ok: true, result: { kind: 'attack_spell', spell: e.spell, silent: true } };
+    }
     if (e.spell === 'cure_wounds') {
       // Cura quem está mais ferido (menor fração de Vida); empate: o de menor posição.
       let target = -1, worst = 1;

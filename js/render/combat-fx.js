@@ -3,7 +3,8 @@
  * Efeitos de combate desenhados sobre a visão da masmorra, numa camada própria (não captura o mouse):
  *   'blood'  sangue jorrando na diagonal: ataque bem-sucedido
  *   'wind'   vento passando na diagonal: ataque que errou
- * (Etapa seguinte: efeitos mágicos: bola de fogo, dardo mágico, bola de gelo, raio...)
+ *   'arcane' dardos de energia | 'fire' bola de fogo e explosão | 'ice' estilhaços de gelo | 'lightning' raio do alto | 'holy' coluna de luz
+ *   (efeitos mágicos: saem de baixo, do centro da equipe, e atingem cada ponto em opts.targets = [{ x, y }] (0 a 1 da tela); opts.big = área)
  * CombatFx.play(kind, { from: 'enemy' | 'party', ox, oy }):
  *   from 'enemy' (padrão): o inimigo atacou a equipe; o efeito cruza a tela inteira, do alto à esquerda para baixo à direita.
  *   from 'party': a equipe atacou; o efeito sai do ponto (ox, oy) (0 a 1 da tela; padrão o centro) e segue a diagonal oposta.
@@ -11,7 +12,7 @@
  * drawOn(contexto, largura, altura, efeito, tempo) não depende do DOM, para poder ser testado.
  */
 const CombatFx = (function () {
-  const DURATION = { blood: 900, wind: 650 };
+  const DURATION = { blood: 900, wind: 650, arcane: 850, fire: 1000, ice: 900, lightning: 750, holy: 950 };
   const BLOOD_PARTICLES = 90;
   const WIND_STREAKS = 10;
 
@@ -105,6 +106,170 @@ const CombatFx = (function () {
     c.restore();
   }
 
+
+  // --- Efeitos mágicos -------------------------------------------------------------------------------------------------------------
+  function pointsOf(fx, W, H) {
+    const list = (fx.targets && fx.targets.length ? fx.targets : [{ x: fx.ox === undefined ? 0.5 : fx.ox, y: fx.oy === undefined ? 0.5 : fx.oy }]);
+    return list.map(p => ({ x: p.x * W, y: p.y * H }));
+  }
+  function glow(c, x, y, r, rgb, a) {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(' + rgb + ', ' + a.toFixed(3) + ')');
+    g.addColorStop(0.4, 'rgba(' + rgb + ', ' + (a * 0.55).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(' + rgb + ', 0)');
+    c.fillStyle = g;
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+  }
+  function tint(c, W, H, rgb, a) { if (a > 0.01) { c.fillStyle = 'rgba(' + rgb + ', ' + a.toFixed(3) + ')'; c.fillRect(0, 0, W, H); } }
+  // Posição do projétil (origem embaixo, no centro) até o alvo, com uma curva suave.
+  function flight(W, H, p, k, bend) {
+    const sx = 0.5 * W, sy = 0.98 * H;
+    const e = easeOut(k);
+    return { x: sx + (p.x - sx) * e + Math.sin(k * Math.PI) * bend * W, y: sy + (p.y - sy) * e };
+  }
+
+  function drawArcane(c, W, H, fx, t) {
+    const pts = pointsOf(fx, W, H);
+    c.save();
+    const darts = pts.length === 1 ? 3 : 1;
+    pts.forEach((p, pi) => {
+      for (let d = 0; d < darts; d++) {
+        const delay = d * 0.09 + pi * 0.04;
+        const k = (t - delay) / 0.4;
+        const bend = (d - (darts - 1) / 2) * 0.12;
+        if (k > 0 && k < 1) {
+          for (let tr = 0; tr < 7; tr++) {            // rastro
+            const q = flight(W, H, p, Math.max(0, k - tr * 0.045), bend);
+            glow(c, q.x, q.y, 14 - tr * 1.5, '170, 130, 255', 0.5 - tr * 0.06);
+          }
+          const q = flight(W, H, p, k, bend);
+          glow(c, q.x, q.y, 20, '235, 220, 255', 0.95);
+        } else if (k >= 1) {
+          const age = (t - delay - 0.4) / 0.45;      // faíscas da chegada
+          if (age < 1) {
+            glow(c, p.x, p.y, 40 * (1 - age) + 10, '190, 150, 255', 0.7 * (1 - age));
+            for (let i = 0; i < 10; i++) {
+              const a = rnd(fx.seed, d * 31 + pi * 7 + i) * Math.PI * 2, r = (14 + 46 * rnd(fx.seed, d * 31 + pi * 7 + i + 99)) * easeOut(age);
+              glow(c, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 5, '230, 210, 255', 0.9 * (1 - age));
+            }
+          }
+        }
+      }
+    });
+    c.restore();
+  }
+
+  function drawFire(c, W, H, fx, t) {
+    const pts = pointsOf(fx, W, H);
+    const R = (fx.big ? 0.16 : 0.09) * W;
+    c.save();
+    pts.forEach((p, pi) => {
+      const k = t / 0.32;
+      if (k < 1) {
+        for (let tr = 0; tr < 8; tr++) {
+          const q = flight(W, H, p, Math.max(0, k - tr * 0.05), 0);
+          glow(c, q.x, q.y, 22 - tr * 2, '255, 140, 30', 0.55 - tr * 0.05);
+        }
+        const q = flight(W, H, p, k, 0);
+        glow(c, q.x, q.y, 30, '255, 235, 150', 1);
+      } else {
+        const age = (t - 0.32) / 0.68;
+        const grow = easeOut(Math.min(1, age / 0.5));
+        glow(c, p.x, p.y, R * (0.4 + grow), '255, 110, 20', 0.95 * (1 - age));
+        glow(c, p.x, p.y, R * 0.6 * (0.5 + grow), '255, 240, 170', 0.9 * (1 - age));
+        for (let i = 0; i < (fx.big ? 34 : 18); i++) {       // brasas subindo
+          const a = rnd(fx.seed, i + pi * 50) * Math.PI * 2, sp = (0.4 + rnd(fx.seed, i + pi * 50 + 77)) * R;
+          const x = p.x + Math.cos(a) * sp * easeOut(age), y = p.y + Math.sin(a) * sp * easeOut(age) - age * 0.18 * H;
+          glow(c, x, y, 6 + 6 * rnd(fx.seed, i + 5), '255, 170, 50', 0.85 * (1 - age));
+        }
+      }
+    });
+    tint(c, W, H, '255, 120, 20', t > 0.3 ? 0.28 * Math.max(0, 1 - (t - 0.3) / 0.35) : 0);
+    c.restore();
+  }
+
+  function drawIce(c, W, H, fx, t) {
+    const pts = pointsOf(fx, W, H);
+    const R = (fx.big ? 0.15 : 0.085) * W;
+    c.save();
+    pts.forEach((p, pi) => {
+      const k = t / 0.3;
+      if (k < 1) {
+        const q = flight(W, H, p, k, 0), q0 = flight(W, H, p, Math.max(0, k - 0.12), 0);
+        c.strokeStyle = 'rgba(200, 245, 255, 0.9)'; c.lineWidth = 8; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(q0.x, q0.y); c.lineTo(q.x, q.y); c.stroke();
+        glow(c, q.x, q.y, 22, '170, 235, 255', 0.9);
+      } else {
+        const age = (t - 0.3) / 0.7;
+        glow(c, p.x, p.y, R * (0.5 + easeOut(Math.min(1, age / 0.4))), '150, 225, 255', 0.8 * (1 - age));
+        const n = fx.big ? 16 : 10;
+        for (let i = 0; i < n; i++) {                           // estilhaços em estrela
+          const a = (i / n) * Math.PI * 2 + rnd(fx.seed, i + pi * 40) * 0.3;
+          const len = R * (0.7 + 0.8 * rnd(fx.seed, i + pi * 40 + 9)) * easeOut(Math.min(1, age / 0.5));
+          c.fillStyle = 'rgba(225, 250, 255, ' + (0.9 * (1 - age)).toFixed(3) + ')';
+          c.beginPath();
+          c.moveTo(p.x + Math.cos(a) * len, p.y + Math.sin(a) * len);
+          c.lineTo(p.x + Math.cos(a + 0.12) * len * 0.35, p.y + Math.sin(a + 0.12) * len * 0.35);
+          c.lineTo(p.x + Math.cos(a - 0.12) * len * 0.35, p.y + Math.sin(a - 0.12) * len * 0.35);
+          c.closePath(); c.fill();
+        }
+        for (let i = 0; i < 14; i++) {                          // flocos caindo
+          const x = p.x + (rnd(fx.seed, i + 200 + pi) - 0.5) * 2.2 * R, y = p.y - R + age * 1.6 * R + rnd(fx.seed, i + 300) * R * 0.6;
+          glow(c, x, y, 4, '235, 250, 255', 0.8 * (1 - age));
+        }
+      }
+    });
+    tint(c, W, H, '120, 210, 255', t > 0.28 ? 0.22 * Math.max(0, 1 - (t - 0.28) / 0.4) : 0);
+    c.restore();
+  }
+
+  function zigzag(fx, i, x0, y0, x1, y1, W) {
+    const pts = [{ x: x0, y: y0 }]; const n = 9;
+    for (let k = 1; k < n; k++) {
+      const f = k / n;
+      pts.push({ x: x0 + (x1 - x0) * f + (rnd(fx.seed, i * 40 + k) - 0.5) * 0.09 * W, y: y0 + (y1 - y0) * f });
+    }
+    pts.push({ x: x1, y: y1 });
+    return pts;
+  }
+  function drawLightning(c, W, H, fx, t) {
+    const pts = pointsOf(fx, W, H);
+    c.save();
+    tint(c, W, H, '235, 240, 255', t < 0.2 ? 0.55 * (1 - t / 0.2) : 0);
+    if (t < 0.65) {
+      const flick = Math.floor(t * 18) % 2 === 0 ? 1 : 0.55;           // pisca
+      pts.forEach((p, pi) => {
+        const bolt = zigzag(fx, pi + Math.floor(t * 9), p.x + (rnd(fx.seed, pi) - 0.5) * 0.08 * W, 0, p.x, p.y, W);
+        for (const [w, col] of [[16, 'rgba(120, 160, 255, ' + (0.35 * flick) + ')'], [7, 'rgba(180, 210, 255, ' + (0.7 * flick) + ')'], [3, 'rgba(255, 255, 255, ' + flick + ')']]) {
+          c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round';
+          c.beginPath(); bolt.forEach((q, i) => (i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y))); c.stroke();
+        }
+        glow(c, p.x, p.y, 0.07 * W, '190, 215, 255', 0.8 * flick);
+      });
+    }
+    if (t > 0.3) pts.forEach(p => { const age = (t - 0.3) / 0.7; for (let i = 0; i < 8; i++) { const a = rnd(fx.seed, i + 400) * Math.PI * 2, r = 50 * easeOut(age); glow(c, p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 5, '200, 225, 255', 0.8 * (1 - age)); } });
+    c.restore();
+  }
+
+  function drawHoly(c, W, H, fx, t) {
+    const pts = pointsOf(fx, W, H);
+    c.save();
+    pts.forEach((p, pi) => {
+      const open = Math.min(1, t / 0.2), close = t > 0.55 ? 1 - (t - 0.55) / 0.45 : 1;
+      const w = (0.05 + 0.04 * Math.sin(t * 20)) * W * open * close + 6;
+      const g = c.createLinearGradient(p.x - w, 0, p.x + w, 0);
+      g.addColorStop(0, 'rgba(255, 230, 140, 0)'); g.addColorStop(0.5, 'rgba(255, 250, 220, ' + (0.9 * close).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255, 230, 140, 0)');
+      c.fillStyle = g; c.fillRect(p.x - w, 0, w * 2, p.y + 14);
+      glow(c, p.x, p.y, 0.09 * W * close + 8, '255, 225, 120', 0.9 * close);
+      for (let i = 0; i < 16; i++) {                           // centelhas subindo
+        const x = p.x + (rnd(fx.seed, i + pi * 30) - 0.5) * 0.14 * W, y = p.y - ((t * 0.5 + rnd(fx.seed, i + 50)) % 1) * 0.35 * H;
+        glow(c, x, y, 4, '255, 245, 190', 0.85 * close);
+      }
+    });
+    tint(c, W, H, '255, 235, 150', t < 0.3 ? 0.22 * (1 - t / 0.3) : 0);
+    c.restore();
+  }
+
   // Desenha um efeito no instante "now" (ms). Devolve true enquanto ele não terminou.
   function drawOn(c, W, H, fx, now) {
     const dur = DURATION[fx.kind];
@@ -113,6 +278,11 @@ const CombatFx = (function () {
     if (t < 0 || t >= 1) return false;
     if (fx.kind === 'wind') drawWind(c, W, H, fx, t);
     else if (fx.kind === 'blood') drawBlood(c, W, H, fx, t);
+    else if (fx.kind === 'arcane') drawArcane(c, W, H, fx, t);
+    else if (fx.kind === 'fire') drawFire(c, W, H, fx, t);
+    else if (fx.kind === 'ice') drawIce(c, W, H, fx, t);
+    else if (fx.kind === 'lightning') drawLightning(c, W, H, fx, t);
+    else if (fx.kind === 'holy') drawHoly(c, W, H, fx, t);
     return true;
   }
 
@@ -146,7 +316,7 @@ const CombatFx = (function () {
   function play(kind, opts) {
     if (!DURATION[kind]) return null;
     const o = opts || {};
-    const fx = { kind, start: clock(), from: o.from === 'party' ? 'party' : 'enemy', ox: o.ox, oy: o.oy, seed: seedCounter++ };
+    const fx = { kind, start: clock(), from: o.from === 'party' ? 'party' : 'enemy', ox: o.ox, oy: o.oy, targets: o.targets || null, big: Boolean(o.big), seed: seedCounter++ };
     active.push(fx);
     schedule();
     return fx;
