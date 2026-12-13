@@ -75,6 +75,12 @@ const ItemCatalog = (function () {
   // Poção de Vigor e Ração: recuperam Fadiga (regra própria do jogo, a calibrar).
   items.potion_vigor = Object.freeze({ id: 'potion_vigor', name: 'Poção de Vigor', type: 'potion', slot: 'hand', weight: 0.5, stackable: true, maxStack: 5, icon: 'assets/items/potion_vigor.png', effect: Object.freeze({ kind: 'restore_fp', amount: 10 }) });
   items.ration = Object.freeze({ id: 'ration', name: 'Ração', type: 'food', slot: 'bag', weight: 2, stackable: true, maxStack: 5, icon: 'assets/items/ration.png', effect: Object.freeze({ kind: 'restore_fp', amount: 6 }) });
+  // Pergaminhos mágicos (regra própria do jogo): item de bolsa, lido por quem CONJURA (classe com magia e nível suficiente).
+  // O pergaminho se gasta ao ser lido. effect.kind 'cast' + spell: cure_wounds (cura o mais ferido da equipe), restore_vigor
+  // (devolve Fadiga a toda a equipe), detect_hidden (revela no mapa as passagens secretas e os itens escondidos).
+  items.scroll_healing = Object.freeze({ id: 'scroll_healing', name: 'Pergaminho de Curar Ferimentos', type: 'scroll', slot: 'bag', weight: 0.1, stackable: true, maxStack: 5, icon: 'assets/items/scroll_healing.png', effect: Object.freeze({ kind: 'cast', spell: 'cure_wounds', dice: '1d8' }) });
+  items.scroll_vigor = Object.freeze({ id: 'scroll_vigor', name: 'Pergaminho de Vigor', type: 'scroll', slot: 'bag', weight: 0.1, stackable: true, maxStack: 5, icon: 'assets/items/scroll_vigor.png', effect: Object.freeze({ kind: 'cast', spell: 'restore_vigor', amount: 5 }) });
+  items.scroll_detect = Object.freeze({ id: 'scroll_detect', name: 'Pergaminho de Detectar o Oculto', type: 'scroll', slot: 'bag', weight: 0.1, stackable: true, maxStack: 5, icon: 'assets/items/scroll_detect.png', effect: Object.freeze({ kind: 'cast', spell: 'detect_hidden' }) });
   // Peças complementares da silhueta (elmo, amuleto, braceletes, luvas, grevas, botas, anel). acBonus: só as reforçadas (de ferro)
   // somam +1 de Classe de Armadura (proposta, a calibrar). O teto de CA está em EquipmentRules.AC_CAP.
   const PIECE_LIST = [

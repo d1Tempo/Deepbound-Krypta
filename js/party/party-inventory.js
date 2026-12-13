@@ -228,6 +228,47 @@ const PartyInventory = (function () {
     return total;
   }
 
+  // Efeitos dos pergaminhos. Devolve { ok:false, reason, kind } se não há o que fazer (o pergaminho não se gasta)
+  // ou { ok:true, result } com o efeito já aplicado. O leitor é o dono da bolsa.
+  function castScroll(readerIndex, e, rng) {
+    const reader = PartyState.getMember(readerIndex);
+    const members = PartyState.getMembers();
+    if (e.spell === 'cure_wounds') {
+      // Cura quem está mais ferido (menor fração de Vida); empate: o de menor posição.
+      let target = -1, worst = 1;
+      members.forEach((mem, i) => {
+        if (!mem) return;
+        const frac = mem.character.progress.hp / mem.derived.maxHp;
+        if (frac < worst) { worst = frac; target = i; }
+      });
+      if (target < 0) return { ok: false, reason: 'already_full', kind: 'hp' };
+      const t = members[target];
+      const mod = reader.derived.abilities[reader.derived.spellcasting.ability].mod;
+      const amount = Math.min(Math.max(1, rollDice(e.dice, rng) + mod), t.derived.maxHp - t.character.progress.hp);
+      t.character.progress.hp += amount;
+      return { ok: true, result: { kind: 'hp', spell: e.spell, amount, targetIndex: target } };
+    }
+    if (e.spell === 'restore_vigor') {
+      let healed = 0, total = 0;
+      for (const mem of members) {
+        if (!mem) continue;
+        const room = mem.derived.maxFp - mem.character.progress.fp;
+        if (room <= 0) continue;
+        const gain = Math.min(e.amount, room);
+        mem.character.progress.fp += gain;
+        healed++; total += gain;
+      }
+      if (healed === 0) return { ok: false, reason: 'already_full', kind: 'fp' };
+      return { ok: true, result: { kind: 'fp', spell: e.spell, amount: total, members: healed } };
+    }
+    if (e.spell === 'detect_hidden') {
+      const found = typeof detectHiddenOnMap === 'function' ? detectHiddenOnMap() : { passages: 0, items: 0 };
+      if (found.passages + found.items === 0) return { ok: false, reason: 'nothing_hidden', kind: 'detect' };
+      return { ok: true, result: { kind: 'detect', spell: e.spell, passages: found.passages, items: found.items } };
+    }
+    return { ok: false, reason: 'unknown_effect' };
+  }
+
   // Beber ou comer um item da bolsa: o efeito vale para o dono da bolsa e o item é consumido.
   // Não gasta o item se não houver nada a recuperar (Vida ou Fadiga já cheias).
   function use(memberIndex, bagSlot, rng) {
@@ -241,7 +282,13 @@ const PartyInventory = (function () {
     const prog = m.character.progress;
     const e = item.effect;
     let amount;
-    if (e.kind === 'heal') {
+    let cast = null;
+    if (e.kind === 'cast') {
+      // Pergaminho: só quem conjura (classe com magia e nível suficiente) consegue ler. Sem efeito possível, não se gasta.
+      if (!m.derived || !m.derived.spellcasting) return { ok: false, reason: 'cannot_cast', itemId: item.id };
+      cast = castScroll(memberIndex, e, rng);
+      if (!cast.ok) return Object.assign({ itemId: item.id }, cast);
+    } else if (e.kind === 'heal') {
       const room = m.derived.maxHp - prog.hp;
       if (room <= 0) return { ok: false, reason: 'already_full', kind: 'hp' };
       amount = Math.min(rollDice(e.dice, rng) + (e.bonus || 0), room);
@@ -257,6 +304,7 @@ const PartyInventory = (function () {
     if (ref && typeof ref === 'object' && Number.isInteger(ref.count) && ref.count > 1) inv[bagSlot] = { id: item.id, count: ref.count - 1 };
     else inv.splice(bagSlot, 1);
     finish();
+    if (cast) return Object.assign({ ok: true, itemId: item.id }, cast.result);
     return { ok: true, kind: e.kind === 'heal' ? 'hp' : 'fp', amount, itemId: item.id };
   }
 

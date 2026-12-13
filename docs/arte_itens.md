@@ -39,8 +39,10 @@ Cada item do jogo usa **até duas imagens**. O nome do arquivo é sempre o **id 
 
 **Poções e comida (3):** `potion_healing` (Poção de Cura), `potion_vigor` (Poção de Vigor), `ration` (Ração)
 
+**Pergaminhos mágicos (3):** `scroll_healing` (Pergaminho de Curar Ferimentos), `scroll_vigor` (Pergaminho de Vigor), `scroll_detect` (Pergaminho de Detectar o Oculto)
+
 ## 5. O que NÃO está aqui
 
 - **Chaves, Mapa Encantado e moedas** têm desenho próprio no chão (`assets/keys/` e `assets/objects/`) e não passam por este sistema.
-- **Pergaminhos e itens mágicos** ainda não existem. Quando existirem, cada um terá um id novo, e valem as mesmas duas imagens.
+- **Itens mágicos** (com bônus) ainda não existem. Quando existirem, cada um terá um id novo, e valem as mesmas duas imagens.
 - **Retratos dos personagens** (`assets/portraits/`) são arte sua e não mudam.

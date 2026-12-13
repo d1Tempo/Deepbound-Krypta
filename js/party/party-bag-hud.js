@@ -47,11 +47,30 @@ const PartyBagHud = (function () {
     else toast(failureMessage(result.reason), 'warn');
   }
 
+  function scrollToast(member, item, result) {
+    const name = member.character.identity.name;
+    const p = { name, item: item.name };
+    if (result.ok) {
+      if (result.kind === 'hp') {
+        const t = PartyState.getMember(result.targetIndex);
+        toast(I18n.t('scroll.heal', Object.assign(p, { target: t ? t.character.identity.name : name, amount: result.amount })), 'success');
+      } else if (result.kind === 'fp') toast(I18n.t('scroll.vigor', p), 'success');
+      else toast(I18n.t('scroll.detect', p), 'success');
+    } else if (result.reason === 'cannot_cast') toast(I18n.t('scroll.cannot', p), 'warn');
+    else if (result.reason === 'already_full') toast(I18n.t(result.kind === 'hp' ? 'scroll.heal.none' : 'scroll.vigor.none', p), 'info');
+    else if (result.reason === 'nothing_hidden') toast(I18n.t('scroll.detect.none', p), 'info');
+    else toast(I18n.t('scroll.failed', p), 'warn');
+  }
+
   function useFromBag(memberIndex, bagSlot, item) {
     const member = PartyState.getMember(memberIndex);
     if (!member) return;
     const name = member.character.identity.name;
     const result = PartyInventory.use(memberIndex, bagSlot);
+    if (item.type === 'scroll') {
+      scrollToast(member, item, result);
+      return;
+    }
     if (result.ok) {
       const verb = item.type === 'food' ? ' comeu ' : ' bebeu ';
       toast(name + verb + item.name + ' e recuperou ' + result.amount + (result.kind === 'hp' ? ' de Vida.' : ' de Fadiga.'), 'success');
@@ -83,7 +102,7 @@ const PartyBagHud = (function () {
     if (isMap) title += ' — clique para ' + (mapOpen() ? 'fechar o mapa' : 'abrir o mapa da masmorra');
     else if (isCoin) title += ': ' + count + ' (máximo ' + item.maxStack + ')';
     else if (equippable) title += wearable ? ' — clique para vestir' : ' — clique para segurar';
-    else if (usable) title += (count > 1 ? ' ×' + count : '') + (item.type === 'food' ? ' — clique para comer' : ' — clique para beber');
+    else if (usable) title += (count > 1 ? ' ×' + count : '') + (item.type === 'food' ? ' — clique para comer' : (item.type === 'scroll' ? I18n.t('scroll.read.title') : ' — clique para beber'));
     slot.setAttribute('title', title);
 
     if (item.icon) {

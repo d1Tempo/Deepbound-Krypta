@@ -1,17 +1,17 @@
 /**
  * js/items/loot-tables.js
  * Dados puros do sorteio dos itens encontrados na masmorra (diretriz 18 do README). Valores em proposta, a calibrar.
- * Dois grupos: SUPRIMENTOS (rações, em todo mapa) e TESOUROS (armas, peças de armadura, poções e, no futuro, pergaminhos),
+ * Dois grupos: SUPRIMENTOS (rações, em todo mapa) e TESOUROS (armas, peças de armadura, poções e pergaminhos mágicos),
  * que são RAROS: aparecem a cada duas ou três masmorras.
  * Moedas, chaves e o Mapa Encantado NÃO entram aqui (têm o seu próprio sorteio no gerador).
  * Cada entrada: { id, weight, minMap?, maxPerMap? }. O id é o do catálogo (ItemCatalog). A raridade é a lista em que o item está.
- * Itens mágicos (com bônus) e pergaminhos ainda não existem: a lista "magical" está vazia, e o sorteio cai para "rare".
+ * Itens mágicos (com bônus) ainda não existem: a lista "magical" está vazia, e o sorteio cai para "rare".
  */
 const LootTables = {
   // Suprimentos: aparecem em TODO mapa (a comida é o jeito seguro de recuperar Fadiga).
   SUPPLIES: [{ id: 'ration', count: 3 }],
 
-  // Tesouros: armas, peças de armadura, poções e (no futuro) pergaminhos. Raros: a chance por mapa é pequena, mas depois de
+  // Tesouros: armas, peças de armadura, poções e pergaminhos. Raros: a chance por mapa é pequena, mas depois de
   // "pityAfter" mapas seguidos sem tesouro, o mapa seguinte TEM um (nunca mais de 2 mapas seguidos sem). Com chance 0,25 dá um
   // tesouro a cada 2,3 mapas em média. Quando há tesouro, "extraChance" é a chance de vir um segundo.
   TREASURE: { chance: 0.25, pityAfter: 2, extraChance: 0.15 },
@@ -42,7 +42,7 @@ const LootTables = {
       { id: 'leather', weight: 5 }, { id: 'padded', weight: 4 }, { id: 'leather_boots', weight: 5 }, { id: 'leather_gloves', weight: 5 }, { id: 'copper_ring', weight: 4 }
     ],
     uncommon: [
-      { id: 'potion_vigor', weight: 34 },
+      { id: 'potion_vigor', weight: 34 }, { id: 'scroll_healing', weight: 14 }, { id: 'scroll_vigor', weight: 10 },
       { id: 'longsword', weight: 8 }, { id: 'rapier', weight: 6 }, { id: 'shortbow', weight: 6 }, { id: 'light_crossbow', weight: 5 },
       { id: 'battleaxe', weight: 5 }, { id: 'warhammer', weight: 5 },
       { id: 'studded_leather', weight: 6 }, { id: 'hide', weight: 5 }, { id: 'chain_shirt', weight: 5 }, { id: 'shield', weight: 6, maxPerMap: 1 },
@@ -50,7 +50,7 @@ const LootTables = {
       { id: 'bronze_amulet', weight: 4, maxPerMap: 1 }
     ],
     rare: [
-      { id: 'greatsword', weight: 10 }, { id: 'longbow', weight: 8 }, { id: 'hand_crossbow', weight: 6 },
+      { id: 'scroll_detect', weight: 8 }, { id: 'greatsword', weight: 10 }, { id: 'longbow', weight: 8 }, { id: 'hand_crossbow', weight: 6 },
       { id: 'scale_mail', weight: 6, minMap: 3, maxPerMap: 1 }, { id: 'breastplate', weight: 6, minMap: 3, maxPerMap: 1 },
       { id: 'ring_mail', weight: 6, minMap: 3, maxPerMap: 1 }, { id: 'half_plate', weight: 4, minMap: 4, maxPerMap: 1 },
       { id: 'chain_mail', weight: 4, minMap: 4, maxPerMap: 1 }, { id: 'splint', weight: 3, minMap: 5, maxPerMap: 1 }, { id: 'plate', weight: 2, minMap: 5, maxPerMap: 1 }

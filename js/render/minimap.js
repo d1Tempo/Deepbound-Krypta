@@ -122,6 +122,26 @@ function renderMinimapOnTarget(targetCanvas, miniCtx) {
     miniCtx.restore();
   }
 
+  // Itens do chão revelados por um Pergaminho de Detectar o Oculto: losango na cor da raridade (somem quando coletados).
+  const TIER_COLORS = { common: '#c9d1d9', uncommon: '#56d364', rare: '#58a6ff', magical: '#d2a8ff' };
+  for (const it of itemsOnFloor) {
+    if (it.collected) continue;
+    if (!it.detected) continue;
+    const ix = (it.x + 0.5) * cellSize;
+    const iy = (it.y + 0.5) * cellSize;
+    const r = cellSize * 0.34;
+    miniCtx.save();
+    miniCtx.beginPath();
+    miniCtx.moveTo(ix, iy - r); miniCtx.lineTo(ix + r, iy); miniCtx.lineTo(ix, iy + r); miniCtx.lineTo(ix - r, iy);
+    miniCtx.closePath();
+    miniCtx.fillStyle = TIER_COLORS[it.tier] || TIER_COLORS.common;
+    miniCtx.fill();
+    miniCtx.strokeStyle = '#0d1117';
+    miniCtx.lineWidth = 1;
+    miniCtx.stroke();
+    miniCtx.restore();
+  }
+
   for (const btn of wallButtons) {
     const adjFog = revealAllCheat ? FOG_VISIBLE : fogGrid[btn.adjY][btn.adjX];
     if (adjFog === FOG_UNSEEN) continue;

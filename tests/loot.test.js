@@ -54,7 +54,7 @@ check('nenhum item aparece em duas raridades', new Set(tableIds.map(x => x[1].id
 check('pesos positivos e limites coerentes', tableIds.every(([t, e]) => e.weight > 0 && (e.minMap === undefined || e.minMap >= 1) && (e.maxPerMap === undefined || e.maxPerMap >= 1)));
 check('os suprimentos existem no catálogo', LootTables.SUPPLIES.every(s => ItemCatalog.has(s.id) && s.count >= 1));
 check('chaves, Mapa e moedas NÃO estão nas tabelas', tableIds.every(([t, e]) => !['key_iron', 'key_gold', 'enchanted_map', 'gold_coin'].includes(e.id)));
-check('os tesouros são armas, armaduras, peças, escudo e poções (nada de comida nem de moeda)', tableIds.every(([t, e]) => ['weapon', 'armor', 'piece', 'shield', 'potion'].includes(ItemCatalog.get(e.id).type)));
+check('os tesouros são armas, armaduras, peças, escudo, poções e pergaminhos (nada de comida nem de moeda)', tableIds.every(([t, e]) => ['weapon', 'armor', 'piece', 'shield', 'potion', 'scroll'].includes(ItemCatalog.get(e.id).type)));
 eq('raridade de alguns itens', ['ration', 'potion_healing', 'potion_vigor', 'longsword', 'greatsword', 'plate', 'desconhecido'].map(id => LootRules.tierOf(id)), ['common', 'common', 'uncommon', 'uncommon', 'rare', 'rare', 'common']);
 check('o arquivo de idiomas tem os textos novos usados no jogo', I18n.has('loot.picked') && I18n.has('loot.tooFar'));
 

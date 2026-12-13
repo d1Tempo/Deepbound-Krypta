@@ -160,7 +160,7 @@ eq('teto de Classe de Armadura (placas 18 + escudo 2 + 3 peças = 23, limitado a
 check('todo item tem peso numérico não negativo', ItemCatalog.all().every(i => typeof i.weight === 'number' && i.weight >= 0));
 eq('pesos do SRD (cota de malha, montante, escudo, poção de cura, adaga, placas)', ['chain_mail', 'greatsword', 'shield', 'potion_healing', 'dagger', 'plate'].map(id => ItemCatalog.get(id).weight), [55, 6, 6, 0.5, 1, 65]);
 eq('efeitos de poções e comida', ['potion_healing', 'potion_vigor', 'ration'].map(id => ItemCatalog.get(id).effect), [{ kind: 'heal', dice: '2d4', bonus: 2 }, { kind: 'restore_fp', amount: 10 }, { kind: 'restore_fp', amount: 6 }]);
-eq('só poções e comida têm efeito', ItemCatalog.all().filter(i => i.effect).map(i => i.id).sort(), ['potion_healing', 'potion_vigor', 'ration']);
+eq('só poções, comida e pergaminhos têm efeito', ItemCatalog.all().filter(i => i.effect).map(i => i.id).sort(), ['potion_healing', 'potion_vigor', 'ration', 'scroll_detect', 'scroll_healing', 'scroll_vigor']);
 eq('peso carregado dos 6 personagens iniciais (mãos + corpo + bolsa, com a ração de 2 lb)', CharacterPresets.all().map(p => CharacterProviders.build(p).derived.load.weight), [63, 57.5, 15, 7, 66, 19]);
 eq('limites de carga (5 × FOR e 10 × FOR)', CharacterPresets.all().map(p => { const l = CharacterProviders.build(p).derived.load; return l.lightLimit + '/' + l.heavyLimit; }), ['75/150', '65/130', '40/80', '40/80', '80/160', '65/130']);
 eq('todos começam sem sobrecarga', CharacterPresets.all().map(p => CharacterProviders.build(p).derived.load.level), ['light', 'light', 'light', 'light', 'light', 'light']);

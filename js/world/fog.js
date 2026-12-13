@@ -208,3 +208,25 @@ function revealHalfDungeonFromEnchantedMap() {
     }
   }
 }
+
+// Pergaminho de Detectar o Oculto: marca no minimapa as passagens secretas ainda não descobertas e os itens do chão
+// que ainda estão em casas nunca vistas. Devolve { passages, items } (quantos foram revelados agora); 0 e 0 = nada oculto (o pergaminho não se gasta).
+function detectHiddenOnMap() {
+  let passages = 0;
+  let items = 0;
+  for (const key in doors) {
+    const d = doors[key];
+    if (d && d.isSecret && !d.discoveredSecret) {
+      d.discoveredSecret = true;
+      passages++;
+    }
+  }
+  for (const it of itemsOnFloor) {
+    if (it.collected || it.detected) continue;
+    if (fogGrid[it.y] && fogGrid[it.y][it.x] !== FOG_UNSEEN) continue;   // o que já se vê no mapa não conta como oculto
+    it.detected = true;
+    items++;
+  }
+  if ((passages + items) > 0 && typeof renderMinimap === 'function') renderMinimap();
+  return { passages, items };
+}
