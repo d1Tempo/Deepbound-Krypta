@@ -14,6 +14,10 @@ const Enemies = (function () {
   let clock = () => Date.now();
   let timer = null;
   const MAX_PER_CELL = 4;
+  const DYING_MS = 750;      // quanto tempo o inimigo derrotado leva para cair e sumir
+  const HURT_MS = 260;       // quanto tempo o inimigo ferido pisca e treme
+  const listeners = [];
+  let target = null;
   const TICK_MS = 110;   // ~9 quadros por segundo: o suficiente para a animação, sem pesar
 
   function create(typeId, x, y, opts) {
@@ -26,19 +30,46 @@ const Enemies = (function () {
     if (!Number.isInteger(slot) || slot < 0 || slot >= MAX_PER_CELL || used.has(slot)) return null;   // casa cheia ou posição ocupada
     const e = { id: 'enemy-' + (++counter), typeId, x, y, slot, hp: type.hp, state: 'idle', stateSince: clock(),
       phase: o.phase !== undefined ? o.phase : (counter * 0.37) % 1,   // fase própria: dois inimigos não balançam em uníssono
-      outcome: null, fxFired: false };
+      outcome: null, fxFired: false, hurtSince: null, diedAt: null };
     list.push(e);
     ensureTimer();
+    changed();
     return e;
   }
+  function changed() { for (const fn of listeners) fn(); }
   function all() { return list.filter(e => e.hp > 0); }
+  // Para desenhar: os vivos e os que ainda estão caindo (somem depois de DYING_MS).
+  function drawable(x, y) {
+    return list.filter(e => e.x === x && e.y === y && (e.hp > 0 || e.diedAt !== null))
+      .sort((a, b) => ((b.slot >> 1) - (a.slot >> 1)) || ((a.slot & 1) - (b.slot & 1)));
+  }
   // Inimigos vivos de uma casa, na ordem de desenho: a fileira de trás primeiro, e em cada fileira a esquerda antes da direita.
   function inCell(x, y) {
     return list.filter(e => e.hp > 0 && e.x === x && e.y === y).sort((a, b) => ((b.slot >> 1) - (a.slot >> 1)) || ((a.slot & 1) - (b.slot & 1)));
   }
   function at(x, y) { return list.find(e => e.hp > 0 && e.x === x && e.y === y) || null; }
-  function clear() { list = []; stopTimer(); }
-  function remove(e) { list = list.filter(x => x !== e); if (list.length === 0) stopTimer(); }
+  function clear() { list = []; target = null; stopTimer(); changed(); }
+  function remove(e) { list = list.filter(x => x !== e); if (target === e) target = null; if (list.length === 0) stopTimer(); changed(); }
+
+  // Alvo escolhido (mostrado com uma marca no chão). Só vale enquanto o inimigo está vivo.
+  function setTarget(e) { target = e && e.hp > 0 ? e : null; }
+  function getTarget() { if (target && target.hp <= 0) target = null; return target; }
+
+  // Ferir o inimigo. Devolve { killed, hp }. Ao chegar a 0, ele cai (animação) e some depois.
+  function damage(e, amount) {
+    if (!e || e.hp <= 0 || !(amount > 0)) return { killed: false, hp: e ? e.hp : 0 };
+    e.hp = Math.max(0, e.hp - amount);
+    e.hurtSince = clock();
+    if (e.hp === 0) { e.diedAt = clock(); e.state = 'idle'; e.pending = null; if (target === e) target = null; ensureTimer(); changed(); return { killed: true, hp: 0 }; }
+    ensureTimer();
+    return { killed: false, hp: e.hp };
+  }
+  function isHurt(e, now) { return e.hurtSince !== null && (now === undefined ? clock() : now) - e.hurtSince < HURT_MS; }
+  // Progresso da queda (0 a 1), ou null se não está caindo.
+  function dyingProgress(e, now) {
+    if (e.diedAt === null) return null;
+    return Math.min(1, ((now === undefined ? clock() : now) - e.diedAt) / DYING_MS);
+  }
 
   // Inicia o ataque de um inimigo. outcome: 'hit' (acertou) ou 'miss' (errou).
   // delayMs (opcional) adia o começo: usado para o grupo atacar um depois do outro, e não todos no mesmo instante.
@@ -67,7 +98,8 @@ const Enemies = (function () {
   // Devolve true se algum inimigo mudou de quadro/estado (para redesenhar a masmorra).
   function update(now) {
     const t = now === undefined ? clock() : now;
-    for (const e of list) {
+    for (const e of list.slice()) {
+      if (e.diedAt !== null) { if (t - e.diedAt >= DYING_MS) remove(e); continue; }
       if (e.pending && t >= e.pending.at) begin(e, e.pending.outcome, e.pending.at);
       if (e.state !== 'attack') continue;
       const anim = EnemyCatalog.get(e.typeId).attack;
@@ -80,6 +112,7 @@ const Enemies = (function () {
     }
     return list.length > 0;
   }
+  function onChange(fn) { listeners.push(fn); }
 
   function tick() {
     if (!update()) return;
@@ -92,5 +125,5 @@ const Enemies = (function () {
     if (timer !== null) { clearInterval(timer); timer = null; }
   }
 
-  return { MAX_PER_CELL, create, all, at, inCell, count: (x, y) => list.filter(e => e.hp > 0 && e.x === x && e.y === y).length, clear, remove, startAttack, frameOf, update, tick, setClock: fn => { clock = fn; }, hasTimer: () => timer !== null, TICK_MS };
+  return { MAX_PER_CELL, DYING_MS, HURT_MS, create, all, drawable, setTarget, getTarget, damage, isHurt, dyingProgress, onChange, at, inCell, count: (x, y) => list.filter(e => e.hp > 0 && e.x === x && e.y === y).length, drawableCount: (x, y) => list.filter(e => e.x === x && e.y === y && (e.hp > 0 || e.diedAt !== null)).length, clear, remove, startAttack, frameOf, update, tick, setClock: fn => { clock = fn; }, hasTimer: () => timer !== null, TICK_MS };
 })();

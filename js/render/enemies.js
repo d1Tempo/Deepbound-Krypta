@@ -38,7 +38,7 @@ const ENEMY_SLOTS = [{ dx: -0.36, dz: 0.18 }, { dx: 0.36, dz: 0.18 }, { dx: -0.1
 const ENEMY_GROUP_SCALE = 0.74;   // em grupo os inimigos ficam um pouco menores, para caberem lado a lado
 const ENEMY_POSITIONS = { center: ENEMY_CENTER, slots: ENEMY_SLOTS };
 function enemyPlace(enemy) {
-  return Enemies.count(enemy.x, enemy.y) > 1 ? ENEMY_SLOTS[enemy.slot] || ENEMY_CENTER : ENEMY_CENTER;
+  return Enemies.drawableCount(enemy.x, enemy.y) > 1 ? ENEMY_SLOTS[enemy.slot] || ENEMY_CENTER : ENEMY_CENTER;
 }
 
 // Tamanho e posição do quadro do inimigo na tela, para a casa (rx, rz) e a posição "pos": o pé fica no chão.
@@ -70,33 +70,72 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
   const anim = enemy.state === 'attack' ? type.attack : type.idle;
   const sheet = getEnemySheet(anim.file);
   const ready = sheet.state === 'ok' && sheet.img.complete && (sheet.img.naturalWidth > 0 || sheet.img.width > 0);
+  const dying = Enemies.dyingProgress(enemy);            // 0 a 1 enquanto cai; null se está vivo
+  const hurt = dying === null && Enemies.isHurt(enemy);
+  const shake = hurt ? Math.sin(Date.now() / 22) * r.frameW * 0.025 : 0;   // treme ao ser atingido
+  enemy.screen = { x: (r.cx + shake) / W, y: (r.footY - r.frameH * 0.34) / H };   // de onde saem o sangue e o vento do golpe da equipe
+  const figW = r.frameW * 0.46, figH = r.frameH * 0.74 * (dying === null ? 1 : 1 - 0.55 * dying);
+
+  // marca do alvo escolhido, no chão
+  if (dying === null && Enemies.getTarget() === enemy) {
+    fpCtx.save();
+    fpCtx.strokeStyle = 'rgba(255, 214, 90, 0.9)';
+    fpCtx.lineWidth = Math.max(1.5, r.frameW * 0.012);
+    fpCtx.beginPath();
+    fpCtx.ellipse(r.cx, r.footY, r.frameW * 0.34, r.frameW * 0.095, 0, 0, Math.PI * 2);
+    fpCtx.stroke();
+    fpCtx.restore();
+  }
+
   if (!ready || renderMode === 'wireframe') {
     fpCtx.strokeStyle = 'rgba(240, 120, 120, 0.8)';
     fpCtx.lineWidth = 1.5;
-    fpCtx.strokeRect(r.cx - r.frameW * 0.2, r.footY - r.frameH * 0.7, r.frameW * 0.4, r.frameH * 0.7);
-    return;
+    fpCtx.strokeRect(r.cx - figW / 2, r.footY - figH, figW, figH);
+  } else {
+    ensureEnemyScratch();
+    const F = EnemyCatalog.FRAME;
+    const frame = Enemies.frameOf(enemy);
+    // escurece com a distância (e fica vermelho ao ser ferido) na área do sprite, sem borrar a transparência: "source-atop" numa tela de rascunho
+    if (enemyScratchCtx) {
+      const g = enemyScratchCtx;
+      g.save();
+      g.clearRect(0, 0, F, F);
+      g.imageSmoothingEnabled = false;
+      g.globalCompositeOperation = 'source-over';
+      g.drawImage(sheet.img, frame * F, 0, F, F, 0, 0, F, F);
+      g.globalCompositeOperation = 'source-atop';
+      const dark = Math.max(0, Math.min(0.78, 1 - shade));
+      if (dark > 0.01) { g.fillStyle = 'rgba(4, 7, 12, ' + dark.toFixed(3) + ')'; g.fillRect(0, 0, F, F); }
+      if (hurt) { g.fillStyle = 'rgba(255, 40, 40, 0.55)'; g.fillRect(0, 0, F, F); }
+      g.restore();
+      fpCtx.save();
+      fpCtx.imageSmoothingEnabled = ENEMY_SMOOTHING;
+      if (dying !== null) fpCtx.globalAlpha = 1 - dying;
+      const squash = dying === null ? 1 : 1 - 0.55 * dying;                       // o inimigo derrotado desaba e some
+      const dh = r.frameH * squash;
+      fpCtx.drawImage(enemyScratch, 0, 0, F, F, r.cx - r.frameW / 2 + shake, r.footY - dh + r.frameH * (1 / F), r.frameW, dh);
+      fpCtx.restore();
+    }
   }
-  ensureEnemyScratch();
-  const F = EnemyCatalog.FRAME;
-  const frame = Enemies.frameOf(enemy);
-  const dx = r.cx - r.frameW / 2;
-  const dy = r.footY - r.frameH + r.frameH * (1 / F);   // o pé encosta na base do quadro (1 px de folga)
-  // escurece com a distância na área do sprite (sem borrar a transparência): "source-atop" numa tela de rascunho
-  if (enemyScratchCtx) {
-    const g = enemyScratchCtx;
-    g.save();
-    g.clearRect(0, 0, F, F);
-    g.imageSmoothingEnabled = false;
-    g.globalCompositeOperation = 'source-over';
-    g.drawImage(sheet.img, frame * F, 0, F, F, 0, 0, F, F);
-    g.globalCompositeOperation = 'source-atop';
-    const dark = Math.max(0, Math.min(0.78, 1 - shade));
-    if (dark > 0.01) { g.fillStyle = 'rgba(4, 7, 12, ' + dark.toFixed(3) + ')'; g.fillRect(0, 0, F, F); }
-    g.restore();
+
+  if (dying !== null) return;
+
+  // barra de vida: só quando está ferido ou é o alvo (sem números)
+  if (enemy.hp < type.hp || Enemies.getTarget() === enemy) {
+    const bw = r.frameW * 0.34, bh = Math.max(3, r.frameH * 0.026), bx = r.cx - bw / 2, by = r.footY - r.frameH * 0.78;
     fpCtx.save();
-    fpCtx.imageSmoothingEnabled = ENEMY_SMOOTHING;
-    fpCtx.drawImage(enemyScratch, 0, 0, F, F, dx, dy, r.frameW, r.frameH);
+    fpCtx.fillStyle = 'rgba(8, 10, 14, 0.85)';
+    fpCtx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    fpCtx.fillStyle = enemy.hp / type.hp > 0.5 ? '#3fb950' : (enemy.hp / type.hp > 0.25 ? '#d29922' : '#f85149');
+    fpCtx.fillRect(bx, by, bw * Math.max(0, enemy.hp / type.hp), bh);
     fpCtx.restore();
+  }
+
+  // área de clique (para atacar com o personagem selecionado); os mais próximos são desenhados depois e têm prioridade
+  if (typeof interactiveHitboxes !== 'undefined') {
+    const x0 = r.cx - figW / 2, x1 = r.cx + figW / 2, y0 = r.footY - figH, y1 = r.footY;
+    interactiveHitboxes.push({ type: 'enemy', id: enemy.id, enemyObj: enemy,
+      pts: [{ sx: x0, sy: y0 }, { sx: x1, sy: y0 }, { sx: x1, sy: y1 }, { sx: x0, sy: y1 }] });
   }
 }
 

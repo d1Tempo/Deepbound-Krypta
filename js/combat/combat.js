@@ -1,0 +1,100 @@
+/**
+ * js/combat/combat.js
+ * Ataque dos personagens contra os inimigos (Etapa 2). Dois jeitos de atacar:
+ *   1. clicar no inimigo na tela: o personagem SELECIONADO ataca aquele inimigo;
+ *   2. botão ⚔ no cartão de um personagem: aquele personagem ataca o alvo atual (o último escolhido) ou, sem alvo, o primeiro inimigo ao alcance.
+ * Aplica as regras de CombatRules (alcance, fileira de trás, acerto, dano), fere o inimigo, toca o efeito na tela (sangue se acertou,
+ * vento se errou, saindo do inimigo), gasta a arma e conta o resultado em palavras, SEM números. Depois de atacar, o personagem leva um
+ * instante para se recuperar (ATTACK_LOCK_MS); o combate por turnos (Etapa 3) vai trocar esse intervalo pela ordem dos turnos.
+ * Depende de PartyState, PartyInventory, Enemies, EnemyCatalog, CombatRules, CombatFx, I18n e showToast.
+ */
+const Combat = (function () {
+  const ATTACK_LOCK_MS = 900;
+  const lockedUntil = {};           // por nome do personagem (a posição pode mudar com a troca de lugar)
+  const listeners = [];
+  let clock = () => Date.now();
+
+  function toast(msg, kind) { if (typeof showToast === 'function') showToast(msg, kind); }
+  function nameOf(member) { return member.character.identity.name; }
+  function isReady(member) { return (lockedUntil[nameOf(member)] || 0) <= clock(); }
+  function onAttack(fn) { listeners.push(fn); }
+
+  function distanceTo(enemy) {
+    return CombatRules.distanceAhead(player, DIRECTIONS, enemy);
+  }
+  function reachability(member, enemy) {
+    return CombatRules.canReach(CombatRules.profile(member), enemy, distanceTo(enemy), Enemies.all());
+  }
+  // Alvo padrão: o escolhido, se vivo e ao alcance; senão o primeiro ao alcance (frente antes de trás, esquerda antes de direita).
+  function defaultTarget(member) {
+    const t = Enemies.getTarget();
+    if (t && reachability(member, t).ok) return t;
+    const order = Enemies.all().slice().sort((a, b) => ((a.slot >> 1) - (b.slot >> 1)) || ((a.slot & 1) - (b.slot & 1)));
+    const near = order.filter(e => distanceTo(e) !== null).sort((a, b) => distanceTo(a) - distanceTo(b));
+    return near.find(e => reachability(member, e).ok) || null;
+  }
+
+  function reasonMessage(reason, member, enemy) {
+    const p = { name: nameOf(member), enemy: EnemyCatalog.get(enemy.typeId).name };
+    const key = { not_in_line: 'combat.notInLine', too_far: 'combat.tooFar', back_row: 'combat.backRow' }[reason] || 'combat.failed';
+    return I18n.t(key, p);
+  }
+
+  // O personagem da posição memberIndex ataca. enemy (opcional): o alvo; sem ele, o alvo padrão. opts.rng: para os testes.
+  function attack(memberIndex, enemy, opts) {
+    const member = PartyState.getMember(memberIndex);
+    if (!member) return { ok: false, reason: 'no_member' };
+    if (!Enemies.all().length) { toast(I18n.t('combat.noEnemy'), 'info'); return { ok: false, reason: 'no_enemy' }; }
+    if (!isReady(member)) { toast(I18n.t('combat.busy', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'busy' }; }
+    const target = enemy || defaultTarget(member);
+    if (!target) {
+      // nenhum ao alcance: explica o motivo com o inimigo mais próximo
+      const first = Enemies.all()[0];
+      const why = CombatRules.canReach(CombatRules.profile(member), first, distanceTo(first), Enemies.all());
+      toast(reasonMessage(why.reason || 'too_far', member, first), 'info');
+      return { ok: false, reason: why.reason || 'too_far' };
+    }
+    const prof = CombatRules.profile(member);
+    const reach = CombatRules.canReach(prof, target, distanceTo(target), Enemies.all());
+    if (!reach.ok) { toast(reasonMessage(reach.reason, member, target), 'info'); return { ok: false, reason: reach.reason }; }
+
+    const type = EnemyCatalog.get(target.typeId);
+    const rng = opts && opts.rng;
+    const res = CombatRules.resolve(prof, type, rng);
+    lockedUntil[nameOf(member)] = clock() + ATTACK_LOCK_MS;
+    Enemies.setTarget(target);
+    const p = { name: nameOf(member), enemy: type.name, weapon: prof.weapon ? prof.weapon.name : '' };
+
+    let killed = false, wear = null;
+    if (res.hit) {
+      const r = Enemies.damage(target, res.damage);
+      killed = r.killed;
+      if (prof.weapon) wear = PartyInventory.wearWeapon(memberIndex, prof.handId, 1);
+    }
+    // efeito na tela, saindo do inimigo: sangue se acertou, vento se errou
+    if (typeof CombatFx !== 'undefined') {
+      const at = target.screen || { x: 0.5, y: 0.5 };
+      CombatFx.play(res.hit ? 'blood' : 'wind', { from: 'party', ox: at.x, oy: at.y });
+    }
+
+    // o resultado em palavras
+    if (res.hit) {
+      const sev = CombatRules.severity(res.damage, type.hp);
+      let msg = I18n.t(res.crit ? 'combat.hit.crit' : 'combat.hit', p);
+      if (!killed) msg += ' ' + I18n.t('combat.wound.' + sev, p);
+      else msg += ' ' + I18n.t('combat.kill', p);
+      toast(msg, killed ? 'success' : 'info');
+    } else {
+      toast(I18n.t(res.fumble ? 'combat.miss.fumble' : 'combat.miss', p), 'info');
+    }
+    if (wear && wear.broken) toast(I18n.t('combat.weapon.broke', p), 'danger');
+    else if (wear && wear.low) toast(I18n.t('combat.weapon.low', p), 'warn');
+
+    const result = { ok: true, hit: res.hit, crit: res.crit, fumble: res.fumble, killed, damage: res.damage, enemyId: target.id, weaponBroken: Boolean(wear && wear.broken) };
+    for (const fn of listeners) fn(memberIndex, result);
+    if (typeof renderFirstPerson === 'function') renderFirstPerson();
+    return result;
+  }
+
+  return { ATTACK_LOCK_MS, attack, defaultTarget, reachability, isReady, onAttack, distanceTo, setClock: fn => { clock = fn; } };
+})();

@@ -868,3 +868,27 @@ body.player-gui .workspace {
 .inv-send-option:hover { border-color: #58a6ff; background: #1f2937; }
 .inv-slot img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
 @media (hover: none) { .inv-slot-send { opacity: 1; } }
+
+
+/* Botão ⚔ (atacar) no cartão do personagem: só com inimigos na masmorra */
+.party-attack-btn {
+  display: none;
+  position: absolute;
+  top: 5px;
+  right: 31px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #8a3b3b;
+  border-radius: 5px;
+  background: #1a0d0d;
+  color: #ffb4a8;
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+#partyGrid.in-combat .party-attack-btn { display: block; }
+.party-attack-btn:hover,
+.party-attack-btn:focus-visible { border-color: #ff6b5e; color: #ffffff; background: #3a1414; }
+.party-slot.recovering .party-attack-btn { opacity: 0.4; cursor: wait; }
+.party-slot.recovering { box-shadow: 0 0 0 1px #8a3b3b; }

@@ -30,7 +30,7 @@ function findHitboxAt(mx, my) {
   // 1. Prioridade máxima para chaves caídas no chão (evita que paredes/botões laterais em rz=0 interceptem o clique na chave)
   for (let i = interactiveHitboxes.length - 1; i >= 0; i--) {
     const item = interactiveHitboxes[i];
-    if (item.type === 'key' || item.type === 'coin' || item.type === 'item') {
+    if (item.type === 'key' || item.type === 'coin' || item.type === 'item' || item.type === 'enemy') {
       if (item.pts && pointInPolygon(mx, my, item.pts)) {
         return item;
       }
@@ -68,9 +68,9 @@ fpCanvas.addEventListener('mousemove', (e) => {
   const hit = findHitboxAt(mousePos.x, mousePos.y);
   const changed = (hit?.id !== hoveredHitbox?.id);
   hoveredHitbox = hit;
-  fpCanvas.style.cursor = (hit && (hit.type === 'button' || hit.type === 'key' || hit.type === 'coin' || hit.type === 'item')) ? 'pointer' : 'default';
+  fpCanvas.style.cursor = (hit && (hit.type === 'button' || hit.type === 'key' || hit.type === 'coin' || hit.type === 'item')) ? 'pointer' : ((hit && hit.type === 'enemy') ? 'crosshair' : 'default');
   // O nome do item aparece ao passar o mouse (dica do navegador); nenhum número.
-  fpCanvas.title = (hit && hit.type === 'item') ? lootItemName(hit.itemObj) : '';
+  fpCanvas.title = (hit && hit.type === 'item') ? lootItemName(hit.itemObj) : ((hit && hit.type === 'enemy') ? EnemyCatalog.get(hit.enemyObj.typeId).name : '');
   if (changed) {
     renderFirstPerson();
   }
@@ -88,7 +88,10 @@ fpCanvas.addEventListener('click', (e) => {
   const hit = findHitboxAt(coords.x, coords.y);
   if (!hit) return;
 
-  if (hit.type === 'key') {
+  if (hit.type === 'enemy') {
+    // Clicar no inimigo: o personagem SELECIONADO o ataca.
+    Combat.attack(PartyState.getSelectedIndex(), hit.enemyObj);
+  } else if (hit.type === 'key') {
     const k = hit.keyObj;
     const dist = Math.abs(player.x - k.x) + Math.abs(player.y - k.y);
     if (dist <= 1) {

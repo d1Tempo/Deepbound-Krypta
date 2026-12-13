@@ -338,6 +338,17 @@ const PartyHud = (function () {
     });
     slot.appendChild(swapBtn);
 
+    // Botão ⚔: este personagem ataca o alvo atual (ou o primeiro inimigo ao alcance). Só aparece quando há inimigos (classe in-combat).
+    const attackBtn = el('button', 'party-attack-btn', '⚔');
+    attackBtn.setAttribute('type', 'button');
+    attackBtn.setAttribute('title', I18n.t('combat.attack.title'));
+    attackBtn.setAttribute('aria-label', I18n.t('combat.attack.title') + ': ' + ch.identity.name);
+    attackBtn.addEventListener('click', ev => {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      if (typeof Combat !== 'undefined') Combat.attack(index);
+    });
+    slot.appendChild(attackBtn);
+
     const bars = el('div', 'party-bars');
     bars.appendChild(buildBar('hp', 'Vida', ch.progress.hp, d.maxHp));
     bars.appendChild(buildBar('fp', 'Fadiga', ch.progress.fp, d.maxFp));
@@ -370,9 +381,15 @@ const PartyHud = (function () {
     }
   }
 
+  function updateCombatMarks() {
+    if (!root) return;
+    setClass(root, 'in-combat', typeof Enemies !== 'undefined' && Enemies.all().length > 0);
+  }
+
   function render() {
     if (!root) return;
     clear(root);
+    updateCombatMarks();
     const sheetIndex = PartyState.getSheetIndex();
     if (titleEl) titleEl.textContent = sheetIndex === null ? 'Equipe' : 'Ficha do personagem';
     setClass(root, 'sheet-open', sheetIndex !== null);
@@ -415,6 +432,14 @@ const PartyHud = (function () {
     if (!root) return false;
     PartyState.onChange(render);
     PartyState.onSelect(updateSelection);
+    // Com inimigos na masmorra, o botão ⚔ de cada cartão aparece; logo depois de atacar, o cartão fica "recuperando" por um instante.
+    if (typeof Enemies !== 'undefined') Enemies.onChange(updateCombatMarks);
+    if (typeof Combat !== 'undefined') Combat.onAttack(memberIndex => {
+      const node = slotNodes().find(n => n.getAttribute('data-index') === String(memberIndex));
+      if (!node) return;
+      setClass(node, 'recovering', true);
+      setTimeout(() => { const again = slotNodes().find(n => n.getAttribute('data-index') === String(memberIndex)); if (again) setClass(again, 'recovering', false); }, Combat.ATTACK_LOCK_MS);
+    });
     render();
     PartyState.init();
     return true;

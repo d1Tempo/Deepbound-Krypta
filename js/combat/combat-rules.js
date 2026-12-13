@@ -1,0 +1,99 @@
+/**
+ * js/combat/combat-rules.js
+ * Regras do ataque dos personagens (SRD 5.1), puras e sem interface. A matemática fica OCULTA do jogador: quem chama mostra só o
+ * resultado prático (acertou, errou, golpe crítico, derrotou).
+ *  - Arma: a da mão direita; se não houver, a da esquerda; sem arma, ataque desarmado (1 + Força).
+ *  - Acerto: d20 + modificador de atributo + proficiência (se a classe usa a arma) contra a Classe de Armadura do inimigo.
+ *    20 natural sempre acerta (e é crítico: dados do dano em dobro); 1 natural sempre erra.
+ *    Atributo: Destreza para armas de longo alcance; Força para as corpo a corpo; a melhor das duas para armas de acuidade.
+ *  - Dano: dados da arma (versátil usa o dado maior com a outra mão livre) + modificador, no mínimo 1 com arma.
+ *  - Alcance: corpo a corpo só na casa à frente; arma de longo alcance até 4 casas. A fileira de TRÁS de um grupo só é atingida
+ *    por arma de longo alcance (ou magia, nas próximas etapas) ou depois que a fileira da frente caiu.
+ * Depende de ItemCatalog e PartyInventory.rollDice (ou passe rng).
+ */
+const CombatRules = (function () {
+  const MAX_RANGE = 4;          // casas que uma arma de longo alcance alcança
+  const UNARMED = { id: null, name: null, dice: null };
+
+  function mod(member, ability) {
+    const a = member.derived.abilities[ability];
+    return a ? a.mod : 0;
+  }
+  function proficient(member, weapon) {
+    const p = member.derived.weaponProficiencies;
+    return Boolean(p && ((p.categories || []).includes(weapon.category) || (p.specific || []).includes(weapon.id)));
+  }
+
+  // O que o personagem usa para atacar: { weapon, handId, ranged, dice, attackBonus, damageBonus, unarmed, magic }.
+  function profile(member) {
+    const hands = member.character.progress.hands;
+    let handId = null, weapon = null;
+    for (const h of ['right', 'left']) {
+      const item = ItemCatalog.resolve(hands[h]);
+      if (item && item.type === 'weapon') { handId = h; weapon = item; break; }
+    }
+    if (!weapon) {
+      return { weapon: null, handId: null, ranged: false, unarmed: true, dice: null, attackBonus: mod(member, 'str') + member.derived.proficiencyBonus,
+        damageBonus: Math.max(0, mod(member, 'str')) + 1, magic: false };
+    }
+    const ranged = weapon.kind === 'ranged';
+    const props = weapon.properties || [];
+    let abilityMod;
+    if (ranged) abilityMod = mod(member, 'dex');
+    else if (props.includes('finesse')) abilityMod = Math.max(mod(member, 'str'), mod(member, 'dex'));
+    else abilityMod = mod(member, 'str');
+    const other = hands[handId === 'right' ? 'left' : 'right'];
+    const oneHandedGrip = other === null || other === undefined;
+    const dice = (props.includes('versatile') && oneHandedGrip && weapon.versatileDice) ? weapon.versatileDice : weapon.dice;
+    return { weapon, handId, ranged, unarmed: false, dice, magic: false,
+      attackBonus: abilityMod + (proficient(member, weapon) ? member.derived.proficiencyBonus : 0), damageBonus: abilityMod };
+  }
+
+  // Distância em casas até o inimigo, se ele está na linha reta à frente do jogador; senão null.
+  function distanceAhead(player, dirs, enemy) {
+    const d = dirs[player.dir];
+    const dx = enemy.x - player.x, dy = enemy.y - player.y;
+    for (let k = 1; k <= 12; k++) if (dx === d.dx * k && dy === d.dy * k) return k;
+    return null;
+  }
+
+  // Pode este ataque atingir este inimigo? Devolve { ok: true } ou { ok: false, reason: 'not_in_line' | 'too_far' | 'back_row' }.
+  // alive: lista dos inimigos vivos (para saber se a fileira da frente da mesma casa ainda existe).
+  function canReach(prof, enemy, distance, alive) {
+    if (distance === null) return { ok: false, reason: 'not_in_line' };
+    const range = (prof.ranged || prof.magic) ? MAX_RANGE : 1;
+    if (distance > range) return { ok: false, reason: 'too_far' };
+    const backRow = (enemy.slot >> 1) === 1;
+    if (backRow && !(prof.ranged || prof.magic)) {
+      const frontAlive = alive.some(o => o !== enemy && o.x === enemy.x && o.y === enemy.y && (o.slot >> 1) === 0);
+      if (frontAlive) return { ok: false, reason: 'back_row' };
+    }
+    return { ok: true };
+  }
+
+  // Rola o ataque. rng: 0 (inclusive) a 1 (exclusive). Devolve { natural, hit, crit, fumble, damage }.
+  function resolve(prof, enemyType, rng) {
+    const random = rng || Math.random;
+    const natural = 1 + Math.floor(random() * 20);
+    const crit = natural === 20;
+    const fumble = natural === 1;
+    const hit = crit || (!fumble && natural + prof.attackBonus >= enemyType.ac);
+    let damage = 0;
+    if (hit) {
+      if (prof.unarmed) damage = prof.damageBonus;
+      else {
+        const roll = PartyInventory.rollDice(prof.dice, random) + (crit ? PartyInventory.rollDice(prof.dice, random) : 0);
+        damage = Math.max(1, roll + prof.damageBonus);
+      }
+    }
+    return { natural, hit, crit, fumble, damage };
+  }
+
+  // Quão forte foi o golpe, para dizer ao jogador sem números: 'light' (menos de 25% da vida do inimigo), 'medium' ou 'heavy' (50% ou mais).
+  function severity(damage, enemyMaxHp) {
+    const f = damage / enemyMaxHp;
+    return f >= 0.5 ? 'heavy' : (f >= 0.25 ? 'medium' : 'light');
+  }
+
+  return { MAX_RANGE, profile, distanceAhead, canReach, resolve, severity };
+})();

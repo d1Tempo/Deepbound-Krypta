@@ -183,7 +183,7 @@ function renderFirstPerson() {
 
       // Desenha os inimigos (em pé, no centro da casa), de trás para a frente
       if (typeof Enemies !== 'undefined') {
-        if (rz >= 1) for (const en of Enemies.inCell(mx, my)) drawEnemyIn3D(rx, rz, en, W, H);   // fileira de trás primeiro
+        if (rz >= 1) for (const en of Enemies.drawable(mx, my)) drawEnemyIn3D(rx, rz, en, W, H);   // fileira de trás primeiro
       }
 
       // Desenha a chave caída no chão no final do beco sem saída (visível também em rz === 0 aos pés do jogador)

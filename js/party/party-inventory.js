@@ -270,6 +270,27 @@ const PartyInventory = (function () {
     return { ok: false, reason: 'unknown_effect' };
   }
 
+  // Desgaste da arma de uma mão: cada golpe que acerta gasta 1 de durabilidade (regra própria do jogo). Uma arma ainda "nova" (só o id)
+  // vira instância { id, durability }. Ao chegar a 0, a arma QUEBRA e some da mão. Escudos, peças etc. não têm durabilidade.
+  // Devolve { ok, broken, durability, max, low } (low: acabou de cruzar 20% do máximo).
+  function wearWeapon(memberIndex, handId, amount) {
+    const m = PartyState.getMember(memberIndex);
+    if (!m) return { ok: false, reason: 'no_member' };
+    const hands = m.character.progress.hands;
+    const ref = hands[handId];
+    const item = ItemCatalog.resolve(ref);
+    if (!item || !item.maxDurability) return { ok: false, reason: 'no_durability' };
+    const max = item.maxDurability;
+    const wear = amount === undefined ? 1 : amount;
+    const before = (ref && typeof ref === 'object' && Number.isInteger(ref.durability)) ? ref.durability : max;
+    const after = Math.max(0, before - wear);
+    const low = after > 0 && before > max * 0.2 && after <= max * 0.2;
+    if (after === 0) hands[handId] = null;
+    else hands[handId] = { id: item.id, durability: after };
+    finish();
+    return { ok: true, broken: after === 0, durability: after, max, low, itemId: item.id };
+  }
+
   // Passa um item (ou a pilha inteira) da bolsa de um personagem para a de outro, por exemplo quando o personagem errado pegou
   // um pergaminho. Pilhas se juntam às do destino (até o máximo); o que não couber fica com quem passou (transferência parcial).
   // A pilha de moedas passa inteira (nunca se divide: as moedas ficam sempre juntas, e quem recebe passa a ser o portador; as próximas moedas vão para ele). Armas mantêm a durabilidade.
@@ -404,6 +425,6 @@ const PartyInventory = (function () {
     return { ok: true };
   }
 
-  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody, use, rollDice, transfer,
+  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody, use, rollDice, transfer, wearWeapon,
     has, count, totalCoins, coinHolder, syncLegacy };
 })();
