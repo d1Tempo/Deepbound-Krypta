@@ -2,6 +2,8 @@
  * js/combat/dev-enemies.js
  * Ferramenta de desenvolvimento (Console) para ver os inimigos e as animações sem esperar o combate existir:
  *   DevEnemies.spawn('goblin')        coloca um goblin na casa livre à frente do jogador (1 a 4 casas); também 'skeleton'
+ *   DevEnemies.spawnGroup('goblin', 4)   um grupo de até 4 na casa à frente (2x2); também uma lista: ['goblin','goblin','skeleton']
+ *   DevEnemies.attackGroup('hit')   todos atacam, um depois do outro; 'miss', ou 'mixed' (sorteia acerto e erro de cada um)
  *   DevEnemies.attack('hit')          o primeiro inimigo ataca e ACERTA (sangue na diagonal); 'miss' = errou (vento na diagonal)
  *   DevEnemies.fx('blood' | 'wind', { from: 'party' })   só o efeito na tela, sem inimigo
  *   DevEnemies.clear()                tira os inimigos      DevEnemies.list()   ids disponíveis
@@ -34,6 +36,32 @@ const DevEnemies = (function () {
     if (e) redraw();
     return e;
   }
+  // Grupo na casa livre mais próxima à frente (1 a 4 casas). types: um id repetido n vezes, ou uma lista de ids (até 4).
+  function spawnGroup(types, n) {
+    const ids = Array.isArray(types) ? types.slice(0, Enemies.MAX_PER_CELL) : Array(Math.max(1, Math.min(Enemies.MAX_PER_CELL, n || 4))).fill(types);
+    if (!ids.length || !ids.every(id => EnemyCatalog.has(id))) return [];
+    const d = DIRECTIONS[player.dir];
+    for (let dist = 1; dist <= 4; dist++) {
+      const x = player.x + d.dx * dist, y = player.y + d.dy * dist;
+      if (!isOpen(x, y)) break;
+      if (Enemies.count(x, y) > 0) continue;
+      const group = ids.map(id => Enemies.create(id, x, y)).filter(Boolean);
+      redraw();
+      return group;
+    }
+    return [];
+  }
+  // Todos os inimigos da casa mais próxima atacam, um depois do outro (um atraso entre cada um).
+  function attackGroup(outcome, gapMs) {
+    const gap = gapMs === undefined ? 450 : gapMs;
+    const everyone = Enemies.all();
+    let started = 0;
+    everyone.forEach((e, i) => {
+      const result = outcome === 'mixed' ? (Math.random() < 0.5 ? 'hit' : 'miss') : (outcome === 'miss' ? 'miss' : 'hit');
+      if (Enemies.startAttack(e, result, i * gap)) started++;
+    });
+    return started;
+  }
   function attack(outcome) {
     const e = Enemies.all()[0];
     if (!e) return false;
@@ -41,5 +69,5 @@ const DevEnemies = (function () {
   }
   function fx(kind, opts) { return CombatFx.play(kind, opts); }
   function clear() { Enemies.clear(); CombatFx.stop(); redraw(); }
-  return { spawn, attack, fx, clear, list };
+  return { spawn, spawnGroup, attackGroup, attack, fx, clear, list };
 })();

@@ -30,19 +30,33 @@ function ensureEnemyScratch() {
   enemyScratchCtx = enemyScratch.getContext('2d');
 }
 
-// Tamanho e posição do quadro do inimigo na tela, para a casa (rx, rz): o pé fica no chão, no centro da casa.
-function enemyScreenRect(rx, rz, type, W, H) {
-  const foot = projectPoint(rx, 0.5, rz + 0.5, W, H);
-  const top = projectPoint(rx, 0.5 - type.scale, rz + 0.5, W, H);
+// Posições dentro da casa (dx: lado, em casas; dz: profundidade, 0 = perto de quem olha, 1 = fundo da casa).
+// Sozinho, o inimigo fica no centro; em grupo, ocupa uma das 4 posições. A fileira da frente fica nos lados e a de trás aparece
+// no vão entre os da frente (a perspectiva aproxima o fundo do centro da tela: assim ninguém fica escondido).
+const ENEMY_CENTER = { dx: 0, dz: 0.5 };
+const ENEMY_SLOTS = [{ dx: -0.36, dz: 0.18 }, { dx: 0.36, dz: 0.18 }, { dx: -0.17, dz: 0.86 }, { dx: 0.17, dz: 0.86 }];
+const ENEMY_GROUP_SCALE = 0.74;   // em grupo os inimigos ficam um pouco menores, para caberem lado a lado
+const ENEMY_POSITIONS = { center: ENEMY_CENTER, slots: ENEMY_SLOTS };
+function enemyPlace(enemy) {
+  return Enemies.count(enemy.x, enemy.y) > 1 ? ENEMY_SLOTS[enemy.slot] || ENEMY_CENTER : ENEMY_CENTER;
+}
+
+// Tamanho e posição do quadro do inimigo na tela, para a casa (rx, rz) e a posição "pos": o pé fica no chão.
+function enemyScreenRect(rx, rz, type, W, H, pos, grouped) {
+  const p = pos || ENEMY_CENTER;
+  const k = grouped ? ENEMY_GROUP_SCALE : 1;
+  const foot = projectPoint(rx + p.dx, 0.5, rz + p.dz, W, H);
+  const top = projectPoint(rx + p.dx, 0.5 - type.scale * k, rz + p.dz, W, H);
   const size = Math.max(4, foot.sy - top.sy);
   return { cx: foot.sx, footY: foot.sy, frameH: size, frameW: size };
 }
 
 function drawEnemyIn3D(rx, rz, enemy, W, H) {
   const type = EnemyCatalog.get(enemy.typeId);
-  if (!type || rz < 1) return;   // inimigo só aparece à frente (a casa do jogador é a dele)
-  const r = enemyScreenRect(rx, rz, type, W, H);
-  const euclid = Math.sqrt((rz + 0.5) * (rz + 0.5) + rx * rx * 0.45);
+  if (!type || rz < 1) return;   // inimigo só aparece à frente (a casa do jogador não)
+  const pos = enemyPlace(enemy);
+  const r = enemyScreenRect(rx, rz, type, W, H, pos, pos !== ENEMY_CENTER);
+  const euclid = Math.sqrt((rz + pos.dz) * (rz + pos.dz) + (rx + pos.dx) * (rx + pos.dx) * 0.45);
   const shade = Math.max(0.2, Math.min(1, 1.08 - euclid * 0.11));
 
   // sombra no chão

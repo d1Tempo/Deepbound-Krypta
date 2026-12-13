@@ -32,7 +32,7 @@ class Image { constructor() { images.push(this); this.complete = false; this.nat
 const document = { createElement: () => ({ getContext: () => mkCtx(), width: 0, height: 0, setAttribute() {} }) };
 ${files.map(read).join('\n')}
 ${queries.slice(queries.indexOf('function isBlockedForMove'), queries.indexOf('function isOpaqueForVision'))}
-return { EnemyCatalog, Enemies, CombatFx, DevEnemies, I18n, drawEnemyIn3D, enemyScreenRect, getEnemySheet, preloadEnemySheets, isBlockedForMove,
+return { EnemyCatalog, Enemies, CombatFx, DevEnemies, I18n, drawEnemyIn3D, enemyScreenRect, ENEMY_SLOTS, ENEMY_CENTER, getEnemySheet, preloadEnemySheets, isBlockedForMove,
   world: { setMap: m => { dungeonMap = m; }, player, renders: () => renders, intervals: () => intervals, ops, images, fpCtx, setMode: m => { renderMode = m; } } };`;
 const G = new Function(source)();
 const { EnemyCatalog, Enemies, CombatFx, DevEnemies, I18n, world } = G;
@@ -175,6 +175,68 @@ eq('clear: sem inimigos', Enemies.all().length, 0);
 world.player.y = 2; world.player.dir = 0; world.setMap(corridor());
 eq('parede logo à frente: não coloca', DevEnemies.spawn('goblin'), null);
 eq('list', DevEnemies.list(), ['goblin', 'skeleton']);
+
+// --- Grupos: até 4 inimigos na mesma casa (2x2)
+world.setMap(corridor()); Enemies.clear(); now = 20000;
+const grp = ['goblin', 'goblin', 'skeleton', 'goblin'].map(t => Enemies.create(t, 5, 6));
+eq('4 inimigos na mesma casa ocupam as posições 0, 1, 2 e 3', grp.map(e => e.slot), [0, 1, 2, 3]);
+eq('o quinto não cabe (casa cheia)', [Enemies.create('goblin', 5, 6), Enemies.count(5, 6)], [null, 4]);
+eq('ordem de desenho: fileira de trás primeiro, e a esquerda antes da direita', Enemies.inCell(5, 6).map(e => e.slot), [2, 3, 0, 1]);
+check('a casa com grupo continua bloqueando a passagem', G.isBlockedForMove(5, 6) === true);
+eq('posição escolhida e ocupada: recusa; livre: aceita', [Enemies.create('goblin', 5, 7, { slot: 2 }).slot, Enemies.create('goblin', 5, 7, { slot: 2 }), Enemies.create('goblin', 5, 7, { slot: 9 })], [2, null, null]);
+const ph = grp.map(e => e.phase); check('cada inimigo do grupo tem fase própria (não balançam juntos)', new Set(ph).size === 4, ph.join());
+grp[1].hp = 0;
+eq('inimigo morto sai da casa e libera a posição', [Enemies.count(5, 6), Enemies.inCell(5, 6).map(e => e.slot)], [3, [2, 3, 0]]);
+const re = Enemies.create('goblin', 5, 6); eq('a posição liberada é reaproveitada', re.slot, 1);
+
+// posições na tela: em grupo, frente nos lados e maior; fundo no vão, menor e mais alto; sozinho, no centro
+const T = EnemyCatalog.get('goblin');
+const rects = [0, 1, 2, 3].map(i => G.enemyScreenRect(0, 2, T, 800, 600, G.ENEMY_SLOTS[i], true));
+check('frente-esquerda e frente-direita ficam simétricas em torno do centro', Math.abs((rects[0].cx + rects[1].cx) / 2 - 400) < 1 && rects[0].cx < 400 && rects[1].cx > 400);
+check('fundo-esquerda e fundo-direita também (e mais perto do centro que a frente)', rects[2].cx < 400 && rects[3].cx > 400 && Math.abs(rects[2].cx - 400) < Math.abs(rects[0].cx - 400));
+check('a fileira de trás fica mais alta na tela (pé mais acima) e menor', rects[2].footY < rects[0].footY && rects[2].frameH < rects[0].frameH);
+const solo = G.enemyScreenRect(0, 2, T, 800, 600);
+check('sozinho: no centro e maior que em grupo', Math.abs(solo.cx - 400) < 1 && solo.frameH > rects[0].frameH * 0.99);
+// o desenho usa o centro quando só há um, e as posições quando há mais
+Enemies.clear(); world.images.length = 0; world.ops.length = 0;
+const lone = Enemies.create('goblin', 5, 6);
+G.drawEnemyIn3D(0, 2, lone, 800, 600); const loneEllipse = world.ops.find(o => o[0] === 'ellipse');
+Enemies.create('goblin', 5, 6); world.ops.length = 0; G.drawEnemyIn3D(0, 2, lone, 800, 600); const groupEllipse = world.ops.find(o => o[0] === 'ellipse');
+check('a sombra de quem está sozinho fica no centro; em grupo, sai do centro', Math.abs(loneEllipse[1] - 400) < 1 && Math.abs(groupEllipse[1] - 400) > 20, loneEllipse[1] + ' / ' + groupEllipse[1]);
+
+// ataques escalonados: cada um começa no seu tempo
+Enemies.clear(); now = 50000;
+const g4 = [0, 1, 2, 3].map(() => Enemies.create('goblin', 5, 6));
+g4.forEach((e, i) => Enemies.startAttack(e, i % 2 ? 'miss' : 'hit', i * 450));
+eq('atraso 0 começa na hora; os outros ficam agendados, sem começar', [g4.map(e => e.state), g4.map(e => Boolean(e.pending))], [['attack', 'idle', 'idle', 'idle'], [false, true, true, true]]);
+check('um segundo pedido enquanto agendado é recusado', Enemies.startAttack(g4[1], 'hit') === false);
+now += 10; Enemies.update(now);
+eq('o primeiro (atraso 0) começa; os outros esperam', g4.map(e => e.state), ['attack', 'idle', 'idle', 'idle']);
+now += 450; Enemies.update(now);
+eq('o segundo começa 450 ms depois', g4.map(e => e.state), ['attack', 'attack', 'idle', 'idle']);
+now += 450 * 2; Enemies.update(now);
+eq('o terceiro e o quarto, nos seus tempos', g4.map(e => e.state === 'attack' || e.state === 'idle'), [true, true, true, true]);
+now += 3000; Enemies.update(now);
+eq('no fim todos voltam a ficar parados, sem pendências', [g4.map(e => e.state), g4.map(e => e.pending)], [['idle', 'idle', 'idle', 'idle'], [null, null, null, null]]);
+const fxBefore = CombatFx.activeCount(); CombatFx.stop();
+// o início do ataque agendado conta a partir do instante agendado (não do momento da checagem)
+Enemies.clear(); now = 80000;
+const late = Enemies.create('goblin', 5, 6); Enemies.startAttack(late, 'hit', 300);
+now += 1000; Enemies.update(now);
+check('checagem atrasada: o ataque começou no instante agendado e já passou do impacto', late.stateSince === 80300 && late.fxFired === true, late.stateSince + ' ' + late.fxFired);
+CombatFx.stop();
+
+// DevEnemies: grupos
+world.setMap(corridor()); world.player.x = 5; world.player.y = 10; world.player.dir = 0; Enemies.clear();
+const dg = DevEnemies.spawnGroup('goblin', 4);
+eq('spawnGroup: 4 goblins na mesma casa livre à frente, posições 0 a 3', [dg.length, dg.map(e => e.slot), new Set(dg.map(e => e.x + ',' + e.y)).size, dg[0].y], [4, [0, 1, 2, 3], 1, 9]);
+const dg2 = DevEnemies.spawnGroup(['skeleton', 'goblin']);
+eq('segundo grupo: vai para a próxima casa livre, com lista mista', [dg2.length, dg2.map(e => e.typeId), dg2[0].y], [2, ['skeleton', 'goblin'], 8]);
+eq('mais de 4 pedidos: só 4; tipo desconhecido: nenhum', [DevEnemies.spawnGroup('goblin', 9).length, DevEnemies.spawnGroup(['goblin', 'dragao']).length], [4, 0]);
+Enemies.clear(); DevEnemies.spawnGroup('goblin', 3);
+eq('attackGroup: todos entram na fila de ataque (3 de 3)', DevEnemies.attackGroup('hit', 300), 3);
+eq('o primeiro começa já; os outros ficam agendados', [Enemies.all().map(e => e.state), Enemies.all().map(e => Boolean(e.pending))], [['attack', 'idle', 'idle'], [false, true, true]]);
+Enemies.clear(); CombatFx.stop();
 
 // --- Integração com os arquivos reais
 const fp = read('render/first-person.js'), gamejs = read('game.js'), html = fs.readFileSync(path.join(base, 'index.html'), 'utf8'), css = fs.readFileSync(path.join(base, 'css', 'style.css'), 'utf8');
