@@ -272,7 +272,7 @@ const PartyInventory = (function () {
 
   // Passa um item (ou a pilha inteira) da bolsa de um personagem para a de outro, por exemplo quando o personagem errado pegou
   // um pergaminho. Pilhas se juntam às do destino (até o máximo); o que não couber fica com quem passou (transferência parcial).
-  // A pilha de moedas não muda de dono (as moedas sempre ficam juntas, com quem pegou a primeira). Armas mantêm a durabilidade.
+  // A pilha de moedas passa inteira (nunca se divide: as moedas ficam sempre juntas, e quem recebe passa a ser o portador; as próximas moedas vão para ele). Armas mantêm a durabilidade.
   function transfer(fromIndex, bagSlot, toIndex) {
     const from = PartyState.getMember(fromIndex);
     const to = PartyState.getMember(toIndex);
@@ -284,7 +284,6 @@ const PartyInventory = (function () {
     const ref = src[bagSlot];
     const item = ItemCatalog.resolve(ref);
     if (!item) return { ok: false, reason: 'unknown_item' };
-    if (item.id === COIN_ID) return { ok: false, reason: 'coin_fixed' };
     const count = stackCount(ref);
     let moved = 0;
     if (item.stackable) {

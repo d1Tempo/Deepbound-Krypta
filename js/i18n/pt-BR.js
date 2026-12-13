@@ -50,7 +50,6 @@ I18n.register('pt-BR', {
   "transfer.ok.many": '{from} passou {item} ×{count} para {to}.',
   "transfer.partial": 'A bolsa de {to} só comporta parte: {from} passou {item} ×{count} e ficou com o resto.',
   "transfer.full": 'A bolsa de {to} está cheia: não há lugar para {item}.',
-  "transfer.coin": 'As moedas ficam sempre juntas, com quem pegou a primeira.',
   "transfer.failed": 'Não foi possível passar {item}.',
   "scroll.read.title": ' — clique para ler',
   "scroll.cannot": '{name} não sabe conjurar: o pergaminho fica guardado.',

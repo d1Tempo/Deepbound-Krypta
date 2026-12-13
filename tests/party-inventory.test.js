@@ -278,8 +278,15 @@ const valid = i => CharacterSchema.validate(PartyState.getMember(i).character).o
   eq('arma passa com a durabilidade', [t.ok, bag(2)[bag(2).length - 1]], [true, { id: 'longsword', durability: 33 }]);
   PI.receiveCoin(); PI.receiveCoin();
   const holder = PI.coinHolder();
-  t = PI.transfer(holder, bag(holder).findIndex(r => r && r.id === 'gold_coin'), holder === 1 ? 2 : 1);
-  eq('moedas não mudam de dono', [t.ok, t.reason, PI.coinHolder(), PI.totalCoins()], [false, 'coin_fixed', holder, 2]);
+  const dest = holder === 1 ? 2 : 1;
+  t = PI.transfer(holder, bag(holder).findIndex(r => r && r.id === 'gold_coin'), dest);
+  eq('a pilha de moedas passa inteira e o destino vira o portador', [t.ok, t.moved, PI.coinHolder(), PI.totalCoins(), ids(holder).includes('gold_coin'), player.coins], [true, 2, dest, 2, false, 2]);
+  PartyState.select(holder);
+  r = PI.receiveCoin();
+  eq('as próximas moedas vão para o novo portador, mesmo com outro selecionado', [r.memberIndex, PI.totalCoins(), bag(dest).find(x => x && x.id === 'gold_coin').count], [dest, 3, 3]);
+  fill(holder, PI.BAG_SIZE);
+  t = PI.transfer(dest, bag(dest).findIndex(x => x && x.id === 'gold_coin'), holder);
+  eq('destino com a bolsa cheia: a pilha de moedas não passa e fica onde estava', [t.ok, t.reason, PI.coinHolder(), PI.totalCoins()], [false, 'bag_full', dest, 3]);
   await fresh(0);
   PI.receive('enchanted_map'); PI.receive('key_gold');
   t = PI.transfer(0, 0, 1); PI.transfer(0, 0, 1);

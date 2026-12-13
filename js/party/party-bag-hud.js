@@ -102,7 +102,6 @@ const PartyBagHud = (function () {
     if (result.ok && !result.partial) toast(I18n.t(result.moved > 1 ? 'transfer.ok.many' : 'transfer.ok', Object.assign(p, { count: result.moved })), 'success');
     else if (result.ok) toast(I18n.t('transfer.partial', Object.assign(p, { count: result.moved })), 'info');
     else if (result.reason === 'bag_full') toast(I18n.t('transfer.full', p), 'warn');
-    else if (result.reason === 'coin_fixed') toast(I18n.t('transfer.coin'), 'info');
     else toast(I18n.t('transfer.failed', p), 'warn');
     render();
   }
@@ -239,8 +238,8 @@ const PartyBagHud = (function () {
     else if (equippable) slot.addEventListener('click', () => { if (!justDragged) equipFromBag(memberIndex, index, item); });
     else if (usable) slot.addEventListener('click', () => { if (!justDragged) useFromBag(memberIndex, index, item); });
 
-    // Passar para outro personagem: moedas ficam sempre juntas e não têm o botão.
-    if (!isCoin && hasOtherMembers(memberIndex)) {
+    // Passar para outro personagem (a pilha de moedas também passa inteira, e o destino vira o portador).
+    if (hasOtherMembers(memberIndex)) {
       const send = el('button', 'inv-slot-send', '→');
       send.setAttribute('type', 'button');
       send.setAttribute('title', I18n.t('transfer.button.title'));

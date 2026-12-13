@@ -172,7 +172,7 @@ async function initBare() {
   PartyState.select(0);
   PI.receive('scroll_healing'); PI.receive('dagger'); PI.receiveCoin(3);
   const sendBtn = i => byClass(slots()[i], 'inv-slot-send')[0];
-  check('cada item (menos moedas) tem o botão →', Boolean(sendBtn(0)) && Boolean(sendBtn(1)) && !sendBtn(2), slots().map((s, i) => i + ':' + Boolean(sendBtn(i))).slice(0, 4).join(' '));
+  check('cada item, inclusive a pilha de moedas, tem o botão →', Boolean(sendBtn(0)) && Boolean(sendBtn(1)) && Boolean(sendBtn(2)), slots().map((s, i) => i + ':' + Boolean(sendBtn(i))).slice(0, 4).join(' '));
   check('o botão é um <button> com texto e dica (não depende do botão direito)', sendBtn(0).tagName === 'button' && sendBtn(0).textContent === '→' && sendBtn(0).attrs.title === 'Passar para outro personagem' && sendBtn(0).attrs.type === 'button');
   check('sem clicar, não há lista aberta', byClass(grid, 'inv-send-menu').length === 0);
   sendBtn(0).fire('click', { stopPropagation() {} });
