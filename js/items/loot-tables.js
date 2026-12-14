@@ -12,8 +12,8 @@ const LootTables = {
   // Poções de Cura também: as batalhas tiram muita Vida, então todo mapa traz 2 (além das que saem nos tesouros).
   SUPPLIES: [{ id: 'ration', count: 3 }, { id: 'potion_healing', count: 2 }],
 
-  // Saco de Gazuas (ferramenta do ladino): em cada mapa há essa chance de achar um, solto pelo chão como os suprimentos.
-  LOCKPICKS: { id: 'lockpicks', chance: 0.6 },
+  // Saco de Gazuas (ferramenta do ladino): em cada mapa há essa chance (proposta; o ladino quase não deve depender disso, as chaves e alavancas é que abrem a masmorra) de achar um, solto pelo chão como os suprimentos.
+  LOCKPICKS: { id: 'lockpicks', chance: 0.4 },
 
   // Munição: achada SOLTA, uma unidade por vez (que empilha na bolsa, até 20 por slot). Em todo mapa, "count" unidades sorteadas pelo peso.
   AMMO: { count: 3, entries: [{ id: 'arrow', weight: 5 }, { id: 'bolt', weight: 3 }, { id: 'sling_bullet', weight: 2 }] },

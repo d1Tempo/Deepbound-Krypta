@@ -32,6 +32,8 @@ const door = (x, y, extra) => Object.assign({ x, y, isSecret: true, found: false
 
 (async () => {
   await PartyState.init();
+  const HI = () => 0.99, LO = () => 0;       // dado: sempre 20 / sempre 1
+  Skills.setRng(HI);
   const classes = [0, 1, 2, 3].map(i => PartyState.getMember(i).character.identity.class);
   eq('a equipe de teste: guerreiro, clérigo, ladino, mago', classes, ['fighter', 'cleric', 'rogue', 'wizard']);
   eq('só o ladino tem habilidades de classe', [0, 1, 2, 3].map(i => Skills.forMember(PartyState.getMember(i)).map(s => s.id)), [[], [], ['search_secrets', 'pick_lock', 'search_traps', 'disarm_trap'], []]);
@@ -135,12 +137,53 @@ const door = (x, y, extra) => Object.assign({ x, y, isSecret: true, found: false
     check('catálogo: Saco de Gazuas é ferramenta com 5 usos', G.ItemCatalog.get('lockpicks').type === 'tool' && G.ItemCatalog.get('lockpicks').maxDurability === 5);
   }
 
+  // Testes (d20 + bônus do personagem contra a CD): usam os números reais do ladino
+  {
+    const M = PartyState.getMember(2), dv = M.derived;
+    const rngFor = d20 => () => (d20 - 1) / 20 + 0.001;           // faz o dado cair em d20
+    const bagOf = () => M.character.progress.inventory;
+    const resetPicks = () => { const b = bagOf(); for (let k = b.length - 1; k >= 0; k--) if (b[k] === 'lockpicks' || (b[k] && b[k].id === 'lockpicks')) b.splice(k, 1); b.push({ id: 'lockpicks', durability: 5 }); };
+    const durab = () => { const x = bagOf().find(r => r && r.id === 'lockpicks'); return x ? x.durability : 0; };
+    check('o bônus vem da ficha: ferramentas de ladrão = Destreza + proficiência (dobrada na especialização)', dv.tools.thieves_tools.bonus === dv.abilities.dex.mod + 2 * dv.proficiencyBonus, JSON.stringify(dv.tools));
+    const c = Skills.check(M, { tool: 'thieves_tools' }, 15, rngFor(10));
+    eq('check: d20 + bônus, comparado com a CD', [c.d20, c.total, c.success], [10, 10 + dv.tools.thieves_tools.bonus, 10 + dv.tools.thieves_tools.bonus >= 15]);
+    const weak = { derived: { tools: { thieves_tools: { bonus: -1 } }, skills: {} } }, strong = { derived: { tools: { thieves_tools: { bonus: 9 } }, skills: {} } };
+    eq('o mesmo dado passa ou falha conforme os atributos do personagem', [Skills.check(weak, { tool: 'thieves_tools' }, 15, rngFor(12)).success, Skills.check(strong, { tool: 'thieves_tools' }, 15, rngFor(12)).success], [false, true]);
+    eq('perícias usam o bônus da perícia (Percepção, Investigação)', [Skills.check(M, { skill: 'perception' }, 10, rngFor(5)).bonus, Skills.check(M, { skill: 'investigation' }, 10, rngFor(5)).bonus], [dv.skills.perception.bonus, dv.skills.investigation.bonus]);
+
+    // abrir porta: falha com dado baixo, passa no limite exato
+    const need = Skills.DC.lock.door - dv.tools.thieves_tools.bonus;       // d20 mínimo para abrir a porta comum
+    G.setDoors({ '5,4': d() }); resetPicks();
+    let r = Skills.use(2, 'pick_lock', { rng: rngFor(Math.max(2, need - 1)) });
+    check('dado abaixo da CD: a porta continua fechada, e a tentativa gasta 1 uso das gazuas', need - 1 < 2 || (r.ok === false && r.reason === 'failed' && !G.doors()['5,4'].open && durab() === 4), JSON.stringify([r.reason, durab()]));
+    check('e o aviso é de falha, sem números', need - 1 < 2 || (/não conseguiu abri-la/.test(G.toasts[G.toasts.length - 1].m) || /quase no fim/.test(G.toasts[G.toasts.length - 1].m)));
+    r = Skills.use(2, 'pick_lock', { rng: rngFor(Math.min(20, need)) });
+    check('dado igual à CD: abre, e gasta mais 1 uso', r.ok === true && G.doors()['5,4'].open && r.roll.total === Skills.DC.lock.door && durab() === (need - 1 < 2 ? 4 : 3), JSON.stringify([r.roll, durab()]));
+    G.setDoors({ '5,4': d() }); resetPicks();
+    r = Skills.use(2, 'pick_lock', { rng: LO });
+    check('1 natural: se atrapalha, a porta não abre e o saco perde 2 usos', r.ok === false && durab() === 3 && /se atrapalhou/.test(G.toasts[G.toasts.length - 1].m), JSON.stringify([r.reason, durab()]));
+    G.setDoors({ '5,4': d({ lockType: 'iron' }) }); resetPicks();
+    r = Skills.use(2, 'pick_lock', { rng: rngFor(20) });
+    eq('CD maior para a fechadura de Chave de Ferro, e maior ainda para a passagem secreta', [Skills.DC.lock.door < Skills.DC.lock.iron, Skills.DC.lock.iron < Skills.DC.lock.secret, r.roll.dc], [true, true, Skills.DC.lock.iron]);
+
+    // procurar: falhou, não repete do mesmo lugar, e muda de lugar dá outra chance
+    G.setDoors({ '5,3': door(5, 3) }); G.setVisible(new Set(['5,3'])); player.x = 5; player.y = 5; player.dir = 0;
+    r = Skills.use(2, 'search_secrets', { rng: LO });
+    eq('dado baixo: não acha a passagem', [r.found, G.doors()['5,3'].found], [0, false]);
+    r = Skills.use(2, 'search_secrets', { rng: rngFor(20) });
+    check('repetir do MESMO lugar e direção não dá nova chance (mesmo com dado alto)', r.tried === true && r.found === 0 && !G.doors()['5,3'].found && /examinou tudo daqui/.test(G.toasts[G.toasts.length - 1].m));
+    player.y = 6;
+    r = Skills.use(2, 'search_secrets', { rng: rngFor(20) });
+    check('de outra casa há nova chance, e o dado alto acha', r.found === 1 && G.doors()['5,3'].found);
+    player.y = 5;
+  }
+
   // arquivos: minimapa, HUD, CSS, textos, ordem de carga
   check('minimapa marca a passagem achada com um ponto dourado', /door\.found/.test(read('render/minimap.js')));
   const hud = read('party/party-hud.js'), css = fs.readFileSync(path.join(base, 'css/party.css'), 'utf8');
   check('HUD: painel de habilidades (outro layout, sem relação com as magias)', /renderSkillPanel/.test(hud) && /party-skill-card/.test(hud) && !/Fadiga.*skill/.test(hud));
   check('CSS do painel de habilidades (pergaminho) existe e é diferente do das magias', /\.party-skill-panel\.visible/.test(css) && /\.party-skill-card/.test(css) && /\.party-skill-icon/.test(css));
-  for (const k of ['skill.panel.title', 'skill.pick_lock', 'skill.pick_lock.desc', 'skill.open.none', 'skill.open.already', 'skill.open.gold', 'skill.open.oneway', 'skill.open.lock', 'skill.open.nopicks', 'skill.open.picksLow', 'skill.open.picksBroke', 'item.lockpicks', 'skill.open.door', 'skill.open.secret', 'skill.search_secrets', 'skill.search_secrets.desc', 'skill.search.found', 'skill.search.found.many', 'skill.search.none', 'skill.notNow']) check('texto ' + k, I18n.t(k) !== k);
+  for (const k of ['skill.panel.title', 'skill.pick_lock', 'skill.pick_lock.desc', 'skill.open.none', 'skill.open.already', 'skill.open.gold', 'skill.open.oneway', 'skill.open.lock', 'skill.open.nopicks', 'skill.open.fail', 'skill.open.fumble', 'skill.search.tried', 'skill.traps.tried', 'skill.disarm.fail', 'skill.disarm.blunder', 'skill.open.picksLow', 'skill.open.picksBroke', 'item.lockpicks', 'skill.open.door', 'skill.open.secret', 'skill.search_secrets', 'skill.search_secrets.desc', 'skill.search.found', 'skill.search.found.many', 'skill.search.none', 'skill.notNow']) check('texto ' + k, I18n.t(k) !== k);
   const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8');
   check('index.html carrega skills.js depois do party-hud e do magic-sight', html.indexOf('party/skills.js') > html.indexOf('party/party-hud.js') && html.indexOf('party/skills.js') > html.indexOf('render/magic-sight.js'));
   console.log(`  Testes das habilidades aprovados: ${passed} | falhas: ${failures.length}`);

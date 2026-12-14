@@ -85,6 +85,7 @@ const mk = (type, x, y, extra) => Object.assign({ id: 1, type, x, y, dir: 0, roo
 
 (async () => {
   await PartyState.init();
+  Skills.setRng(() => 0.99);
   const rng = () => 0.5;          // determinístico (resistência ao veneno: 1+10=11 < 14 → falha)
 
   // dardos
@@ -153,6 +154,30 @@ const mk = (type, x, y, extra) => Object.assign({ id: 1, type, x, y, dir: 0, roo
   check('desarmar a achada à frente: fica inerte', Skills.use(2, 'disarm_trap').ok === true && Traps.at(5, 7).state === 'disarmed');
   check('e pisar nela depois não dispara', Traps.onEnter(5, 7, { rng }) === null && [0, 1, 2, 3].every(i => hpOf(i) === hpA[i]));
   check('desarmar outra vez: já inerte', Skills.use(2, 'disarm_trap').reason === 'inert');
+  // Testes de dado: achar e desarmar dependem do d20 + ficha do ladino
+  {
+    const dv = G.PartyState.getMember(2).derived, dice = d20 => () => (d20 - 1) / 20 + 0.001;
+    Traps.load([mk('guillotine', 5, 4)]); G.setVisible(new Set(['5,4'])); player.x = 5; player.y = 6; player.dir = 0;
+    let r = Skills.use(2, 'search_traps', { rng: dice(1) });
+    check('dado 1: não acha a armadilha (e ela segue oculta)', r.found === 0 && !Traps.at(5, 4).found);
+    r = Skills.use(2, 'search_traps', { rng: dice(20) });
+    check('repetir do mesmo lugar: sem nova chance', r.tried === true && !Traps.at(5, 4).found);
+    player.y = 7; r = Skills.use(2, 'search_traps', { rng: dice(20) });
+    check('de outra casa, dado 20 acha', r.found === 1 && Traps.at(5, 4).found);
+    // desarmar: CD da guilhotina e a ficha do ladino
+    const dc = Skills.DC.disarm.guillotine, bonus = dv.tools.thieves_tools.bonus;
+    Traps.load([mk('guillotine', 5, 7, { found: true })]); player.y = 8; player.dir = 0;
+    const hp0 = [0, 1, 2, 3].map(hpOf);
+    const smallMiss = dc - bonus - 1;               // erra por 1
+    r = Skills.use(2, 'disarm_trap', { rng: dice(Math.max(2, smallMiss)) });
+    check('errar por pouco: a armadilha segue armada, ninguém se fere, dá para tentar de novo', smallMiss < 2 || (r.reason === 'failed' && Traps.at(5, 7).state === 'armed' && [0, 1, 2, 3].every(i => hpOf(i) === hp0[i])), JSON.stringify([r.reason, Traps.at(5, 7).state]));
+    r = Skills.use(2, 'disarm_trap', { rng: dice(1) });
+    check('1 natural (ou errar por 5+): a armadilha dispara', r.reason === 'blunder' && Traps.at(5, 7).state === 'triggered', JSON.stringify([r.reason, Traps.at(5, 7).state]));
+    Traps.load([mk('guillotine', 5, 7, { found: true })]);
+    r = Skills.use(2, 'disarm_trap', { rng: dice(Math.min(20, Math.max(1, dc - bonus))) });
+    check('dado exatamente na CD: desarma', r.ok === true && r.roll.total === dc && Traps.at(5, 7).state === 'disarmed', JSON.stringify(r.roll));
+  }
+
   Traps.load([mk('alarm', 5, 4)]); Traps.at(5, 4).found = true; player.y = 8;
   check('armadilha não está logo à frente (2+ casas): recusa', Skills.use(2, 'disarm_trap').ok === false);
   Traps.load([mk('alarm', 5, 7, { found: true })]); G.setBattle(true);
