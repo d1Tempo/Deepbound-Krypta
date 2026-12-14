@@ -19,7 +19,7 @@ function check(name, cond, detail) { if (cond) passed++; else failures.push(name
 
 const counts = { 1: [], 2: [], 4: [] };
 const bad = [];
-let anyAwake = 0, anyDead = 0, anySkel1 = 0, anyRoom = 0, total = 0;
+let spiders = 0, anyAwake = 0, anyDead = 0, anySkel1 = 0, anyRoom = 0, total = 0;
 for (let i = 0; i < 600; i++) {
   const mapIndex = [1, 2, 4][i % 3];
   const res = g.gen(mapIndex);
@@ -29,7 +29,8 @@ for (let i = 0; i < 600; i++) {
   const cells = new Map();
   for (const s of sp) {
     total++;
-    if (s.type !== 'goblin' && s.type !== 'skeleton') problems.push('tipo ' + s.type);
+    if (!['goblin', 'skeleton', 'giant_spider'].includes(s.type)) problems.push('tipo ' + s.type);
+    if (s.type === 'giant_spider') { spiders++; if (mapIndex < 3) problems.push('aranha antes do mapa 3'); if (s.place !== 'room') problems.push('aranha fora de salão'); if (sp.filter(o => o.x === s.x && o.y === s.y).length !== 1) problems.push('aranha dividindo a casa'); }
     if (s.type === 'skeleton' && mapIndex === 1) anySkel1++;
     if (grid[s.y][s.x] !== g.TILE_FREE) problems.push('fora do chão');
     if (Math.abs(s.x - g.start.x) + Math.abs(s.y - g.start.y) < 3) problems.push('perto da partida');
@@ -53,6 +54,7 @@ check('planejamento sem problemas em 600 mapas', bad.length === 0, bad.slice(0, 
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 check('guardiões de beco respeitam o limite', (() => { for (let i = 0; i < 100; i++) { g.gen(1); const n = new Set(g.spawns.filter(s => s.place === 'dead_end').map(s => s.group)).size; if (n > g.EnemySpawns.maxGuards(1)) return false; } return true; })());
 check('mapa 1 tem poucos inimigos e mapa 4 tem mais', avg(counts[1]) < avg(counts[4]), avg(counts[1]).toFixed(1) + ' vs ' + avg(counts[4]).toFixed(1));
+check('aranhas aparecem no mapa 4 e respeitam o limite', spiders > 0 && g.EnemySpawns.maxSpiders(2) === 0 && g.EnemySpawns.maxSpiders(4) === 1);
 check('todo mapa 1 tem ao menos um grupo', counts[1].every(n => n > 0));
 check('há inimigos despertos', anyAwake > 0);
 check('há guardiões de beco', anyDead > 0);
