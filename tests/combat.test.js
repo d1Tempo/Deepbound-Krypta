@@ -152,6 +152,11 @@ check('o mesmo instante se desenha sempre igual (sem sorteio a cada quadro)', JS
   eq('sangue da equipe: 3x (menor)', [pc[7], pc[8]], [420, 450]);
   check('o arquivo do sangue existe e tem 10 quadros de 140x150', (() => { const i = png(path.join(base, CombatFx.SHEETS.blood.file)); return i && i.w === 1400 && i.h === 150; })());
   CombatFx.setSheetState('blood', 'error');
+  check('vento sem imagem pronta: desenha por código', !CombatFx.sheetReady('wind') && (CombatFx.drawOn(spy, 800, 600, { kind: 'wind', start: 0, from: 'enemy', seed: 1 }, 100), calls.length === 0));
+  CombatFx.setSheetState('wind', 'ready'); CombatFx.drawOn(spy, 800, 600, { kind: 'wind', start: 0, from: 'enemy', seed: 1 }, 325); const wc = calls.pop();
+  eq('vento com arte: 6º quadro, 4x centrado', [wc[1], wc[7], wc[8]], [700, 560, 600]);
+  check('o arquivo do vento existe e tem 10 quadros de 140x150', (() => { const i = png(path.join(base, CombatFx.SHEETS.wind.file)); return i && i.w === 1400 && i.h === 150; })());
+  CombatFx.setSheetState('wind', 'error');
 }
 eq('efeito desconhecido: não toca', CombatFx.play('raio-laser'), null);
 // play + stop
