@@ -95,7 +95,7 @@ function teleportNearGoal() {
   player.dir = GOAL_POS.dir;
   updateFogOfWar();
   updateAll();
-  showToast(`Chaves concedidas e posicionado em (${GOAL_POS.x}, ${GOAL_POS.y})! Clique no Botão Especial.`, 'portal');
+  showToast(`Chaves concedidas e posicionado em (${GOAL_POS.x}, ${GOAL_POS.y})! A saída está logo à frente.`, 'portal');
 }
 
 function toggleFogCheat() {

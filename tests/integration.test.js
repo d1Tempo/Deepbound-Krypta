@@ -38,7 +38,7 @@ let keysOnFloor = [], START_POS = { x: 1, y: 1, dir: 0 }, GOAL_POS = { x: 2, y: 
 `;
 const source = stubs + partyFiles.map(read).join('\n') + '\n' + read('player/state.js') + '\n' + read('player/interactions.js') + '\n' + read('game.js') + `
 return { toasts, calls, player, PartyState, PartyInventory, ItemCatalog, CharacterSchema,
-  collectKeyByClick, collectCoinByClick, activateWallButton, loadMap, resetGame, teleportNearGoal,
+  collectKeyByClick, collectCoinByClick, activateWallButton, burnMapAtExit, loadMap, resetGame, teleportNearGoal,
   burning: () => isMapBurning, setKeysOnFloor: v => { keysOnFloor = v; }, setPlayerPos: (x, y) => { player.x = x; player.y = y; } };`;
 const g = new Function(source)();
 const { toasts, calls, player, PartyState, PartyInventory: PI } = g;
@@ -124,9 +124,8 @@ const door = (lock) => ({ type: 2, x: 5, y: 5, lockType: lock, unlocked: false, 
   // Porta especial: o Mapa queima quando está em alguma bolsa
   PI.receive('enchanted_map');
   player.keysUsed.iron = true; player.keysUsed.gold = true;
-  const special = { type: 4, x: 7, y: 7, open: false, anim: 0, visualStyle: 'iron' };
-  g.activateWallButton({ isSpecial: true }, special);
-  check('porta especial abre e o Mapa queima', special.open && g.burning() && toasts.some(t => t.msg.includes('queimou')));
+  g.burnMapAtExit();
+  check('ao atravessar a saída aberta o Mapa queima', g.burning() && toasts.some(t => t.msg.includes('queimou')));
 
   // Trocar de mapa: chaves e Mapa somem; moedas e armas ficam
   await PartyState.init(); stripShooting(); PartyState.select(0);

@@ -19,7 +19,7 @@ for (const f of faces) {
   if (fs.existsSync(full)) { const b = fs.readFileSync(full); check('é woff2 de verdade: ' + f, b.slice(0, 4).toString() === 'wOF2'); check('fonte leve (< 80 KB): ' + f, b.length < 80 * 1024, b.length); }
 }
 check('licenças OFL junto das fontes', fs.existsSync(path.join(base, 'assets/fonts/LICENSE-uncial-antiqua.txt')) && fs.existsSync(path.join(base, 'assets/fonts/LICENSE-im-fell-english.txt')));
-check('nome do jogo em Uncial Antiqua', /\.game-title \{[^}]*Uncial Antiqua/.test(style));
+check('nome do jogo em Uncial Antiqua', /\.game-title > span:first-child \{[^}]*Uncial Antiqua/.test(style));
 check('faixa de batalha em IM Fell English', /\.battle-banner-title \{[^}]*IM Fell English/.test(style) && /\.battle-hint \{[^}]*IM Fell English/.test(style));
 check('tela de descanso em IM Fell English', /\.rest-caption \{[^}]*IM Fell English/.test(party) && /\.rest-progress \{[^}]*IM Fell English/.test(party));
 check('etapa 2: nomes dos personagens, ficha, avisos na tela, vez do turno e derrota em IM Fell English', /\.party-name \{[^}]*IM Fell/.test(party) && /\.sheet-name \{[^}]*IM Fell/.test(party) && /\.toast-banner \{[^}]*IM Fell/.test(style) && /\.turn-bar-label \{[^}]*IM Fell/.test(party) && /\.defeat-overlay h2 \{[^}]*IM Fell/.test(party));

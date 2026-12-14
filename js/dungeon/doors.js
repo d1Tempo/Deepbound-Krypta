@@ -45,6 +45,10 @@ function buildDoorsAndWallButtons(doorList) {
     };
 
     if (item.type === TILE_ENTRANCE_DOOR) continue;
+    if (item.type === TILE_SPECIAL_DOOR) {          // a saída já está aberta (a porta trancada com a chave de ouro vem antes): sem mecanismo
+      doors[key].open = true; doors[key].anim = 1; doors[key].unlocked = true;
+      continue;
+    }
 
     const isSpecial = (item.type === TILE_SPECIAL_DOOR);
 

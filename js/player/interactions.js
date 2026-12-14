@@ -112,40 +112,24 @@ function checkKeyPickupAt(x, y) {
   }
 }
 
+// A equipe atravessa a saída aberta: o Mapa Encantado, se estiver numa bolsa, queima ao final da masmorra.
+function burnMapAtExit() {
+  closeEnchantedMapView(true);
+  if (PartyInventory.has('enchanted_map')) {
+    isMapBurning = true;
+    updateInventoryHUD();
+    setTimeout(() => { isMapBurning = false; PartyInventory.clearMapBound(); updateInventoryHUD(); }, 880);   // o mapa vira cinzas
+    showToast('🔥 O Mapa Encantado queimou espontaneamente em chamas ao final desta masmorra!', 'warn');
+    return true;
+  }
+  return false;
+}
+
 function activateWallButton(btn, door) {
   if (!door) return;
 
   // Toca o clique mecânico com eco sempre que interagir com a parede
   if (typeof playLever === 'function') playLever();
-
-  if (btn.isSpecial || door.type === TILE_SPECIAL_DOOR) {
-    const hasIron = player.keys.iron || player.keysUsed.iron;
-    const hasGold = player.keys.gold || player.keysUsed.gold;
-    if (!hasIron || !hasGold) {
-      const missing = [];
-      if (!hasIron) missing.push('Chave de Ferro');
-      if (!hasGold) missing.push('Chave de Ouro');
-      showToast(`A Porta Especial continua trancada! Ainda falta encontrar: ${missing.join(' e ')}.`, 'warn');
-      return;
-    }
-
-    door.open = true;
-    // Toca som de pedra/ferro pesado ao abrir a saída
-    if (typeof playDoorSound === 'function') playDoorSound('iron'); 
-    
-    closeEnchantedMapView(true);
-    if (PartyInventory.has('enchanted_map')) {
-      isMapBurning = true;
-      updateInventoryHUD();
-      setTimeout(() => { isMapBurning = false; PartyInventory.clearMapBound(); updateInventoryHUD(); }, 880);   // o mapa vira cinzas
-      showToast('🔥 O Mapa Encantado queimou espontaneamente em chamas ao final desta masmorra!', 'warn');
-    } else {
-      showToast(`Você acionou o mecanismo da Porta Especial e a passagem para o Mapa ${currentMapIndex + 1} se abriu: atravesse a porta!`, 'portal');
-    }
-    // a porta se abre; a equipe a atravessa andando (ver movement.js), e do outro lado está a curva da próxima masmorra
-    startDoorAnimation();
-    return;
-  }
 
   if (door.lockType === 'iron' && !door.unlocked && !player.keys.iron) {
     showToast('Você tentou destrancar a fechadura, mas ainda não possui a Chave de Ferro no inventário.', 'info');

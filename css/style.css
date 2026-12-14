@@ -438,16 +438,24 @@ body.player-gui header {
 }
 
 .game-title {
-  font-family: 'Uncial Antiqua', 'IM Fell English', Georgia, serif;
-  font-size: 1.5rem;
-  font-weight: 400;
-  letter-spacing: 2px;
-  text-transform: none;
-  color: #e6edf3;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.game-title > span:first-child {
+  font-family: 'Uncial Antiqua', 'IM Fell English', Georgia, serif;
+  font-size: 2.3rem;
+  font-weight: 400;
+  letter-spacing: 3px;
+  text-transform: none;
+  color: #e9bf4f;
+  background: linear-gradient(to bottom, #fff0b0 0%, #e9bf4f 45%, #b8862a 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;      /* ouro com brilho em cima e tom mais escuro embaixo */
+  -webkit-text-stroke: 3px #2a1805;          /* contorno escuro em volta das letras */
+  paint-order: stroke fill;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 14px rgba(0, 0, 0, 0.8));
 }
 
 .game-title .dev-tag {

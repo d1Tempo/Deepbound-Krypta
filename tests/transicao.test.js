@@ -44,7 +44,8 @@ check('400 masmorras: a curva, o corredor e a porta anterior estão corretos e a
 // o fluxo do jogo: atravessar a Porta Especial aberta carrega o próximo mapa na chegada
 const mv = read('player/movement.js'), it = read('player/interactions.js'), game = read('game.js');
 check('andar sobre a Porta Especial aberta carrega o mapa seguinte com fromExit', /TILE_SPECIAL_DOOR\) \{[\s\S]*loadMap\(next, \{ fromExit: true \}\)/.test(mv));
-check('acionar o mecanismo só abre a porta (não carrega o mapa)', !/loadMap\(currentMapIndex \+ 1\)/.test(it));
+check('a porta de saída já nasce aberta e sem mecanismo (só a porta de ouro vem antes)', /TILE_SPECIAL_DOOR\) \{[^}]*open = true; doors\[key\]\.anim = 1/.test(read('dungeon/doors.js')) && !/btn\.isSpecial \|\| door\.type === TILE_SPECIAL_DOOR/.test(it) && /burnMapAtExit/.test(mv));
+check('não há mais exigência de duas chaves na saída', !/Porta Especial continua trancada/.test(it) && !/Porta Especial de saída está bloqueada/.test(mv));
 check('loadMap com fromExit põe a equipe na chegada, olhando para a curva', /opts && opts\.fromExit/.test(game) && /ARRIVAL_POS\.dir/.test(game));
 console.log('\n  Testes da transição aprovados: ' + passed + ' | falhas: ' + failures.length);
 if (failures.length) { console.log('  FALHAS:'); failures.forEach(f => console.log('   - ' + f)); process.exit(1); }

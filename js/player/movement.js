@@ -15,16 +15,6 @@ function tryMoveTo(targetX, targetY) {
       showToast('A porta de entrada da masmorra está trancada por fora; não é possível voltar.', 'danger');
       return;
     }
-    if (door.type === TILE_SPECIAL_DOOR && !door.open) {
-      const hasIron = player.keys.iron || player.keysUsed.iron;
-      const hasGold = player.keys.gold || player.keysUsed.gold;
-      if (!hasIron || !hasGold) {
-        showToast('A Porta Especial de saída está bloqueada! Encontre e use as chaves da masmorra primeiro.', 'warn');
-      } else {
-        showToast('A Porta Especial está fechada. Clique no mecanismo ao lado para avançar à próxima masmorra.', 'portal');
-      }
-      return;
-    }
     if (!door.open) {
       if (door.isOneWay) {
         const f = DIRECTIONS[door.forwardDir];
@@ -73,6 +63,7 @@ function tryMoveTo(targetX, targetY) {
     setTimeout(checkCombatAfterMove, 0);
     // atravessou a Porta Especial aberta: do outro lado está o corredor com a curva que leva à próxima masmorra
     if (dungeonMap[targetY][targetX] === TILE_SPECIAL_DOOR) {
+      if (typeof burnMapAtExit === 'function') burnMapAtExit();
       const next = currentMapIndex + 1;
       setTimeout(() => { if (currentMapIndex + 1 === next) loadMap(next, { fromExit: true }); }, 380);
     }
@@ -99,13 +90,7 @@ function tryMoveTo(targetX, targetY) {
     updateAll();
 
     if (player.x === GOAL_POS.x && player.y === GOAL_POS.y) {
-      const hasIron = player.keys.iron || player.keysUsed.iron;
-      const hasGold = player.keys.gold || player.keysUsed.gold;
-      if (hasIron && hasGold) {
-        showToast('Você chegou diante da Porta Especial! Acione o mecanismo ao lado para avançar.', 'portal');
-      } else {
-        showToast('Você chegou à Porta Especial, mas ainda precisa encontrar a Chave de Ferro e a Chave de Ouro.', 'warn');
-      }
+      showToast('A saída está aberta: siga em frente, pela porta, para a próxima masmorra.', 'portal');
     }
   } else {
     showToast('Você bateu de frente com uma parede de pedra.', 'danger');
