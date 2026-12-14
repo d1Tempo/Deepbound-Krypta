@@ -141,6 +141,7 @@ const bagOf = i => prog(i).inventory;
     PI.forceCastD20(1); prog(other).hp = 2; const hp0 = prog(other).hp; fatigueCalls.length = 0; toasts.length = 0;
     const f = Combat.heal(helga, 'cure_wounds', other, { rng: () => 0.99 });
     check('Curar Ferimentos: dado 1 falha no teste de conjuração (gasta Fadiga, não cura, avisa sem números)', f.ok === false && f.reason === 'fizzled' && prog(other).hp === hp0 && fatigueCalls.some(c => c[0] === helga) && /falhou desta vez/.test(allText()) && !/\d/.test(allText().replace(/Helga|Aelindra|Sylvar|Durgan/g, '')), JSON.stringify(f) + allText());
+    check('1 natural também drena Fadiga extra (a do custo da magia e a da penalidade)', fatigueCalls.filter(c => c[0] === helga).length === 2 && fatigueCalls.some(c => c[1] === PI.FUMBLE_FP) && /culatra/.test(allText()), JSON.stringify(fatigueCalls));
     PI.forceCastD20(null); fatigueCalls.length = 0; toasts.length = 0; prog(other).hp = hp0 + 0;
   }
   fatigueCalls.length = 0; toasts.length = 0;

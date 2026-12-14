@@ -215,7 +215,8 @@ const Combat = (function () {
     if (typeof PartyFatigue !== 'undefined') PartyFatigue.spendForAction(memberIndex, spell.cost);
     const roll = PartyInventory.castCheck(member, spell.id);
     if (!roll.success) {                // o teste de conjuração falhou: a Fadiga já foi gasta, mas ninguém é curado
-      toast(I18n.t('spell.heal.fizzle', { name: nameOf(member), spell: spell.name, target: nameOf(target) }), 'warn');
+      if (roll.fumble && typeof PartyFatigue !== 'undefined') PartyFatigue.spendForAction(memberIndex, PartyInventory.FUMBLE_FP);
+      toast(I18n.t(roll.fumble ? 'spell.heal.fumble' : 'spell.heal.fizzle', { name: nameOf(member), spell: spell.name, target: nameOf(target) }), 'warn');
       const failed = { ok: false, reason: 'fizzled', spell: spellId, targetIndex, kind: 'heal_spell', roll };
       for (const fn of listeners) fn(memberIndex, failed);
       if (turns) Turns.actionDone(memberIndex);

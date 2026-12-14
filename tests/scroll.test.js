@@ -18,7 +18,7 @@ const source = 'const player = { keys: { iron: false, gold: false }, hasEnchante
   'function getDoor(x, y) { return doors[x + "," + y] || null; }\n' +
   'function setInterval() { timers++; return 1; }\n' + 'function clearInterval() { timers--; }\n' +
   files.map(read).join('\n') +
-  '\nreturn { PartyState, PartyInventory, ItemCatalog, LootTables, LootRules, I18n, MagicSight, player, world: { setDoors: d => { doors = d; }, renders: () => renders, timers: () => timers } };';
+  '\nlet PartyFatigue = undefined;\nreturn { setFatigue: f => { PartyFatigue = f; }, PartyState, PartyInventory, ItemCatalog, LootTables, LootRules, I18n, MagicSight, player, world: { setDoors: d => { doors = d; }, renders: () => renders, timers: () => timers } };';
 const G = new Function(source)();
 const { PartyState, PartyInventory: PI, ItemCatalog, LootTables, LootRules, I18n, MagicSight, player, world } = G;
 
@@ -89,6 +89,16 @@ const rng = v => () => v;   // sempre o mesmo resultado: 0 = mínimo dos dados; 
     r = PI.use(1, slotOf(1, 'scroll_detect'), rng(0.99));
     eq('sem nada oculto no mapa não há teste: o pergaminho se guarda', [r.reason, ids(1).includes('scroll_detect')], ['nothing_hidden', true]);
     check('o aviso de falha não tem números', !/\d/.test(I18n.t('scroll.fizzled', { name: 'X', item: 'Y' })));
+    // 1 natural: além de falhar, drena a Fadiga do leitor (aqui um PartyFatigue de mentira registra o gasto)
+    const spent = []; G.setFatigue({ spendForAction: (i, c) => { spent.push([i, c]); return { ok: true }; } });
+    prog(1).inventory = []; give(1, 'scroll_detect'); world.setDoors({ '3,3': { x: 3, y: 3, isSecret: true, open: false, found: false, anim: 0 } }); PI.forceCastD20(1);
+    r = PI.use(1, slotOf(1, 'scroll_detect'), rng(0.99));
+    eq('1 natural: o pergaminho some e o leitor perde Fadiga (3)', [r.reason, r.roll.fumble, spent, ids(1).includes('scroll_detect')], ['fizzled', true, [[1, PI.FUMBLE_FP]], false]);
+    prog(1).inventory = []; give(1, 'scroll_detect'); spent.length = 0; PI.forceCastD20(2);
+    r = PI.use(1, slotOf(1, 'scroll_detect'), rng(0.99));
+    check('falha comum (sem ser 1 natural): o pergaminho some, mas a Fadiga fica', r.reason === 'fizzled' && spent.length === 0 && !ids(1).includes('scroll_detect') || bonus + 2 >= PI.CAST_DC.detect_hidden, JSON.stringify([r.reason, spent]));
+    check('a mensagem do 1 natural é outra, e sem números', I18n.t('scroll.fumbled', { name: 'X', item: 'Y' }) !== 'scroll.fumbled' && !/\d/.test(I18n.t('scroll.fumbled', { name: 'X', item: 'Y' })));
+    world.setDoors({}); MagicSight.stop();
     PI.forceCastD20(null);
   }
 

@@ -256,6 +256,7 @@ const PartyInventory = (function () {
   // TESTE DE CONJURAÇÃO das magias fora de combate (Curar Ferimentos, Pergaminhos de Cura, Vigor e Detectar o Oculto): d20 + bônus de ataque de
   // magia do conjurador (proficiência + atributo de conjuração) contra a CD da magia. Valores em proposta. Falhar com pergaminho gasta o pergaminho.
   const CAST_DC = { cure_wounds: 8, restore_vigor: 9, detect_hidden: 12 };
+  const FUMBLE_FP = 3;            // 1 natural no teste de conjuração: a magia sai pela culatra e drena a Fadiga do conjurador
   let forcedCastD20 = null;       // só para testes: fixa o d20 do teste
   function castCheck(member, spellId, rng) {
     const caster = member.derived && member.derived.spellcasting;
@@ -427,6 +428,7 @@ const PartyInventory = (function () {
       if (!cast.ok && cast.consume) {         // o teste falhou: o pergaminho se desfaz, mas a tentativa conta como ação
         if (ref && typeof ref === 'object' && Number.isInteger(ref.count) && ref.count > 1) inv[bagSlot] = { id: item.id, count: ref.count - 1 };
         else inv.splice(bagSlot, 1);
+        if (cast.roll && cast.roll.fumble && typeof PartyFatigue !== 'undefined') PartyFatigue.spendForAction(memberIndex, FUMBLE_FP);
         finish();
         if (typeof Sfx !== 'undefined') Sfx.play('scroll_read');
         return Object.assign({ itemId: item.id, spent: true }, cast);
@@ -528,6 +530,6 @@ const PartyInventory = (function () {
     return { ok: true };
   }
 
-  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody, use, rollDice, transfer, wearWeapon, wearTool, hasTool, castCheck, CAST_DC, forceCastD20: n => { forcedCastD20 = n; }, ammoCount, spendAmmo,
+  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody, use, rollDice, transfer, wearWeapon, wearTool, hasTool, castCheck, CAST_DC, FUMBLE_FP, forceCastD20: n => { forcedCastD20 = n; }, ammoCount, spendAmmo,
     has, count, totalCoins, coinHolder, syncLegacy };
 })();
