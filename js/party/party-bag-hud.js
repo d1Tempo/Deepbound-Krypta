@@ -63,6 +63,7 @@ const PartyBagHud = (function () {
       else toast(I18n.t('scroll.detect', p), 'success');
     } else if (result.reason === 'cannot_cast') toast(I18n.t('scroll.cannot', p), 'warn');
     else if (result.reason === 'already_full') toast(I18n.t(result.kind === 'hp' ? 'scroll.heal.none' : 'scroll.vigor.none', p), 'info');
+    else if (result.reason === 'fizzled') toast(I18n.t('scroll.fizzled', p), 'warn');
     else if (result.reason === 'nothing_hidden') toast(I18n.t('scroll.detect.none', p), 'info');
     else if (result.kind === 'attack') toast(I18n.t(result.reason === 'no_enemy' ? 'scroll.attack.none' : 'scroll.attack.cant', p), 'info');
     else toast(I18n.t('scroll.failed', p), 'warn');

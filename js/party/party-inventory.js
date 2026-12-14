@@ -253,6 +253,18 @@ const PartyInventory = (function () {
 
   // Efeitos dos pergaminhos. Devolve { ok:false, reason, kind } se não há o que fazer (o pergaminho não se gasta)
   // ou { ok:true, result } com o efeito já aplicado. O leitor é o dono da bolsa.
+  // TESTE DE CONJURAÇÃO das magias fora de combate (Curar Ferimentos, Pergaminhos de Cura, Vigor e Detectar o Oculto): d20 + bônus de ataque de
+  // magia do conjurador (proficiência + atributo de conjuração) contra a CD da magia. Valores em proposta. Falhar com pergaminho gasta o pergaminho.
+  const CAST_DC = { cure_wounds: 8, restore_vigor: 9, detect_hidden: 12 };
+  let forcedCastD20 = null;       // só para testes: fixa o d20 do teste
+  function castCheck(member, spellId, rng) {
+    const caster = member.derived && member.derived.spellcasting;
+    const d20 = forcedCastD20 !== null ? forcedCastD20 : Math.floor((rng || (typeof Rng !== 'undefined' ? Rng.random : () => 0.99))() * 20) + 1;
+    const bonus = caster ? caster.attackBonus : 0;
+    const dc = CAST_DC[spellId] || 10;
+    return { d20, bonus, total: d20 + bonus, dc, success: d20 + bonus >= dc, fumble: d20 === 1 };
+  }
+
   function castScroll(readerIndex, e, rng) {
     const reader = PartyState.getMember(readerIndex);
     const members = PartyState.getMembers();
@@ -277,6 +289,8 @@ const PartyInventory = (function () {
         if (score < worst) { worst = score; target = i; }
       });
       if (target < 0) return { ok: false, reason: 'already_full', kind: 'hp' };
+      const roll = castCheck(reader, e.spell);
+      if (!roll.success) return { ok: false, reason: 'fizzled', kind: 'hp', consume: true, roll };
       const t = members[target];
       const mod = reader.derived.abilities[reader.derived.spellcasting.ability].mod;
       const amount = Math.min(Math.max(1, rollDice(e.dice, rng) + mod), t.derived.maxHp - t.character.progress.hp);
@@ -287,6 +301,8 @@ const PartyInventory = (function () {
     }
     if (e.spell === 'restore_vigor') {
       let healed = 0, total = 0;
+      const needs = members.some(mem => mem && mem.derived.maxFp - mem.character.progress.fp > 0);
+      if (needs) { const roll = castCheck(reader, e.spell); if (!roll.success) return { ok: false, reason: 'fizzled', kind: 'fp', consume: true, roll }; }
       for (const mem of members) {
         if (!mem) continue;
         const room = mem.derived.maxFp - mem.character.progress.fp;
@@ -300,6 +316,10 @@ const PartyInventory = (function () {
     }
     if (e.spell === 'detect_hidden') {
       // Visão mágica sobre a masmorra (MagicSight). Não marca nada no minimapa. Sem nada oculto no mapa, o pergaminho não se gasta.
+      if (typeof MagicSight !== 'undefined' && MagicSight.hasHidden && MagicSight.hasHidden()) {
+        const roll = castCheck(reader, e.spell);
+        if (!roll.success) return { ok: false, reason: 'fizzled', kind: 'detect', consume: true, roll };
+      }
       const found = typeof MagicSight !== 'undefined' ? MagicSight.cast() : { passages: 0 };
       if (found.passages === 0) return { ok: false, reason: 'nothing_hidden', kind: 'detect' };
       return { ok: true, result: { kind: 'detect', spell: e.spell, passages: found.passages } };
@@ -404,6 +424,13 @@ const PartyInventory = (function () {
       // Pergaminho: só quem conjura (classe com magia e nível suficiente) consegue ler. Sem efeito possível, não se gasta.
       if (!m.derived || !m.derived.spellcasting) return { ok: false, reason: 'cannot_cast', itemId: item.id };
       cast = castScroll(memberIndex, e, rng);
+      if (!cast.ok && cast.consume) {         // o teste falhou: o pergaminho se desfaz, mas a tentativa conta como ação
+        if (ref && typeof ref === 'object' && Number.isInteger(ref.count) && ref.count > 1) inv[bagSlot] = { id: item.id, count: ref.count - 1 };
+        else inv.splice(bagSlot, 1);
+        finish();
+        if (typeof Sfx !== 'undefined') Sfx.play('scroll_read');
+        return Object.assign({ itemId: item.id, spent: true }, cast);
+      }
       if (!cast.ok) return Object.assign({ itemId: item.id }, cast);
     } else if (e.kind === 'heal') {
       const room = m.derived.maxHp - prog.hp;
@@ -438,7 +465,7 @@ const PartyInventory = (function () {
     const turns = typeof Turns !== 'undefined' && Turns.isActive();
     if (turns) { const g = Turns.canAct(memberIndex); if (!g.ok) return { ok: false, reason: g.reason, silent: true }; }
     const res = useNow(memberIndex, bagSlot, rng);
-    if (turns && res.ok) Turns.actionDone(memberIndex);
+    if (turns && (res.ok || res.spent)) Turns.actionDone(memberIndex);
     return res;
   }
 
@@ -501,6 +528,6 @@ const PartyInventory = (function () {
     return { ok: true };
   }
 
-  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody, use, rollDice, transfer, wearWeapon, wearTool, hasTool, ammoCount, spendAmmo,
+  return { BAG_SIZE, COIN_ID, receive, receiveCoin, consume, clearMapBound, clearCoins, equip, unequip, equipBody, unequipBody, use, rollDice, transfer, wearWeapon, wearTool, hasTool, castCheck, CAST_DC, forceCastD20: n => { forcedCastD20 = n; }, ammoCount, spendAmmo,
     has, count, totalCoins, coinHolder, syncLegacy };
 })();

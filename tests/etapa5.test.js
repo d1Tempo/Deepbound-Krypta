@@ -137,6 +137,12 @@ const bagOf = i => prog(i).inventory;
   r = Combat.heal(helga, 'cure_wounds', other, { rng: () => 0.99 });
   check('curou: Vida sobe (1d8 + Sabedoria), gasta 1 de Fadiga, avisa', r.ok && r.amount > 0 && prog(other).hp === before + r.amount && fatigueCalls.some(c => c[0] === helga && c[1] === 1) && /conjurou Curar Ferimentos/.test(allText()), JSON.stringify(r) + allText());
   check('não passa da Vida máxima', prog(other).hp <= m(other).derived.maxHp);
+  {
+    PI.forceCastD20(1); prog(other).hp = 2; const hp0 = prog(other).hp; fatigueCalls.length = 0; toasts.length = 0;
+    const f = Combat.heal(helga, 'cure_wounds', other, { rng: () => 0.99 });
+    check('Curar Ferimentos: dado 1 falha no teste de conjuração (gasta Fadiga, não cura, avisa sem números)', f.ok === false && f.reason === 'fizzled' && prog(other).hp === hp0 && fatigueCalls.some(c => c[0] === helga) && /falhou desta vez/.test(allText()) && !/\d/.test(allText().replace(/Helga|Aelindra|Sylvar|Durgan/g, '')), JSON.stringify(f) + allText());
+    PI.forceCastD20(null); fatigueCalls.length = 0; toasts.length = 0; prog(other).hp = hp0 + 0;
+  }
   fatigueCalls.length = 0; toasts.length = 0;
   prog(other).hp = m(other).derived.maxHp;
   r = Combat.heal(helga, 'cure_wounds', other);

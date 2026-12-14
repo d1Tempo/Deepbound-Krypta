@@ -232,6 +232,8 @@ I18n.register('pt-BR', {
   "scroll.vigor": '{name} leu {item}, e a equipe recuperou Fadiga.',
   "scroll.vigor.none": 'Ninguém está com a Fadiga baixa: guarde {item} para depois.',
   "scroll.detect": '{name} leu {item}: uma visão púrpura mostra o que está oculto. Estrelinhas cintilam onde há algo escondido.',
+  "scroll.fizzled": '{name} leu {item}, mas se atrapalhou nas palavras: a magia falhou e o pergaminho se desfez em cinzas.',
+  "spell.heal.fizzle": '{name} conjurou {spell} em {target}, mas a magia falhou desta vez.',
   "scroll.detect.none": 'Não há nada oculto a descobrir nesta masmorra: guarde {item} para depois.',
   "scroll.failed": 'Não foi possível ler {item}.',
   "item.iron_helm": 'Elmo de Ferro',

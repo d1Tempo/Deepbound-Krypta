@@ -89,6 +89,7 @@ const MagicSight = (function () {
     if (typeof renderFirstPerson === 'function') renderFirstPerson();
     return { passages };
   }
+  function hasHidden() { return hiddenDoors().length > 0; }
   function stop() {
     startedAt = null;
     anchors = [];
@@ -275,6 +276,6 @@ const MagicSight = (function () {
     paint();
   }
 
-  return { DURATION_STEPS, FADE_STEPS, cast, stop, isActive, strength, stepsUsed, hiddenDoors, isHiddenCell, isFoundCell, hasFound, hasTrapSparkles, refresh, beginFrame, addAnchor, addTrapAnchor, trapSparklesOf, burst, burstAge, burstSparklesOf, BURST_MS, drawTraps, anchorCount, sparklesOf, drawOn, paint,
+  return { hasHidden, DURATION_STEPS, FADE_STEPS, cast, stop, isActive, strength, stepsUsed, hiddenDoors, isHiddenCell, isFoundCell, hasFound, hasTrapSparkles, refresh, beginFrame, addAnchor, addTrapAnchor, trapSparklesOf, burst, burstAge, burstSparklesOf, BURST_MS, drawTraps, anchorCount, sparklesOf, drawOn, paint,
     setClock: fn => { clock = fn; } };
 })();

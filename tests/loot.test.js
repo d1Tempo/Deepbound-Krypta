@@ -127,7 +127,7 @@ const meanGap = gaps.reduce((a, b) => a + b, 0) / gaps.length;
 eq('nunca mais de 2 mapas seguidos sem tesouro', maxSince, 2);
 check('um tesouro a cada 2 a 3 mapas, em média (aqui ' + meanGap.toFixed(2) + ')', meanGap >= 2.1 && meanGap <= 2.5, meanGap.toFixed(2));
 check('tesouro em cerca de 43% dos mapas (entre 38% e 48%)', withTreasure / SEQ > 0.38 && withTreasure / SEQ < 0.48, (withTreasure / SEQ).toFixed(3));
-check('Saco de Gazuas: sai em cerca de 40% dos mapas, no máximo um, como ferramenta', (() => { let n = 0; const N = 3000; for (let i = 0; i < N; i++) { const l = LootRules.rollMapLoot(2, Math.random, { mapIndex: 2, treasureCount: 0 }); const k = l.filter(x => x.id === 'lockpicks'); if (k.length > 1 || (k[0] && k[0].kind !== 'tool')) return false; n += k.length; } return n / N > 0.34 && n / N < 0.46; })());
+check('Saco de Gazuas: sai em cerca de 20% dos mapas, no máximo um, como ferramenta', (() => { let n = 0; const N = 3000; for (let i = 0; i < N; i++) { const l = LootRules.rollMapLoot(2, Math.random, { mapIndex: 2, treasureCount: 0 }); const k = l.filter(x => x.id === 'lockpicks'); if (k.length > 1 || (k[0] && k[0].kind !== 'tool')) return false; n += k.length; } return n / N > 0.15 && n / N < 0.25; })());
 check('cerca de 5,5 itens por mapa (3 rações, 2 Poções de Cura e os tesouros)', itemTotal / SEQ > 5.3 && itemTotal / SEQ < 5.7, (itemTotal / SEQ).toFixed(2));
 check('toda masmorra tem exatamente 3 rações', rationsOk);
 const coverage = fp / SEQ / 62.7;

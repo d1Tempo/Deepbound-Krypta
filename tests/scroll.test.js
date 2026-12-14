@@ -61,6 +61,37 @@ const rng = v => () => v;   // sempre o mesmo resultado: 0 = mínimo dos dados; 
     check('derived.spellcasting coerente com a classe (' + i + ')', (i === 1 || i === 3) ? Boolean(sc) : sc === null);
   }
 
+  // --- Teste de conjuração (d20 + ataque de magia do leitor contra a CD da magia): falhar gasta o pergaminho e a ação, sem efeito
+  {
+    const reader = PartyState.getMember(1), bonus = reader.derived.spellcasting.attackBonus;
+    eq('o bônus do teste vem da ficha: proficiência + atributo de conjuração', bonus, reader.derived.proficiencyBonus + reader.derived.abilities[reader.derived.spellcasting.ability].mod);
+    await fresh(); PI.forceCastD20(1);
+    give(1, 'scroll_healing', 2); prog(2).hp = 3;
+    let r = PI.use(1, 0, rng(0.99));
+    eq('cura com dado 1: o teste falha (CD 8), ninguém é curado e 1 pergaminho se desfaz', [r.ok, r.reason, r.spent, prog(2).hp, bag(1)[0]], [bonus + 1 >= PI.CAST_DC.cure_wounds, 'fizzled', true, 3, { id: 'scroll_healing', count: 1 }].map((v, k) => k === 0 ? false : v));
+    PI.forceCastD20(20);
+    r = PI.use(1, 0, rng(0.99));
+    check('com dado 20 a mesma leitura cura', r.ok && r.kind === 'hp' && prog(2).hp > 3, JSON.stringify(r));
+    // vigor
+    prog(0).fp = 1; give(1, 'scroll_vigor'); PI.forceCastD20(1);
+    r = PI.use(1, slotOf(1, 'scroll_vigor'), rng(0.99));
+    eq('vigor com dado 1: falha, a Fadiga não muda e o pergaminho some', [r.reason, prog(0).fp, ids(1).includes('scroll_vigor')], ['fizzled', 1, false]);
+    // detectar o oculto
+    world.setDoors({ '3,3': { x: 3, y: 3, isSecret: true, open: false, found: false, anim: 0 } });
+    give(1, 'scroll_detect'); PI.forceCastD20(1);
+    r = PI.use(1, slotOf(1, 'scroll_detect'), rng(0.99));
+    eq('detectar com dado 1: falha, nada é revelado e o pergaminho se desfaz', [r.reason, MagicSight.isActive(), ids(1).includes('scroll_detect')], ['fizzled', false, false]);
+    give(1, 'scroll_detect'); PI.forceCastD20(PI.CAST_DC.detect_hidden - bonus);
+    r = PI.use(1, slotOf(1, 'scroll_detect'), rng(0.99));
+    check('dado que iguala a CD (12): a visão se abre', r.ok === true && r.kind === 'detect', JSON.stringify(r));
+    MagicSight.stop(); world.setDoors({});
+    give(1, 'scroll_detect'); PI.forceCastD20(1);
+    r = PI.use(1, slotOf(1, 'scroll_detect'), rng(0.99));
+    eq('sem nada oculto no mapa não há teste: o pergaminho se guarda', [r.reason, ids(1).includes('scroll_detect')], ['nothing_hidden', true]);
+    check('o aviso de falha não tem números', !/\d/.test(I18n.t('scroll.fizzled', { name: 'X', item: 'Y' })));
+    PI.forceCastD20(null);
+  }
+
   // --- Curar Ferimentos: cura o mais ferido da equipe, qualquer um que leia
   await fresh();
   give(1, 'scroll_healing', 2);

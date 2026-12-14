@@ -213,6 +213,14 @@ const Combat = (function () {
     const room = target.derived.maxHp - prog.hp;
     if (room <= 0 && !prog.poison) { toast(I18n.t('spell.heal.none', { name: nameOf(member), target: nameOf(target) }), 'info'); return { ok: false, reason: 'nothing_to_heal' }; }
     if (typeof PartyFatigue !== 'undefined') PartyFatigue.spendForAction(memberIndex, spell.cost);
+    const roll = PartyInventory.castCheck(member, spell.id);
+    if (!roll.success) {                // o teste de conjuração falhou: a Fadiga já foi gasta, mas ninguém é curado
+      toast(I18n.t('spell.heal.fizzle', { name: nameOf(member), spell: spell.name, target: nameOf(target) }), 'warn');
+      const failed = { ok: false, reason: 'fizzled', spell: spellId, targetIndex, kind: 'heal_spell', roll };
+      for (const fn of listeners) fn(memberIndex, failed);
+      if (turns) Turns.actionDone(memberIndex);
+      return failed;
+    }
     const mod = member.derived.abilities[member.derived.spellcasting.ability].mod;
     const amount = Math.min(room, Math.max(1, PartyInventory.rollDice(spell.dice, o.rng) + mod));
     prog.hp += amount;
