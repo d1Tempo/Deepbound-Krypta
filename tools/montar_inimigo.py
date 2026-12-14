@@ -3,7 +3,7 @@
 Uso:  python3 tools/montar_inimigo.py <id> <grade_idle.png> <grade_attack.png> [tamanho_do_quadro=128]
 Ex.:  python3 tools/montar_inimigo.py goblin goblin_idle_grade.png goblin_attack_grade.png
 Gera assets/enemies/<id>_idle.png e <id>_attack.png: UMA fileira de 10 quadros (tamanho x tamanho cada), fundo transparente.
-Cada célula da grade é cortada em partes iguais (largura/5 x altura/2), então os pés ficam na mesma linha de base de todos os quadros.
+Cada célula da grade é cortada em partes iguais (largura/5 x altura/2); se não for quadrada, é completada com transparência (centrada, base alinhada), sem deformar. Os pés ficam na mesma linha de base de todos os quadros.
 O tamanho do quadro tem de ser igual a EnemyCatalog.FRAME (js/combat/enemy-catalog.js).
 Se o fundo vier branco ou magenta (sem transparência), ele é removido pelas bordas."""
 import os, sys
@@ -28,7 +28,11 @@ def build(grid_path, out_path, size):
     sheet = Image.new('RGBA', (size * COLS * ROWS, size), (0, 0, 0, 0))
     for i in range(COLS * ROWS):
         r, c = divmod(i, COLS)
-        cell = im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch)).resize((size, size), Image.BOX)
+        cell = im.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch))
+        if cw != ch:                                     # célula não quadrada: completa com transparência (sem deformar o desenho)
+            lado = max(cw, ch); quad = Image.new('RGBA', (lado, lado), (0, 0, 0, 0))
+            quad.alpha_composite(cell, ((lado - cw) // 2, lado - ch)); cell = quad
+        cell = cell.resize((size, size), Image.BOX)
         a = np.array(cell)
         a[..., 3] = np.where(a[..., 3] >= 110, 255, 0)  # bordas nítidas (pixel art, sem meio-transparente)
         sheet.alpha_composite(Image.fromarray(a), (i * size, 0))

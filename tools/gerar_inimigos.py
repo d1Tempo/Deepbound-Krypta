@@ -169,7 +169,6 @@ def make(name, fn):
     sheet(idle, os.path.join(out, name + '_idle.png')); sheet(atk, os.path.join(out, name + '_attack.png'))
 
 if __name__ == '__main__':
-    # O goblin agora tem arte definitiva (tools/montar_inimigo.py); só o esqueleto e a aranha ainda são provisórios.
-    make('skeleton', skeleton)
+    # O goblin agora tem arte definitiva (tools/montar_inimigo.py); só a aranha ainda é provisória.
     make_spider()
     print('Sprites gerados em assets/enemies/')

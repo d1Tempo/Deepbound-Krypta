@@ -8,7 +8,7 @@
  * "size" (padrão 1): quantas das 4 posições da casa o inimigo ocupa (a aranha gigante ocupa as 4). "damageBonus": soma ao dano. "poison": { dc } a mordida pode envenenar.
  * "vulnerable"/"resistant": tipos de dano (slashing, piercing, bludgeoning, fire, cold, lightning, radiant, force) que ferem em dobro / pela metade.
  * "fps" é a velocidade de cada animação; "loop" repete. "scale" é a altura do quadro de 128x128 em alturas de parede (1 = o quadro tem a altura de uma parede); o boneco ocupa cerca de 70% do quadro.
- * O goblin tem arte definitiva (montada por tools/montar_inimigo.py a partir de grades 2x5); esqueleto e aranha ainda são provisórios (tools/gerar_inimigos.py): troque os PNGs e, se mudar o número de quadros, ajuste "frames".
+ * Goblin e esqueleto têm arte definitiva (montada por tools/montar_inimigo.py a partir de grades 2x5); a aranha ainda é provisória (tools/gerar_inimigos.py): troque os PNGs e, se mudar o número de quadros, ajuste "frames".
  */
 const EnemyCatalog = (function () {
   const FRAME = 128;
