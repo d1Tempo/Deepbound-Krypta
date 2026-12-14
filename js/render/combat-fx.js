@@ -14,12 +14,14 @@
  * drawOn(contexto, largura, altura, efeito, tempo) não depende do DOM, para poder ser testado.
  */
 const CombatFx = (function () {
-  const DURATION = { blood: 900, venom: 1000, wind: 650, arcane: 850, fire: 1000, ice: 900, lightning: 750, holy: 950 };
+  const DURATION = { blood: 900, venom: 1000, wind: 650, guillotine: 1200, arcane: 850, fire: 1000, ice: 900, lightning: 750, holy: 950 };
   // Efeitos com arte: fileira de "frames" quadros de w x h; "scale" é o aumento na tela (inteiro, pixel art sem suavizar):
   // atacado pelo inimigo (cruza a tela) e atacando (menor, centrado no ponto do inimigo, espelhado na diagonal oposta).
   const SHEETS = {
     blood: { file: 'assets/fx/blood.png', w: 140, h: 150, frames: 10, scale: { enemy: 4, party: 3 } },
     venom: { file: 'assets/fx/venom.png', w: 140, h: 150, frames: 10, scale: { enemy: 4, party: 3 } },
+    // guilhotina (armadilha): a grade tem 10 quadros, mas o 10º (lâmina parada) não é usado; a lâmina some aos poucos no fim (fade)
+    guillotine: { file: 'assets/fx/guillotine.png', w: 150, h: 150, frames: 9, fade: 0.3, scale: { enemy: 4, party: 4 } },
     wind:  { file: 'assets/fx/wind.png',  w: 140, h: 150, frames: 10, scale: { enemy: 4, party: 3 } },
   };
   const sheets = {};               // kind -> { state: 'loading' | 'ready' | 'error', img }
@@ -163,6 +165,7 @@ const CombatFx = (function () {
     const p = party ? pointsOf(fx, W, H)[0] : { x: W / 2, y: H / 2 };
     c.save();
     c.imageSmoothingEnabled = false;
+    if (sh.fade && t > 1 - sh.fade) c.globalAlpha = Math.max(0, (1 - t) / sh.fade);
     c.translate(Math.round(p.x), Math.round(p.y));
     if (party) c.scale(-1, 1);
     c.drawImage(sheets[fx.kind].img, i * sh.w, 0, sh.w, sh.h, -Math.round(sh.w * k / 2), -Math.round(sh.h * k / 2), sh.w * k, sh.h * k);

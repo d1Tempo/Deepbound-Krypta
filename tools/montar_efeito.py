@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Monta a fileira de quadros de um efeito de combate a partir da grade 2 linhas x 5 colunas (10 quadros) feita por IA.
-Uso:  python3 tools/montar_efeito.py <sangue|veneno|vento> [grade=assets/fx/<id>_grade.png] [largura=140] [altura=150]
+Uso:  python3 tools/montar_efeito.py <sangue|veneno|vento|guilhotina> [grade=assets/fx/<id>_grade.png] [largura=140] [altura=150]
 Ex.:  python3 tools/montar_efeito.py sangue
 Gera assets/fx/<blood|venom|wind>.png: UMA fileira de 10 quadros (largura x altura cada).
 Cada célula da grade é cortada em partes iguais (largura/5 x altura/2) e reduzida para o quadro SEM deformar mais do que o necessário
@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 
 COLS, ROWS = 5, 2
-EFEITOS = {'sangue': ('blood', 'magenta'), 'veneno': ('venom', 'magenta'), 'vento': ('wind', 'preto')}
+EFEITOS = {'sangue': ('blood', 'magenta', 140, 150), 'veneno': ('venom', 'magenta', 140, 150), 'vento': ('wind', 'preto', 140, 150), 'guilhotina': ('guillotine', 'magenta', 150, 150)}
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 def tira_magenta(a):
@@ -51,8 +51,8 @@ if __name__ == '__main__':
     args = sys.argv[1:]
     if not args or args[0] in ('-h', '--help') or args[0] not in EFEITOS:
         print(__doc__); sys.exit(1)
-    nome = args[0]; ident, modo = EFEITOS[nome]
-    grade = os.path.join(RAIZ, 'assets', 'fx', ident + '_grade.png'); w, h = 140, 150
+    nome = args[0]; ident, modo, w, h = EFEITOS[nome]
+    grade = os.path.join(RAIZ, 'assets', 'fx', ident + '_grade.png')
     for a in args[1:]:
         k, _, v = a.partition('=')
         if k == 'grade': grade = v

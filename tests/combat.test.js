@@ -161,6 +161,14 @@ check('o mesmo instante se desenha sempre igual (sem sorteio a cada quadro)', JS
   eq('veneno com arte: 10º quadro, 4x centrado', [vc[1], vc[7], vc[8]], [1260, 560, 600]);
   check('o arquivo do veneno existe e tem 10 quadros de 140x150', (() => { const i = png(path.join(base, CombatFx.SHEETS.venom.file)); return i && i.w === 1400 && i.h === 150; })());
   CombatFx.setSheetState('venom', 'error');
+  CombatFx.setSheetState('guillotine', 'ready'); const gAlpha = []; const gspy = new Proxy({}, { get: (t, k) => (k === 'drawImage' ? (...a) => calls.push(a) : () => {}), set: (t, k, v) => { if (k === 'globalAlpha') gAlpha.push(v); return true; } });
+  CombatFx.drawOn(gspy, 800, 600, { kind: 'guillotine', start: 0, from: 'enemy', seed: 1 }, 1190); const gc = calls.pop();
+  eq('guilhotina: usa só 9 quadros (o último é o 9º, x=1200), 4x', [gc[1], gc[7], gc[8]], [1200, 600, 600]);
+  check('guilhotina some aos poucos no fim', gAlpha.length === 1 && gAlpha[0] < 0.1);
+  CombatFx.drawOn(gspy, 800, 600, { kind: 'guillotine', start: 0, from: 'enemy', seed: 1 }, 300); calls.pop();
+  check('guilhotina no meio da animação: opaca', gAlpha.length === 1);
+  check('o arquivo da guilhotina existe (10 quadros de 150x150, 9 usados)', (() => { const i = png(path.join(base, CombatFx.SHEETS.guillotine.file)); return i && i.w === 1500 && i.h === 150; })());
+  CombatFx.setSheetState('guillotine', 'error');
 }
 eq('efeito desconhecido: não toca', CombatFx.play('raio-laser'), null);
 // play + stop

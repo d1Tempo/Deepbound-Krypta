@@ -246,8 +246,10 @@ const Traps = (function () {
     if (!wrap || !FX_HTML[type]) return;
     let box = wrap.querySelector('.trap-fx');
     if (!box) { box = document.createElement('div'); box.className = 'trap-fx'; box.setAttribute('aria-hidden', 'true'); wrap.appendChild(box); }
-    box.className = 'trap-fx on ' + type;
-    box.innerHTML = FX_HTML[type];              // HTML fixo, escrito aqui (nenhum texto vindo de fora)
+    const art = type === 'guillotine' && typeof CombatFx !== 'undefined' && CombatFx.sheetReady && CombatFx.sheetReady('guillotine');
+    box.className = 'trap-fx on ' + type + (art ? ' sheet' : '');
+    if (art) { box.innerHTML = ''; CombatFx.play('guillotine', { from: 'enemy' }); }   // a lâmina em pixel art é tocada pelo CombatFx; aqui só fica o clarão vermelho
+    else box.innerHTML = FX_HTML[type];         // HTML fixo, escrito aqui (nenhum texto vindo de fora)
     if (fxTimer !== null) clearTimeout(fxTimer);
     fxTimer = setTimeout(() => { box.className = 'trap-fx'; box.innerHTML = ''; fxTimer = null; }, FX_MS);
   }
