@@ -8,7 +8,7 @@
  * Enquanto está aberta o teclado do jogo fica parado. Textos em I18n; todo texto usa textContent. Depende de PartyState, PartyDeath, Turns, I18n.
  */
 const DeathScene = (function () {
-  const FADE = { in: 1.2, hold: 4.5, out: 2.2 };          // segundos (proposta)
+  const FADE = { in: 1.2, hold: 6, out: 2.2 };            // segundos: a cena fica 6 s com o texto e só então começa a dissolver
   const SCENE_IMAGE = 'assets/ui/dead_scene.png';       // 640 x 400: um herói caído no chão, ao lado da lanterna
   let overlay = null, titleEl = null, subEl = null;
   let playing = false;
