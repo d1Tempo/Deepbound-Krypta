@@ -22,7 +22,7 @@ function updateInventoryHUD() {
   const statsEl = document.getElementById('genStatsBar');
   if (statsEl) {
     statsEl.textContent = '';
-    for (const text of [`Remotas: ${dungeonMetrics.remotePct}%`, `Via Única: ${dungeonMetrics.oneWayPct}%`, `Secretas: ${dungeonMetrics.secretCount ?? 0}`]) {
+    for (const text of [`Semente: ${Rng.gameSeed()}`, `Remotas: ${dungeonMetrics.remotePct}%`, `Via Única: ${dungeonMetrics.oneWayPct}%`, `Secretas: ${dungeonMetrics.secretCount ?? 0}`]) {
       const span = document.createElement('span');
       span.textContent = text;
       statsEl.appendChild(span);

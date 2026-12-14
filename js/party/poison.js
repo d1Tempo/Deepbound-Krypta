@@ -42,7 +42,7 @@ const Poison = (function () {
 
   // Teste de resistência do alvo contra o veneno (Constituição, SRD). Devolve true se resistiu. rng: 0..1.
   function resists(member, dc, rng) {
-    const random = rng || Math.random;
+    const random = rng || Rng.random;
     const natural = 1 + Math.floor(random() * 20);
     return natural + member.derived.abilities.con.mod >= dc;
   }

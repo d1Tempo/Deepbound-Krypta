@@ -36,7 +36,7 @@ const TILE_ENTRANCE_DOOR = 3, TILE_SPECIAL_DOOR = 4;
 let currentMapIndex = 1, currentTheme = { name: 'Teste' }, dungeonMap = [], currentRooms = [], revealAllCheat = false;
 let keysOnFloor = [], START_POS = { x: 1, y: 1, dir: 0 }, GOAL_POS = { x: 2, y: 2, dir: 0 };
 `;
-const source = stubs + partyFiles.map(read).join('\n') + '\n' + read('player/state.js') + '\n' + read('player/interactions.js') + '\n' + read('game.js') + `
+const source = read('core/rng.js') + '\n' + stubs + partyFiles.map(read).join('\n') + '\n' + read('player/state.js') + '\n' + read('player/interactions.js') + '\n' + read('game.js') + `
 return { toasts, calls, player, PartyState, PartyInventory, ItemCatalog, CharacterSchema,
   collectKeyByClick, collectCoinByClick, activateWallButton, burnMapAtExit, loadMap, resetGame, teleportNearGoal,
   burning: () => isMapBurning, setKeysOnFloor: v => { keysOnFloor = v; }, setPlayerPos: (x, y) => { player.x = x; player.y = y; } };`;

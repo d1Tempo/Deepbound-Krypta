@@ -11,7 +11,7 @@ const utilsStub = `
 function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
 function shuffleArray(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 `;
-const g = new Function(utilsStub + read('core/config.js') + '\n' + read('dungeon/generator.js') +
+const g = new Function(read('core/rng.js') + '\n' + utilsStub + read('core/config.js') + '\n' + read('dungeon/generator.js') +
   '\nreturn { gen: generateProceduralDungeon, solvable: isDungeonSolvable, TILE_FREE, TILE_WALL, TILE_ENTRANCE_DOOR, MAP_SIZE, get start() { return START_POS; }, get door() { return ENTRANCE_DOOR_POS; }, get arrival() { return ARRIVAL_POS; } };')();
 let passed = 0; const failures = [];
 function check(name, cond, detail) { if (cond) passed++; else failures.push(name + (detail !== undefined ? ' -> ' + detail : '')); }

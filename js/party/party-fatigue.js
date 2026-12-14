@@ -119,7 +119,7 @@ const PartyFatigue = (function () {
   // Descanso em 4 vigílias (uma por personagem, na ordem da formação). rng e mapIndex podem ser informados (testes).
   function rest(opts) {
     const o = opts || {};
-    const rng = o.rng || Math.random;
+    const rng = o.rng || Rng.random;
     const mapIndex = o.mapIndex !== undefined ? o.mapIndex : (typeof currentMapIndex !== 'undefined' ? currentMapIndex : 1);
     const check = canRest();
     if (!check.ok) return check;

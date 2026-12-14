@@ -18,7 +18,7 @@ const Turns = (function () {
   const TICK_MS = 100;
 
   let clock = () => Date.now();
-  let rng = () => Math.random();
+  let rng = () => Rng.random();
   let active = false;
   let order = [], pos = 0, current = null, phase = 'idle';     // phase: 'party' | 'enemy'
   let timeLimit = TURN_MS, turnEndsAt = null, turnStartedAt = 0, actAt = 0, doneAt = 0, acted = false, lastTick = 0;

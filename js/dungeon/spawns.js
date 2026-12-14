@@ -25,7 +25,7 @@ const EnemySpawns = (function () {
   // opts: { grid, rooms, mapIndex, deadEnds, taken: Set("x,y") de casas com chave/moeda/item, skipRooms: [sala...], rng }
   function plan(opts) {
     const { grid, rooms, mapIndex, deadEnds } = opts;
-    const rng = opts.rng || Math.random;
+    const rng = opts.rng || Rng.random;
     const taken = opts.taken || new Set();
     const skipRooms = opts.skipRooms || [];
     const n = grid.length;

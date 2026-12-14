@@ -18,10 +18,10 @@ const lootFiles = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'it
 const exportsSrc = `
 return { gen: generateProceduralDungeon, solvable: isDungeonSolvable, LootRules, LootTables, ItemCatalog, I18n,
   get items() { return itemsOnFloor; }, get coins() { return coinsOnFloor; }, get keys() { return keysOnFloor; }, get start() { return START_POS; }, get goal() { return GOAL_POS; } };`;
-const g = new Function(utilsStub + lootFiles.map(read).join('\n') + read('core/config.js') + '\n' + read('dungeon/generator.js') + exportsSrc)();
+const g = new Function(read('core/rng.js') + '\n' + utilsStub + lootFiles.map(read).join('\n') + read('core/config.js') + '\n' + read('dungeon/generator.js') + exportsSrc)();
 const { LootRules, LootTables, ItemCatalog, I18n } = g;
 // mesmo gerador, sem as regras de itens carregadas
-const noLoot = new Function(utilsStub + read('core/config.js') + '\n' + read('dungeon/generator.js') + '\nreturn { gen: generateProceduralDungeon, get items() { return itemsOnFloor; } };')();
+const noLoot = new Function(read('core/rng.js') + '\n' + utilsStub + read('core/config.js') + '\n' + read('dungeon/generator.js') + '\nreturn { gen: generateProceduralDungeon, get items() { return itemsOnFloor; } };')();
 
 let passed = 0;
 const failures = [];

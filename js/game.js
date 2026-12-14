@@ -30,7 +30,12 @@ function loadMap(mapIndex, opts) {
   isMapBurning = false;
   syncEnchantedMapModalDOM();
 
-  const generated = generateProceduralDungeon(currentMapIndex);
+  // O mapa sai da semente da partida + o número do mapa: mesma semente, mesmo mapa (js/core/rng.js). O sorteio dos dados do jogo não muda.
+  if (mapIndex === 1) {                                         // a primeira masmorra não depende de partidas anteriores
+    lastCornerChoice = -1;
+    if (typeof LootRules !== 'undefined') LootRules.resetState();
+  }
+  const generated = Rng.withSeed(Rng.mapSeed(Rng.gameSeed(), currentMapIndex), () => generateProceduralDungeon(currentMapIndex));
   dungeonMap = generated.grid;
   currentRooms = generated.rooms;
   if (typeof preloadFloorItemArt === 'function') preloadFloorItemArt();
@@ -69,6 +74,7 @@ function resetGame() {
     PartyState.touch();
   }
   if (typeof LootRules !== 'undefined') LootRules.resetState();   // nova partida: a memória dos tesouros recomeça
+  Rng.newGameSeed();                                              // e a semente da partida é nova
   loadMap(1);
   showToast(`Nova Masmorra gerada: ${currentTheme.name}!`, 'info');
 }

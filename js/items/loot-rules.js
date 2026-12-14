@@ -5,7 +5,7 @@
  * É lógica pura: não desenha nada nem mexe no mapa. O gerador usa planMap (uma vez por mapa), rollMapLoot e placeTable.
  * A decisão "este mapa tem tesouro?" guarda memória entre os mapas (state) e é tomada UMA vez por mapa em planMap, porque o
  * gerador pode tentar o mesmo mapa várias vezes até ele ter solução. resetState() zera a memória (nova partida).
- * Depende de LootTables e ItemCatalog. rng devolve um número de 0 (inclusive) a 1 (exclusive); o padrão é Math.random.
+ * Depende de LootTables e ItemCatalog. rng devolve um número de 0 (inclusive) a 1 (exclusive); o padrão é Rng.random (js/core/rng.js).
  */
 const LootRules = (function () {
   const TIER_ORDER = ['magical', 'rare', 'uncommon', 'common'];   // do mais raro ao mais comum
@@ -52,7 +52,7 @@ const LootRules = (function () {
   }
   // Decide, UMA vez por mapa, quantos tesouros ele tem, e atualiza a memória entre os mapas.
   function planMap(mapIndex, rng) {
-    const random = rng || Math.random;
+    const random = rng || Rng.random;
     const forced = state.mapsSinceTreasure >= LootTables.TREASURE.pityAfter;
     const treasureCount = treasureCountFor(random, forced);
     state.mapsSinceTreasure = treasureCount > 0 ? 0 : state.mapsSinceTreasure + 1;
@@ -63,7 +63,7 @@ const LootRules = (function () {
   // Sorteia um tesouro do mapa: raridade por profundidade, depois um item da tabela. Se a raridade não tem item válido, desce
   // para a mais comum seguinte. copies conta as cópias já sorteadas neste mapa (para o limite maxPerMap). Devolve o id, ou null.
   function rollTreasureItem(mapIndex, rng, copies) {
-    const random = rng || Math.random;
+    const random = rng || Rng.random;
     const used = copies || {};
     const weights = tierWeightsFor(mapIndex);
     const tierEntries = TIER_ORDER.map(t => ({ t, weight: weights[t] || 0 })).filter(x => x.weight > 0);
@@ -79,7 +79,7 @@ const LootRules = (function () {
   // Itens de um mapa: os suprimentos de sempre e os tesouros do plano (planMap). Sem plano, os tesouros são sorteados na hora,
   // sem a garantia e sem mexer na memória. Devolve [{ id, ref, tier, kind: 'supply' | 'treasure' }].
   function rollMapLoot(mapIndex, rng, plan) {
-    const random = rng || Math.random;
+    const random = rng || Rng.random;
     const out = [];
     const copies = {};
     const add = (id, kind) => {

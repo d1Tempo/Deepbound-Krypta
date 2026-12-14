@@ -241,11 +241,11 @@ const PartyInventory = (function () {
     return { ok: true };
   }
 
-  // Rola dados do tipo "2d4". rng devolve um número de 0 (inclusive) a 1 (exclusive); o padrão é Math.random.
+  // Rola dados do tipo "2d4". rng devolve um número de 0 (inclusive) a 1 (exclusive); o padrão é Rng.random (js/core/rng.js).
   function rollDice(spec, rng) {
     const m = /^(\d+)d(\d+)$/.exec(spec);
     if (!m) return 0;
-    const random = rng || Math.random;
+    const random = rng || Rng.random;
     let total = 0;
     for (let i = 0; i < Number(m[1]); i++) total += 1 + Math.floor(random() * Number(m[2]));
     return total;

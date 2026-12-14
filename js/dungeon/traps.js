@@ -35,7 +35,7 @@ const Traps = (function () {
 
   function plan(opts) {
     const { grid, rooms, mapIndex } = opts;
-    const rng = opts.rng || Math.random;
+    const rng = opts.rng || Rng.random;
     const taken = opts.taken || new Set();
     const enemyCells = opts.enemyCells || new Set();
     const n = grid.length;
@@ -194,7 +194,7 @@ const Traps = (function () {
   // Dispara a armadilha t (a equipe pisou nela). opts.rng para os testes. Devolve o resultado do efeito.
   function trigger(t, opts) {
     if (!t || t.state !== 'armed') return null;
-    const rng = (opts && opts.rng) || Math.random;
+    const rng = (opts && opts.rng) || Rng.random;
     t.state = 'triggered';
     t.found = true;
     if (typeof Sfx !== 'undefined') Sfx.play('trap_' + t.type);

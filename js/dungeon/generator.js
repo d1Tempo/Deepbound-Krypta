@@ -27,7 +27,7 @@ function generateProceduralDungeonOnce(mapIndex) {
 
   let cornerChoice;
   if (mapIndex === 1 && lastCornerChoice === -1) {
-    cornerChoice = 0;
+    cornerChoice = randInt(0, 3);       // o canto da primeira masmorra vem da semente da partida
   } else {
     const availableCorners = [0, 1, 2, 3].filter(c => c !== lastCornerChoice);
     cornerChoice = availableCorners[randInt(0, availableCorners.length - 1)];
@@ -205,7 +205,7 @@ function generateProceduralDungeonOnce(mapIndex) {
    const treeActive = [[startSecX, startSecY]];
    visitedSec[startSecY][startSecX] = true;
    while (treeActive.length > 0) {
-     const pickIdx = Math.random() < TREE_WINDING ? treeActive.length - 1 : randInt(0, treeActive.length - 1);
+     const pickIdx = Rng.random() < TREE_WINDING ? treeActive.length - 1 : randInt(0, treeActive.length - 1);
      const [cx, cy] = treeActive[pickIdx];
      const nbs = shuffleArray([
        { nx: cx + 1, ny: cy },
@@ -798,10 +798,10 @@ function generateProceduralDungeonOnce(mapIndex) {
   }
 
   // Decide se este mapa tera passagens secretas e quais modalidades (Mapa 1 tem todas as 3; demais mapas ~70% tem de 1 a 3, ~30% tem 0)
-  const hasSecretPassages = (mapIndex === 1) ? true : (Math.random() < 0.75);
-  const enableAdvanceSecret = hasSecretPassages && ((mapIndex === 1) ? true : (Math.random() < 0.85));
-  const enableEmptyDeSecret = hasSecretPassages && ((mapIndex === 1) ? true : (Math.random() < 0.65));
-  const enableKeyDeSecret   = hasSecretPassages && ((mapIndex === 1) ? true : (Math.random() < 0.65));
+  const hasSecretPassages = (mapIndex === 1) ? true : (Rng.random() < 0.75);
+  const enableAdvanceSecret = hasSecretPassages && ((mapIndex === 1) ? true : (Rng.random() < 0.85));
+  const enableEmptyDeSecret = hasSecretPassages && ((mapIndex === 1) ? true : (Rng.random() < 0.65));
+  const enableKeyDeSecret   = hasSecretPassages && ((mapIndex === 1) ? true : (Rng.random() < 0.65));
 
   // C. Zona 1 (`nodeStage < midSpineStep`): Porta Remota #1 (`R1`) + Chave de Ferro
   const zone1Doors = treeDoorRecords
@@ -1223,7 +1223,7 @@ function generateProceduralDungeonOnce(mapIndex) {
   //    Local de cada moeda: passagem secreta (60%), beco sem saída (30%), sala (10%).
   //    Se o local sorteado não tiver casa livre, tenta os outros na ordem: secreta -> beco -> sala.
   function rollWeighted(table) {
-    let r = Math.random() * 100;
+    let r = Rng.random() * 100;
     for (const entry of table) {
       if (r < entry.pct) return entry;
       r -= entry.pct;
@@ -1476,7 +1476,7 @@ function generateProceduralDungeonOnce(mapIndex) {
         maxCw = w - 3;
         maxCh = h - 3;
       } else if (shapeId === 'Z') {
-        corners = Math.random() < 0.5 ? ['TL', 'BR'] : ['TR', 'BL'];
+        corners = Rng.random() < 0.5 ? ['TL', 'BR'] : ['TR', 'BL'];
         maxCw = Math.min(w - 3, Math.floor((w - 1) / 2));
         maxCh = Math.min(h - 3, Math.floor((h - 1) / 2));
       } else if (shapeId === 'T') {
@@ -1537,7 +1537,7 @@ function generateProceduralDungeonOnce(mapIndex) {
         if ((sx === startSecX && sy === startSecY) || (sx === goalSecX && sy === goalSecY)) continue;
         const node = sectorNodes[sy][sx];
         for (let attempt = 0; attempt < 3; attempt++) {
-          let roll = Math.random() * 100;
+          let roll = Rng.random() * 100;
           let shapeId = 'none';
           for (const s of SHAPE_TABLE) {
             if (roll < s.pct) { shapeId = s.id; break; }

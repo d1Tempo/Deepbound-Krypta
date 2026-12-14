@@ -14,7 +14,7 @@ const Ambush = (function () {
 
   // Os tipos do grupo para a masmorra mapIndex (1, 2, ...). rng: 0..1.
   function compose(mapIndex, rng) {
-    const random = rng || Math.random;
+    const random = rng || Rng.random;
     if (mapIndex >= SPIDER_MIN_MAP && random() < SPIDER_CHANCE) return ['giant_spider'];
     const count = Math.min(4, 2 + Math.floor(random() * 2) + (mapIndex >= 3 ? 1 : 0));
     const out = [];

@@ -93,7 +93,7 @@ const CombatRules = (function () {
 
   // Rola o ataque. rng: 0 (inclusive) a 1 (exclusive). Devolve { natural, hit, crit, fumble, damage }.
   function resolve(prof, enemyType, rng) {
-    const random = rng || Math.random;
+    const random = rng || Rng.random;
     const natural = 1 + Math.floor(random() * 20);
     const crit = natural === 20;
     const fumble = natural === 1;
@@ -121,7 +121,7 @@ const CombatRules = (function () {
   //  'attack': d20 + bônus contra a CA (20 natural: crítico, dados em dobro; 1 natural erra); só o primeiro inimigo da lista é alvo.
   //  'auto': Dardo Mágico, nunca erra: cada dardo é "dice + bonus".  'save': teste de Destreza do inimigo contra a CD; dano rolado uma vez.
   function resolveSpell(spell, caster, enemies, rng) {
-    const random = rng || Math.random;
+    const random = rng || Rng.random;
     const dice = n => PartyInventory.rollDice(n, random);
     const out = [];
     if (spell.roll === 'attack') {
