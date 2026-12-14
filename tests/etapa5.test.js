@@ -398,9 +398,9 @@ const bagOf = i => prog(i).inventory;
   const at = f => html.indexOf('js/' + f);
   check('index.html carrega poison antes de party-fatigue, e pursuit/ambush depois de turns', at('party/poison.js') > 0 && at('party/poison.js') < at('party/party-fatigue.js') && at('combat/pursuit.js') > at('combat/turns.js') && at('combat/ambush.js') > at('combat/turns.js'));
   const hud = fs.readFileSync(path.join(root, 'party/party-hud.js'), 'utf8');
-  check('HUD: marca de envenenado (☠) e menu de cura por aliado', /party-poison-tag/.test(hud) && /Combat\.heal/.test(hud) && /can-heal/.test(hud));
+  check('HUD: marca de envenenado (☠) e botões de cura por aliado no painel de magias', /party-poison-tag/.test(hud) && /Combat\.heal/.test(hud) && /party-spell-allies/.test(hud));
   const css = fs.readFileSync(path.join(base, 'css', 'party.css'), 'utf8');
-  check('CSS: envenenado, botão de fuga e ✦ visível para curandeiros', /\.party-slot\.poisoned/.test(css) && /\.turn-bar-flee/.test(css) && /\.party-spell-btn\.can-heal/.test(css));
+  check('CSS: envenenado, botão de fuga e painel de magias com os botões de cura', /\.party-slot\.poisoned/.test(css) && /\.turn-bar-flee/.test(css) && /\.party-spell-allies/.test(css));
   const keys = ['poison.applied', 'poison.applied.female', 'poison.resisted', 'poison.hurt', 'poison.cured.antidote', 'poison.cured.cleric', 'poison.none', 'poison.tag.title', 'spell.cure_wounds', 'spell.cure_wounds.desc', 'spell.heal', 'spell.heal.cure', 'spell.heal.none', 'scroll.heal.cure',
     'turn.flee', 'turn.flee.title', 'turn.flee.blocked', 'turn.flee.fail', 'turn.flee.success', 'turn.surprised', 'turn.enemySurprised', 'combat.affinity.vulnerable', 'combat.affinity.resistant', 'enemy.giant_spider', 'item.potion_antidote', 'rest.poisoned'];
   const missing = keys.filter(k => I18n.t(k) === k || I18n.t(k) === '');

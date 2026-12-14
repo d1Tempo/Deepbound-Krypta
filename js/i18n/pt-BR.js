@@ -88,6 +88,7 @@ I18n.register('pt-BR', {
   "spell.lightning_bolt": 'Relâmpago',
   "spell.lightning_bolt.desc": 'Um raio atravessa todos os inimigos em linha reta.',
   "spell.button.title": 'Conjurar uma magia',
+  "spell.panel.title": 'Magias de {name}',
   "spell.menu.cost": 'Fadiga',
   "spell.cast": '{name} conjurou {spell}!',
   "spell.hit": 'A magia atingiu o {enemy}.',

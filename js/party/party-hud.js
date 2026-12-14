@@ -19,7 +19,7 @@ const PartyHud = (function () {
   let titleEl = null;
   let escBound = false;
   let swapFrom = null;              // posição escolhida no botão ⇄ (modo de troca por cliques)
-  let spellMenuFor = null;          // posição do personagem com a lista de magias aberta
+  let spellPanel = null;            // painel das magias do personagem selecionado (fica abaixo do botão Descansar)
   let drag = null;            // arrasto em andamento: { index, startX, startY, active, ghost, src }
   let justDragged = false;    // o fim de um arrasto não conta como clique de seleção
   const DRAG_THRESHOLD = 6;   // pixels de movimento para começar a arrastar
@@ -354,50 +354,6 @@ const PartyHud = (function () {
     });
     slot.appendChild(attackBtn);
 
-    // Botão ✦: quem conjura abre a lista das suas magias de ataque (truques e magias de 1º nível); escolher uma lança a magia no alvo atual.
-    const allSpells = typeof SpellCatalog !== 'undefined' ? SpellCatalog.forMember(member) : [];
-    const inFight = typeof Turns !== 'undefined' ? Turns.inFight() : (typeof Enemies !== 'undefined' && Enemies.all().length > 0);
-    const spells = allSpells.filter(sp => sp.heal || inFight);       // fora da luta, só as magias de cura (o menu é montado ao abrir)
-    if (allSpells.length) {
-      const spellBtn = el('button', 'party-spell-btn' + (allSpells.some(sp => sp.heal) ? ' can-heal' : ''), '✦');
-      spellBtn.setAttribute('type', 'button');
-      spellBtn.setAttribute('title', I18n.t('spell.button.title'));
-      spellBtn.setAttribute('aria-label', I18n.t('spell.button.title') + ': ' + ch.identity.name);
-      spellBtn.addEventListener('click', ev => {
-        if (ev && ev.stopPropagation) ev.stopPropagation();
-        spellMenuFor = spellMenuFor === index ? null : index;
-        render();
-      });
-      slot.appendChild(spellBtn);
-      if (spellMenuFor === index) {
-        const menu = el('div', 'party-spell-menu');
-        const addOption = (label, title, fn) => {
-          const opt = el('button', 'party-spell-option', label);
-          opt.setAttribute('type', 'button');
-          opt.setAttribute('title', title);
-          opt.addEventListener('click', ev => {
-            if (ev && ev.stopPropagation) ev.stopPropagation();
-            spellMenuFor = null;
-            render();
-            fn();
-          });
-          menu.appendChild(opt);
-        };
-        for (const sp of spells) {
-          if (sp.heal) {
-            // a cura escolhe o aliado: uma opção por personagem (quem precisa de cura vem marcado)
-            PartyState.getMembers().forEach((ally, ai) => {
-              if (!ally) return;
-              const need = ally.character.progress.hp < ally.derived.maxHp || ally.character.progress.poison;
-              addOption(sp.name + ' → ' + ally.character.identity.name.split(' ')[0] + (ally.character.progress.poison ? ' ☠' : (need ? ' ♥' : '')) + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost, sp.description,
-                () => { if (typeof Combat !== 'undefined') Combat.heal(index, sp.id, ai); });
-            });
-          } else addOption(sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost, sp.description, () => { if (typeof Combat !== 'undefined') Combat.cast(index, sp.id); });
-        }
-        slot.appendChild(menu);
-      }
-    }
-
     const bars = el('div', 'party-bars');
     bars.appendChild(buildBar('hp', 'Vida', ch.progress.hp, d.maxHp));
     bars.appendChild(buildBar('fp', 'Fadiga', ch.progress.fp, d.maxFp));
@@ -417,6 +373,52 @@ const PartyHud = (function () {
   }
 
   // Só alterna a borda branca do selecionado; não recria os slots (importante para o duplo clique futuro).
+  // Painel das magias: aparece sozinho, abaixo do botão Descansar, quando o personagem selecionado conhece magias (sem botão para abrir).
+  // Magias de ataque só valem diante de inimigos; a cura (um botão por aliado) vale sempre.
+  function renderSpellPanel() {
+    const panel = root && root.parentNode;
+    if (!panel || typeof document === 'undefined') return;
+    if (!spellPanel) { spellPanel = el('div', 'party-spell-panel'); spellPanel.setAttribute('aria-live', 'polite'); }
+    if (spellPanel.parentNode !== panel || panel.lastChild !== spellPanel) panel.appendChild(spellPanel);     // sempre depois do botão Descansar
+    clear(spellPanel);
+    const index = PartyState.getSelectedIndex();
+    const member = index !== null && index !== undefined ? PartyState.getMember(index) : null;
+    const spells = member && typeof SpellCatalog !== 'undefined' ? SpellCatalog.forMember(member) : [];
+    const sheetOpen = PartyState.getSheetIndex() !== null;
+    spellPanel.className = 'party-spell-panel' + (spells.length && !sheetOpen ? ' visible' : '');
+    if (!spells.length || sheetOpen) return;
+    const first = member.character.identity.name.split(' ')[0];
+    spellPanel.appendChild(el('div', 'party-spell-title', I18n.t('spell.panel.title', { name: first })));
+    const inFight = typeof Turns !== 'undefined' ? Turns.inFight() : (typeof Enemies !== 'undefined' && Enemies.all().length > 0);
+    const fallen = member.character.progress.hp <= 0;
+    for (const sp of spells) {
+      const row = el('div', 'party-spell-row');
+      if (sp.heal) {
+        row.appendChild(el('div', 'party-spell-name', sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost));
+        const allies = el('div', 'party-spell-allies');
+        PartyState.getMembers().forEach((ally, ai) => {
+          if (!ally) return;
+          const hurt = ally.character.progress.hp < ally.derived.maxHp || ally.character.progress.poison;
+          const btn = el('button', 'party-spell-option' + (hurt ? ' needs' : ''), ally.character.identity.name.split(' ')[0] + (ally.character.progress.poison ? ' ☠' : (hurt ? ' ♥' : '')));
+          btn.setAttribute('type', 'button');
+          btn.setAttribute('title', sp.description);
+          btn.disabled = fallen;
+          btn.addEventListener('click', ev => { if (ev && ev.stopPropagation) ev.stopPropagation(); if (typeof Combat !== 'undefined') Combat.heal(index, sp.id, ai); });
+          allies.appendChild(btn);
+        });
+        row.appendChild(allies);
+      } else {
+        const btn = el('button', 'party-spell-option party-spell-attack', sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost);
+        btn.setAttribute('type', 'button');
+        btn.setAttribute('title', sp.description);
+        btn.disabled = fallen || !inFight;
+        btn.addEventListener('click', ev => { if (ev && ev.stopPropagation) ev.stopPropagation(); if (typeof Combat !== 'undefined') Combat.cast(index, sp.id); });
+        row.appendChild(btn);
+      }
+      spellPanel.appendChild(row);
+    }
+  }
+
   function updateSelection() {
     if (!root) return;
     const selectedIndex = PartyState.getSelectedIndex();
@@ -428,6 +430,7 @@ const PartyHud = (function () {
       const top = slot.firstChild;
       if (top) top.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
     }
+    renderSpellPanel();
   }
 
   // Marca de quem é a vez (sem recriar os cartões).
@@ -442,6 +445,7 @@ const PartyHud = (function () {
       else if (!mine && tag && tag.parentNode) tag.parentNode.removeChild(tag);
     }
     setClass(root, 'turn-mode', Turns.isActive());
+    renderSpellPanel();
     setClass(root, 'in-combat', Turns.inFight());
   }
   // O personagem foi atacado: o cartão pisca em vermelho (acertou) ou cinza (errou) por um instante.
@@ -466,10 +470,14 @@ const PartyHud = (function () {
   function updateCombatMarks() {
     if (!root) return;
     setClass(root, 'in-combat', typeof Turns !== 'undefined' ? Turns.inFight() : (typeof Enemies !== 'undefined' && Enemies.all().length > 0));
+    renderSpellPanel();      // as magias de ataque liberam ou travam conforme haja inimigos à vista
   }
 
   function render() {
     if (!root) return;
+    try { renderBody(); } finally { renderSpellPanel(); }
+  }
+  function renderBody() {
     clear(root);
     updateCombatMarks();
     const sheetIndex = PartyState.getSheetIndex();
@@ -508,7 +516,6 @@ const PartyHud = (function () {
       document.addEventListener('keydown', ev => {
         if (!ev || ev.key !== 'Escape') return;
         if (swapFrom !== null) { swapFrom = null; updateSwapMarks(); }
-        if (spellMenuFor !== null) { spellMenuFor = null; render(); }
         PartyState.closeSheet();
       });
     }
