@@ -167,6 +167,10 @@ check('o mesmo instante se desenha sempre igual (sem sorteio a cada quadro)', JS
   check('guilhotina some aos poucos no fim', gAlpha.length === 1 && gAlpha[0] < 0.1);
   CombatFx.drawOn(gspy, 800, 600, { kind: 'guillotine', start: 0, from: 'enemy', seed: 1 }, 300); calls.pop();
   check('guilhotina no meio da animação: opaca', gAlpha.length === 1);
+  CombatFx.setSheetState('dart', 'ready'); CombatFx.drawOn(spy, 800, 600, { kind: 'dart', start: 0, from: 'enemy', seed: 1 }, 850); const dc = calls.pop();
+  eq('dardos: 10º quadro, largura da tela toda (800), centrado', [dc[1], dc[5], dc[6], dc[7], dc[8]], [1350, -400, -400, 800, 800]);
+  check('o arquivo dos dardos existe (10 quadros de 150x150)', (() => { const i = png(path.join(base, CombatFx.SHEETS.dart.file)); return i && i.w === 1500 && i.h === 150; })());
+  CombatFx.setSheetState('dart', 'error');
   check('o arquivo da guilhotina existe (10 quadros de 150x150, 9 usados)', (() => { const i = png(path.join(base, CombatFx.SHEETS.guillotine.file)); return i && i.w === 1500 && i.h === 150; })());
   CombatFx.setSheetState('guillotine', 'error');
 }
