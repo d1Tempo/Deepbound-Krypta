@@ -37,6 +37,10 @@ const SFX_CATALOG = {
   venom_splash:              { stem: 'enemy/venom_splash',   variants: 2, volume: 0.9, pitch: 0.04, desc: 'Mordida que envenena: estouro de gosma verde', prompt: 'toxic green slime splatter burst with a wet hiss' },
   // --- equipe ----------------------------------------------------------------------------------------------------------------
   party_fall:    { stem: 'party/fall',        variants: 2, volume: 0.8, pitch: 0.04, desc: 'Personagem cai desacordado', prompt: 'adventurer groan and body falling to the ground, armor clatter' },
+  trap_dart:       { stem: 'traps/dart',       variants: 2, volume: 0.8, pitch: 0.04, desc: 'Dardos saem da parede (armadilha)', prompt: 'several thin darts whizzing out of a stone wall and thudding into flesh and armor, short' },
+  trap_guillotine: { stem: 'traps/guillotine', variants: 2, volume: 0.9, pitch: 0.03, desc: 'A lâmina de pêndulo despenca do teto (armadilha)', prompt: 'heavy swinging blade whoosh, chains rattling, then a metallic slash and clang, short' },
+  trap_alarm:      { stem: 'traps/alarm',      variants: 1, volume: 0.9, pitch: 0,    desc: 'O gongo de alarme ressoa (armadilha)', prompt: 'a large bronze gong struck hard in a stone dungeon, long echoing reverb' },
+  trap_disarm:     { stem: 'traps/disarm',     variants: 2, volume: 0.7, pitch: 0.04, desc: 'O ladino desarma uma armadilha', prompt: 'delicate lockpick tools clicking and a small mechanism releasing, short' },
   poison_tick:   { stem: 'party/poison_tick', variants: 2, volume: 0.6, pitch: 0.04, desc: 'O veneno dói (a cada perda de Vida)', prompt: 'sickly pulse, throbbing heartbeat with a faint gurgle, short' },
   poison_cured:  { stem: 'party/poison_cured', variants: 1, volume: 0.8, pitch: 0, desc: 'O veneno cessa', prompt: 'relieving magical purification chime and exhale' },
   // --- magias ----------------------------------------------------------------------------------------------------------------

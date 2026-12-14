@@ -43,6 +43,10 @@ Como trabalhamos: **você** cria os sons (por exemplo no ElevenLabs, em "Sound E
 | Personagem cai desacordado | `party/fall_N` | 2 | adventurer groan and body falling to the ground, armor clatter | ⬜ falta |
 | O veneno dói (a cada perda de Vida) | `party/poison_tick_N` | 2 | sickly pulse, throbbing heartbeat with a faint gurgle, short | ⬜ falta |
 | O veneno cessa | `party/poison_cured_N` | 1 | relieving magical purification chime and exhale | ⬜ falta |
+| Dardos saem da parede (armadilha) | `traps/dart_N` | 2 | several thin darts whizzing out of a stone wall and thudding into flesh and armor, short | ⬜ falta |
+| A lâmina de pêndulo despenca do teto (armadilha) | `traps/guillotine_N` | 2 | heavy swinging blade whoosh, chains rattling, then a metallic slash and clang, short | ⬜ falta |
+| O gongo de alarme ressoa (armadilha) | `traps/alarm_N` | 1 | a large bronze gong struck hard in a stone dungeon, long echoing reverb | ⬜ falta |
+| O ladino desarma uma armadilha | `traps/disarm_N` | 2 | delicate lockpick tools clicking and a small mechanism releasing, short | ⬜ falta |
 | Dardo Mágico (energia arcana) | `magic/arcane_N` | 2 | magic missile darts of arcane energy zapping, short | ⬜ falta |
 | Raio de Fogo e Bola de Fogo | `magic/fire_N` | 2 | fireball launch whoosh and explosion with roaring flames | ⬜ falta |
 | Raio de Gelo e Bola de Gelo | `magic/ice_N` | 2 | ice spell cast, frost crackle and shattering ice shards | ⬜ falta |
@@ -65,7 +69,7 @@ Música de fundo: `assets/audio/bgm/Crypt_of_Quiet_Ages.mp3`. Vento em laço: `a
 - `swing_*`, `bow_shot`, `crossbow_shot`, `sling_shot`: no começo do ataque de um personagem (conforme a arma).
 - `impact_on_enemy`/`impact_on_party`/`miss_by_*`/`venom_splash`: junto da animação (sangue, vento ou gosma verde); `impact_crit` soma-se ao golpe crítico.
 - `enemy_attack_<inimigo>`: quando o inimigo começa a animação de ataque; `enemy_die_<inimigo>`: quando cai.
-- `spell_*`: junto da animação de cada magia; `spell_heal`: Curar Ferimentos. `poison_tick`: perda de Vida por veneno; `poison_cured`: veneno cessou.
+- `spell_*`: junto da animação de cada magia; `spell_heal`: Curar Ferimentos. `poison_tick`: perda de Vida por veneno; `poison_cured`: veneno cessou. `trap_dart`/`trap_guillotine`/`trap_alarm`: quando a equipe pisa na armadilha; `trap_disarm`: o ladino a desarma.
 - `battle_start`, `victory`, `defeat`, `flee`, `party_fall`, `weapon_break`, `drink_potion`, `eat`, `scroll_read`, `coin`.
 
 Para um **novo inimigo**, basta criar `enemy_attack_<id>` e `enemy_die_<id>` no catálogo (me peça, ou copie uma linha existente).

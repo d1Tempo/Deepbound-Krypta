@@ -46,6 +46,7 @@ function loadMap(mapIndex, opts) {
   }
 
   buildDoorsAndWallButtons(generated.doorList);
+  if (typeof Traps !== 'undefined') Traps.load(trapPlan);           // armadilhas do mapa (armadas, escondidas)
   if (typeof Guardians !== 'undefined') Guardians.spawnAll(enemySpawns);   // os inimigos do mapa ficam esperando nos salões e becos
   initFog();
   if (typeof showToast === 'function') {

@@ -72,4 +72,7 @@ let itemsOnFloor = [];
 // Inimigos planejados para o mapa atual (EnemySpawns.plan): { type, x, y, group, place: 'room' | 'dead_end', awake }. Quem cria os inimigos é loadMap.
 let enemySpawns = [];
 
+// Armadilhas planejadas para o mapa atual (Traps.plan): { id, type, x, y, dir, room, rune: {x, y, face}, state, found }. Quem as carrega é loadMap.
+let trapPlan = [];
+
 let dungeonMetrics = { remotePct: 30, oneWayPct: 30, deadEndPct: 47 };

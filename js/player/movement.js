@@ -84,6 +84,7 @@ function tryMoveTo(targetX, targetY) {
     }
 
     checkKeyPickupAt(player.x, player.y);
+    if (typeof Traps !== 'undefined') Traps.onEnter(player.x, player.y);      // pisou numa armadilha armada: ela dispara
     if (typeof floorCompositeCache !== "undefined") floorCompositeCache.clear();
     if (typeof ceilCompositeCache !== "undefined") ceilCompositeCache.clear();
     updateFogOfWar();

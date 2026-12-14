@@ -181,6 +181,12 @@ function renderFirstPerson() {
         }
       }
 
+      // Armadilha achada pelo ladino (ou já inerte): uma placa no chão da casa
+      if (typeof Traps !== 'undefined' && rz >= 0) {
+        const tr = Traps.at(mx, my);
+        if (tr && (tr.found || tr.state !== 'armed')) drawTrapMarkIn3D(rx, rz, tr, W, H);
+      }
+
       // Desenha os inimigos (em pé, no centro da casa), de trás para a frente
       if (typeof Enemies !== 'undefined') {
         if (rz >= 1) for (const en of Enemies.drawable(mx, my)) drawEnemyIn3D(rx, rz, en, W, H);   // fileira de trás primeiro

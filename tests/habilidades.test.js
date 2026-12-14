@@ -34,7 +34,7 @@ const door = (x, y, extra) => Object.assign({ x, y, isSecret: true, found: false
   await PartyState.init();
   const classes = [0, 1, 2, 3].map(i => PartyState.getMember(i).character.identity.class);
   eq('a equipe de teste: guerreiro, clérigo, ladino, mago', classes, ['fighter', 'cleric', 'rogue', 'wizard']);
-  eq('só o ladino tem habilidades de classe', [0, 1, 2, 3].map(i => Skills.forMember(PartyState.getMember(i)).map(s => s.id)), [[], [], ['search_secrets', 'pick_lock'], []]);
+  eq('só o ladino tem habilidades de classe', [0, 1, 2, 3].map(i => Skills.forMember(PartyState.getMember(i)).map(s => s.id)), [[], [], ['search_secrets', 'pick_lock', 'search_traps', 'disarm_trap'], []]);
   check('a habilidade tem nome e descrição de I18n', Skills.get('search_secrets').name === 'Procurar passagens secretas' && /passagens/.test(Skills.get('search_secrets').description));
 
   // passagem à vista e perto: achada, marcada, NÃO aberta

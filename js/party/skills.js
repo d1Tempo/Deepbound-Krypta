@@ -8,6 +8,8 @@
  *   pick_lock       Abrir portas e passagens: abre a porta fechada logo à frente (trancada com a Chave de Ferro, de alavanca local ou remota)
  *                   ou a passagem secreta que o ladino já achou, sem chave e sem alavanca. NÃO abre a porta da Chave de Ouro, as portas de
  *                   via única vistas do lado errado, nem a de entrada ou de saída da masmorra. Não gasta a chave. Não funciona em batalha.
+ *   search_traps    Procurar armadilhas: marca (no chão) as armadilhas ocultas que a equipe vê a até RANGE casas. Só o ladino as descobre.
+ *   disarm_trap     Desarmar armadilha: desarma a armadilha achada na casa logo à frente; ela fica inerte. Não funciona em batalha.
  * (As armadilhas virão depois: "disarm"/"detect_traps".)
  * O nome e a descrição vêm de I18n (skill.<id>, skill.<id>.desc). Depende de PartyState, I18n, Turns (opcional) e do mapa (doors, currentVisibleSet).
  */
@@ -15,7 +17,9 @@ const Skills = (function () {
   const RANGE = 5;
   const LIST = [
     { id: 'search_secrets', icon: '🔍', classes: ['rogue'] },
-    { id: 'pick_lock', icon: '🗝️', classes: ['rogue'] }
+    { id: 'pick_lock', icon: '🗝️', classes: ['rogue'] },
+    { id: 'search_traps', icon: '👁️', classes: ['rogue'] },
+    { id: 'disarm_trap', icon: '🔧', classes: ['rogue'] }
   ];
   const byId = {};
   for (const s of LIST) {
@@ -97,6 +101,33 @@ const Skills = (function () {
     return { ok: true, opened: door };
   }
 
+  // Armadilhas (js/dungeon/traps.js): só o ladino as descobre. Procurar marca as que a equipe vê a até RANGE casas; desarmar atua na casa à frente.
+  function searchTraps(memberIndex) {
+    const name = firstName(PartyState.getMember(memberIndex));
+    const found = typeof Traps !== 'undefined' ? Traps.hiddenNear(RANGE) : [];
+    for (const t of found) t.found = true;
+    if (found.length) {
+      toast(I18n.t(found.length > 1 ? 'skill.traps.found.many' : 'skill.traps.found', { name }), 'warn');
+      if (typeof updateAll === 'function') updateAll();
+      if (typeof renderFirstPerson === 'function') renderFirstPerson();
+    } else {
+      toast(I18n.t('skill.traps.none', { name }), 'info');
+    }
+    return { ok: true, found: found.length };
+  }
+
+  function disarmTrap(memberIndex) {
+    const name = firstName(PartyState.getMember(memberIndex));
+    const t = typeof Traps !== 'undefined' ? Traps.ahead() : null;
+    if (!t || (t.state === 'armed' && !t.found)) { toast(I18n.t('skill.disarm.none', { name }), 'info'); return { ok: false, reason: 'none' }; }
+    if (t.state !== 'armed') { toast(I18n.t('skill.disarm.inert'), 'info'); return { ok: false, reason: 'inert' }; }
+    Traps.disarm(t);
+    toast(I18n.t('skill.disarm.' + t.type, { name }), 'success');
+    if (typeof updateAll === 'function') updateAll();
+    if (typeof renderFirstPerson === 'function') renderFirstPerson();
+    return { ok: true, disarmed: t };
+  }
+
   // Usa a habilidade de um personagem. Devolve { ok, reason?, found? }.
   function use(memberIndex, id) {
     const member = PartyState.getMember(memberIndex);
@@ -105,6 +136,8 @@ const Skills = (function () {
     if (typeof Turns !== 'undefined' && Turns.isActive()) { toast(I18n.t('skill.notNow'), 'warn'); return { ok: false, reason: 'battle' }; }
     if (id === 'search_secrets') return search(memberIndex);
     if (id === 'pick_lock') return pickLock(memberIndex);
+    if (id === 'search_traps') return searchTraps(memberIndex);
+    if (id === 'disarm_trap') return disarmTrap(memberIndex);
     return { ok: false, reason: 'unknown' };
   }
 

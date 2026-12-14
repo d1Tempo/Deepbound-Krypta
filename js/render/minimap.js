@@ -126,6 +126,22 @@ function renderMinimapOnTarget(targetCanvas, miniCtx) {
     miniCtx.restore();
   }
 
+  // Armadilhas que o ladino achou (ou que já dispararam): um losango vermelho; inertes, cinza.
+  if (typeof Traps !== 'undefined') {
+    for (const t of Traps.all()) {
+      if (!t.found && t.state === 'armed') continue;
+      const tFog = revealAllCheat ? FOG_VISIBLE : fogGrid[t.y][t.x];
+      if (tFog === FOG_UNSEEN) continue;
+      const tx = (t.x + 0.5) * cellSize, ty = (t.y + 0.5) * cellSize, r = cellSize * 0.34;
+      miniCtx.save();
+      miniCtx.beginPath();
+      miniCtx.moveTo(tx, ty - r); miniCtx.lineTo(tx + r, ty); miniCtx.lineTo(tx, ty + r); miniCtx.lineTo(tx - r, ty); miniCtx.closePath();
+      miniCtx.fillStyle = t.state === 'armed' ? '#e5484d' : '#6b7280';
+      miniCtx.fill();
+      miniCtx.restore();
+    }
+  }
+
   for (const btn of wallButtons) {
     const adjFog = revealAllCheat ? FOG_VISIBLE : fogGrid[btn.adjY][btn.adjX];
     if (adjFog === FOG_UNSEEN) continue;

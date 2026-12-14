@@ -21,6 +21,7 @@ function generateProceduralDungeonOnce(mapIndex) {
   coinsOnFloor = [];
   itemsOnFloor = [];
   enemySpawns = [];
+  trapPlan = [];
 
   currentTheme = DUNGEON_THEMES[(mapIndex - 1 + randInt(0, DUNGEON_THEMES.length - 1)) % DUNGEON_THEMES.length];
 
@@ -1564,6 +1565,17 @@ function generateProceduralDungeonOnce(mapIndex) {
     for (const d of rawDoors) taken.add(`${d.x},${d.y}`);
     const sNode = sectorNodes[startSecY][startSecX], gNode = sectorNodes[goalSecY][goalSecX];
     enemySpawns = EnemySpawns.plan({ grid, rooms, mapIndex, deadEnds, taken, skipRooms: [sNode, gNode] });
+  }
+
+  // J. ARMADILHAS: em corredores retos que saem de salas (com uma runa de aviso na parede da sala); longe de portas, inimigos e itens.
+  if (typeof Traps !== 'undefined') {
+    const taken = new Set();
+    for (const k of keysOnFloor) taken.add(`${k.x},${k.y}`);
+    for (const c of coinsOnFloor) taken.add(`${c.x},${c.y}`);
+    for (const it of itemsOnFloor) taken.add(`${it.x},${it.y}`);
+    for (const d of rawDoors) taken.add(`${d.x},${d.y}`);
+    const enemyCells = new Set(enemySpawns.map(s => `${s.x},${s.y}`));
+    trapPlan = Traps.plan({ grid, rooms, mapIndex, taken, enemyCells });
   }
   
   const totalOpenableDoors = allProgDoors.length;

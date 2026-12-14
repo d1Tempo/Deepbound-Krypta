@@ -112,6 +112,9 @@ function drawWallFace(pts, depthZ, lateralDist, faceType, wx, wy, face, zNear, z
     if (variant === 'torch') {
       texKey = sideSign < 0 ? 'torch_side_left' : 'torch_side_right';
       invertU = (sideSign > 0);
+    } else if (variant === 'danger') {
+      texKey = sideSign < 0 ? 'danger_side_left' : 'danger_side_right';
+      invertU = (sideSign > 0);
     } else if (variant === 'rune') {
       texKey = sideSign < 0 ? 'rune_side_left' : 'rune_side_right';
       invertU = (sideSign > 0);
