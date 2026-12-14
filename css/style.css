@@ -453,8 +453,6 @@ body.player-gui header {
   background: linear-gradient(to bottom, #fff0b0 0%, #e9bf4f 45%, #b8862a 100%);
   -webkit-background-clip: text; background-clip: text;
   -webkit-text-fill-color: transparent;      /* ouro com brilho em cima e tom mais escuro embaixo */
-  -webkit-text-stroke: 3px #2a1805;          /* contorno escuro em volta das letras */
-  paint-order: stroke fill;
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 14px rgba(0, 0, 0, 0.8));
 }
 
