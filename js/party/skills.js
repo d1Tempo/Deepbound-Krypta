@@ -8,6 +8,7 @@
  *   pick_lock       Abrir portas e passagens: abre a porta fechada logo à frente (trancada com a Chave de Ferro, de alavanca local ou remota)
  *                   ou a passagem secreta que o ladino já achou, sem chave e sem alavanca. NÃO abre a porta da Chave de Ouro, as portas de
  *                   via única vistas do lado errado, nem a de entrada ou de saída da masmorra. Não gasta a chave. Não funciona em batalha.
+ *                   EXIGE um Saco de Gazuas (item 'lockpicks') na bolsa do próprio ladino; cada abertura gasta 1 uso do saco, que some ao acabar.
  *   search_traps    Procurar armadilhas: marca (no chão) as armadilhas ocultas que a equipe vê a até RANGE casas. Só o ladino as descobre.
  *   disarm_trap     Desarmar armadilha: desarma a armadilha achada na casa logo à frente; ela fica inerte. Não funciona em batalha.
  * (As armadilhas virão depois: "disarm"/"detect_traps".)
@@ -15,6 +16,7 @@
  */
 const Skills = (function () {
   const RANGE = 5;
+  const PICKS_ID = 'lockpicks';   // Saco de Gazuas: pré-requisito de pick_lock
   const LIST = [
     { id: 'search_secrets', icon: '🔍', classes: ['rogue'] },
     { id: 'pick_lock', icon: '🗝️', classes: ['rogue'] },
@@ -90,11 +92,16 @@ const Skills = (function () {
       const f = DIRECTIONS[door.forwardDir];
       if (player.x === door.x + f.dx && player.y === door.y + f.dy) { say('skill.open.oneway', 'warn'); return { ok: false, reason: 'oneway' }; }
     }
+    // Sem o Saco de Gazuas na bolsa do ladino, ele não abre nada. Cada abertura gasta 1 uso; ao acabar, o saco some.
+    if (typeof PartyInventory !== 'undefined' && !PartyInventory.hasTool(memberIndex, PICKS_ID)) { say('skill.open.nopicks', 'warn'); return { ok: false, reason: 'nopicks' }; }
+    const wear = typeof PartyInventory !== 'undefined' ? PartyInventory.wearTool(memberIndex, PICKS_ID, 1) : null;
     door.unlocked = true;
     door.open = true;
     if (door.isSecret) door.discoveredSecret = true;
     if (typeof playDoorSound === 'function') playDoorSound(door.visualStyle === 'iron' ? 'iron' : 'wood');
     say(door.isSecret ? 'skill.open.secret' : (door.lockType === 'iron' ? 'skill.open.lock' : 'skill.open.door'), 'success');
+    if (wear && wear.broken) toast(I18n.t('skill.open.picksBroke', { name }), 'warn');
+    else if (wear && wear.low) toast(I18n.t('skill.open.picksLow', { name }), 'warn');
     if (typeof startDoorAnimation === 'function') startDoorAnimation();
     if (typeof updateFogOfWar === 'function') updateFogOfWar();
     if (typeof updateAll === 'function') updateAll();

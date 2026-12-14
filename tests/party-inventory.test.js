@@ -15,7 +15,7 @@ const source = 'const player = { keys: { iron: false, gold: false }, hasEnchante
 const { player, PartyState, PartyInventory: PI, CharacterSchema, CharacterRules, ItemCatalog } = new Function(source)();
 
 // As bolsas iniciais agora trazem arco/besta e munição; estes testes, que miram em outras coisas, começam sem elas.
-function stripShooting() { for (let i = 0; i < 4; i++) { const m = PartyState.getMember(i); if (!m) continue; const b = m.character.progress.inventory; for (let k = b.length - 1; k >= 0; k--) if (['longbow', 'shortbow', 'light_crossbow', 'arrow', 'bolt'].includes(typeof b[k] === 'string' ? b[k] : b[k].id)) b.splice(k, 1); } }
+function stripShooting() { for (let i = 0; i < 4; i++) { const m = PartyState.getMember(i); if (!m) continue; const b = m.character.progress.inventory; for (let k = b.length - 1; k >= 0; k--) if (['longbow', 'shortbow', 'light_crossbow', 'arrow', 'bolt', 'lockpicks'].includes(typeof b[k] === 'string' ? b[k] : b[k].id)) b.splice(k, 1); } }
 
 let passed = 0;
 const failures = [];
@@ -48,10 +48,10 @@ const valid = i => CharacterSchema.validate(PartyState.getMember(i).character).o
 
   // Equipe padrão: 0 Durgan, 1 Helga, 2 Sylvar, 3 Aelindra
   await PartyState.init();
-  eq('bolsas iniciais: 1 ração, e arco (ou besta) com 20 de munição para quem tem proficiência', [0, 1, 2, 3].map(i => ids(i)), [['ration', 'longbow', 'arrow'], ['potion_healing', 'ration', 'shortbow', 'arrow'], ['ration', 'shortbow', 'arrow'], ['dagger', 'ration', 'light_crossbow', 'bolt']]);
-  eq('a munição inicial é uma pilha de 20 num só slot', [0, 1, 2, 3].map(i => bag(i)[bag(i).length - 1]), [{ id: 'arrow', count: 20 }, { id: 'arrow', count: 20 }, { id: 'arrow', count: 20 }, { id: 'bolt', count: 20 }]);
-  eq('cada um sabe usar a arma de disparo que leva (proficiência da classe)', [0, 1, 2, 3].map(i => { const w = ItemCatalog.get(bag(i)[bag(i).length - 2]); const p = PartyState.getMember(i).derived.weaponProficiencies; return p.categories.includes(w.category) || p.specific.includes(w.id); }), [true, true, true, true]);
-  eq('a munição combina com a arma (flecha para arco, virote para besta)', [0, 1, 2, 3].map(i => ItemCatalog.get(bag(i)[bag(i).length - 2]).ammoType === bag(i)[bag(i).length - 1].id), [true, true, true, true]);
+  eq('bolsas iniciais: 1 ração, e arco (ou besta) com 20 de munição para quem tem proficiência', [0, 1, 2, 3].map(i => ids(i)), [['ration', 'longbow', 'arrow'], ['potion_healing', 'ration', 'shortbow', 'arrow'], ['ration', 'shortbow', 'arrow', 'lockpicks'], ['dagger', 'ration', 'light_crossbow', 'bolt']]);
+  eq('a munição inicial é uma pilha de 20 num só slot', [0, 1, 2, 3].map(i => bag(i).filter(r => r !== 'lockpicks').slice(-1)[0]), [{ id: 'arrow', count: 20 }, { id: 'arrow', count: 20 }, { id: 'arrow', count: 20 }, { id: 'bolt', count: 20 }]);
+  eq('cada um sabe usar a arma de disparo que leva (proficiência da classe)', [0, 1, 2, 3].map(i => { const w = bag(i).map(r => ItemCatalog.get(typeof r === 'string' ? r : r.id)).find(x => x.type === 'weapon' && x.kind === 'ranged'); const p = PartyState.getMember(i).derived.weaponProficiencies; return p.categories.includes(w.category) || p.specific.includes(w.id); }), [true, true, true, true]);
+  eq('a munição combina com a arma (flecha para arco, virote para besta)', [0, 1, 2, 3].map(i => { const b = bag(i).filter(r => r !== 'lockpicks'); return ItemCatalog.get(b[b.length - 2]).ammoType === b[b.length - 1].id; }), [true, true, true, true]);
   stripShooting();
   eq('a equipe tem 4 rações no total', PI.count('ration'), 4);
   await fresh(0);

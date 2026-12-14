@@ -50,7 +50,7 @@ const catalogSrc = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js'].ma
 const ItemCatalog = new Function(catalogSrc)();
 const OFF_FLOOR = ['key', 'map', 'coin'];
 const items = ItemCatalog.all().filter(i => !OFF_FLOOR.includes(i.type));
-eq('52 itens podem ficar no chão (tudo menos chaves, Mapa e moeda)', items.length, 52);
+eq('53 itens podem ficar no chão (tudo menos chaves, Mapa e moeda)', items.length, 53);
 
 let floorFound = 0;
 for (const it of items) {
@@ -109,7 +109,7 @@ return { DevItems, counts, player, ItemCatalog,
 const { DevItems, counts, player } = env;
 const floor = () => env.items;
 
-eq('list(): os 52 ids que podem ficar no chão, sem chaves, Mapa nem moeda', [DevItems.list().length, DevItems.list().some(id => ['key_iron', 'key_gold', 'enchanted_map', 'gold_coin'].includes(id)), DevItems.list().includes('ration'), DevItems.list().includes('plate')], [52, false, true, true]);
+eq('list(): os 53 ids que podem ficar no chão, sem chaves, Mapa nem moeda', [DevItems.list().length, DevItems.list().some(id => ['key_iron', 'key_gold', 'enchanted_map', 'gold_coin'].includes(id)), DevItems.list().includes('ration'), DevItems.list().includes('plate')], [53, false, true, true]);
 
 env.reset();
 let o = DevItems.drop('longsword');
@@ -150,7 +150,7 @@ eq('id desconhecido, chave, Mapa e moeda: não coloca', [DevItems.drop('lightsab
 // dropAll
 env.reset(2);
 let all = DevItems.dropAll();
-eq('dropAll: um de cada item (52), cada um numa casa diferente', [all.length, new Set(all.map(i => i.x + ',' + i.y)).size, new Set(all.map(i => i.itemId)).size], [52, 52, 52]);
+eq('dropAll: um de cada item (53), cada um numa casa diferente', [all.length, new Set(all.map(i => i.x + ',' + i.y)).size, new Set(all.map(i => i.itemId)).size], [53, 53, 53]);
 check('dropAll: só em casas livres do mapa (nunca parede nem porta)', all.every(i => env.tile(i.x, i.y) === 0));
 eq('dropAll: começa na casa do jogador e se afasta (a primeira é a do jogador)', [all[0].x, all[0].y], [5, 10]);
 env.reset(1);
@@ -158,7 +158,7 @@ eq('dropAll com poucas casas conectadas (36): coloca só as que cabem', DevItems
 env.reset(2);
 DevItems.drop('ration', { x: 6, y: 10 });
 all = DevItems.dropAll();
-check('dropAll não usa casas já ocupadas', all.every(i => !(i.x === 6 && i.y === 10)) && all.length === 52);
+check('dropAll não usa casas já ocupadas', all.every(i => !(i.x === 6 && i.y === 10)) && all.length === 53);
 env.reset(2); env.keys.push({ x: 5, y: 10, collected: false });
 check('dropAll respeita chaves e moedas', DevItems.dropAll().every(i => !(i.x === 5 && i.y === 10)));
 env.reset(1); DevItems.drop('ration');

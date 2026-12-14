@@ -39,6 +39,8 @@ Cada item do jogo usa **até duas imagens**. O nome do arquivo é sempre o **id 
 
 **Poções e comida (4):** `potion_healing` (Poção de Cura), `potion_vigor` (Poção de Vigor), `potion_antidote` (Poção contra Veneno), `ration` (Ração)
 
+**Ferramenta (1):** `lockpicks` (Saco de Gazuas), pré-requisito da habilidade "Abrir portas" do ladino. Arte provisória em `assets/items/lockpicks.png` (24×24): troque pela sua.
+
 **Munição (3):** `arrow` (Flecha), `bolt` (Virote), `sling_bullet` (Projétil de Funda). Arte provisória gerada por `tools/gerar_municao.py`; no inventário cada tipo empilha até 20 num só slot, e no chão aparece **uma unidade por vez**.
 
 **Pergaminhos mágicos (7):** os de ataque `scroll_missile` (Dardo Mágico), `scroll_fireball` (Bola de Fogo), `scroll_ice` (Bola de Gelo) e `scroll_lightning` (Relâmpago) têm arte provisória gerada por `tools/gerar_pergaminhos.py` (muda só a cor do selo); os outros: `scroll_healing` (Pergaminho de Curar Ferimentos), `scroll_vigor` (Pergaminho de Vigor), `scroll_detect` (Pergaminho de Detectar o Oculto)

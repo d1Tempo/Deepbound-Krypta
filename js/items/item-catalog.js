@@ -111,6 +111,8 @@ const ItemCatalog = (function () {
   items.key_gold = Object.freeze({ id: 'key_gold', name: 'Chave de Ouro', type: 'key', slot: 'bag', weight: 0.2, icon: 'assets/keys/gold.png', mapBound: true });
   items.enchanted_map = Object.freeze({ id: 'enchanted_map', name: 'Mapa Encantado', type: 'map', slot: 'bag', weight: 0.1, icon: 'assets/keys/map.png', mapBound: true });
   // Moeda: empilhável (até 99 por pilha, ocupando 1 slot da bolsa).
+  // Saco de Gazuas: ferramenta do ladino. maxDurability = quantas aberturas aguenta (cada porta aberta pela habilidade gasta 1); ao zerar, some.
+  items.lockpicks = Object.freeze({ id: 'lockpicks', name: 'Saco de Gazuas', type: 'tool', slot: 'bag', weight: 0.5, maxDurability: 5, icon: 'assets/items/lockpicks.png' });
   items.gold_coin = Object.freeze({ id: 'gold_coin', name: 'Dobrão de Ouro', type: 'coin', slot: 'bag', weight: 0.02, icon: 'assets/objects/coin_icon.png', stackable: true, maxStack: 99 });
   // Munição: empilha até 20 por slot (a aljava do SRD), como as moedas. Pesos do SRD (20 flechas = 1 lb; 20 virotes = 1,5 lb; 20 projéteis = 1,5 lb).
   items.arrow = Object.freeze({ id: 'arrow', name: 'Flecha', type: 'ammo', slot: 'bag', weight: 0.05, stackable: true, maxStack: 20, icon: 'assets/items/arrow.png' });

@@ -81,8 +81,8 @@ LootRules.resetState();
 
 // --- Sorteio dos itens de um mapa
 let loot = LootRules.rollMapLoot(1, seeded(5), { mapIndex: 1, treasureCount: 0 });
-const noAmmo = l => l.filter(x => x.kind !== 'ammo');
-eq('sem tesouro: 3 rações e 2 Poções de Cura (suprimentos) e 3 munições soltas, em todo mapa', [loot.length, noAmmo(loot).map(x => x.id), noAmmo(loot).map(x => x.kind), loot.filter(x => x.kind === 'ammo').length], [8, ['ration', 'ration', 'ration', 'potion_healing', 'potion_healing'], ['supply', 'supply', 'supply', 'supply', 'supply'], 3]);
+const noAmmo = l => l.filter(x => x.kind !== 'ammo' && x.kind !== 'tool');   // sem a munição solta e sem o Saco de Gazuas (que sai por sorteio próprio)
+eq('sem tesouro: 3 rações e 2 Poções de Cura (suprimentos) e 3 munições soltas, em todo mapa', [loot.filter(x => x.kind !== 'tool').length, noAmmo(loot).map(x => x.id), noAmmo(loot).map(x => x.kind), loot.filter(x => x.kind === 'ammo').length], [8, ['ration', 'ration', 'ration', 'potion_healing', 'potion_healing'], ['supply', 'supply', 'supply', 'supply', 'supply'], 3]);
 check('a munição vem SOLTA: cada unidade é um item avulso (texto simples, sem contagem), de um tipo de munição', loot.filter(x => x.kind === 'ammo').every(x => typeof x.ref === 'string' && ['arrow', 'bolt', 'sling_bullet'].includes(x.id)));
 loot = LootRules.rollMapLoot(1, seeded(5), { mapIndex: 1, treasureCount: 1 });
 check('com 1 tesouro: os 5 suprimentos e 1 tesouro (que não é ração)', noAmmo(loot).length === 6 && loot.filter(x => x.kind === 'treasure').length === 1 && loot.filter(x => x.kind === 'treasure')[0].id !== 'ration', JSON.stringify(loot.map(x => x.id)));
@@ -117,7 +117,7 @@ for (let m = 1; m <= SEQ; m++) {
   const mapIndex = 1 + (m % 8);
   const plan = LootRules.planMap(mapIndex, stream);
   const l = LootRules.rollMapLoot(mapIndex, stream, plan);
-  itemTotal += l.filter(x => x.kind !== 'ammo').length;
+  itemTotal += l.filter(x => x.kind !== 'ammo' && x.kind !== 'tool').length;
   if (l.filter(x => x.id === 'ration').length !== 3) rationsOk = false;
   fp += l.filter(x => x.id === 'ration').length * 6 + l.filter(x => x.id === 'potion_vigor').length * 10;
   healing += l.filter(x => x.id === 'potion_healing').length;
@@ -127,6 +127,7 @@ const meanGap = gaps.reduce((a, b) => a + b, 0) / gaps.length;
 eq('nunca mais de 2 mapas seguidos sem tesouro', maxSince, 2);
 check('um tesouro a cada 2 a 3 mapas, em média (aqui ' + meanGap.toFixed(2) + ')', meanGap >= 2.1 && meanGap <= 2.5, meanGap.toFixed(2));
 check('tesouro em cerca de 43% dos mapas (entre 38% e 48%)', withTreasure / SEQ > 0.38 && withTreasure / SEQ < 0.48, (withTreasure / SEQ).toFixed(3));
+check('Saco de Gazuas: sai em cerca de 60% dos mapas, no máximo um, como ferramenta', (() => { let n = 0; const N = 3000; for (let i = 0; i < N; i++) { const l = LootRules.rollMapLoot(2, Math.random, { mapIndex: 2, treasureCount: 0 }); const k = l.filter(x => x.id === 'lockpicks'); if (k.length > 1 || (k[0] && k[0].kind !== 'tool')) return false; n += k.length; } return n / N > 0.54 && n / N < 0.66; })());
 check('cerca de 5,5 itens por mapa (3 rações, 2 Poções de Cura e os tesouros)', itemTotal / SEQ > 5.3 && itemTotal / SEQ < 5.7, (itemTotal / SEQ).toFixed(2));
 check('toda masmorra tem exatamente 3 rações', rationsOk);
 const coverage = fp / SEQ / 62.7;
@@ -166,7 +167,7 @@ for (let i = 0; i < N; i++) {
     if (taken.has(k) || mine.has(k)) dupTile++;
     if (!seen.has(k)) unreachable++;
     if (k === g.start.x + ',' + g.start.y || k === g.goal.x + ',' + g.goal.y) startGoal++;
-    if (!['room', 'dead_end', 'secret'].includes(it.place) || !['room', 'dead_end', 'secret'].includes(it.rolledPlace) || it.spot !== 'floor' || it.type !== 'item' || it.collected !== false || !['supply', 'treasure', 'ammo'].includes(it.kind)) badFields++;
+    if (!['room', 'dead_end', 'secret'].includes(it.place) || !['room', 'dead_end', 'secret'].includes(it.rolledPlace) || it.spot !== 'floor' || it.type !== 'item' || it.collected !== false || !['supply', 'tool', 'treasure', 'ammo'].includes(it.kind)) badFields++;
     mine.add(k);
     if (it.kind === 'supply') supplyShare[it.place]++;
   }

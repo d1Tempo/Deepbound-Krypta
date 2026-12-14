@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..', 'js');
 const base = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
-  'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/skills.js', 'render/magic-sight.js'];
+  'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/skills.js', 'render/magic-sight.js'];
 const source = `
 const toasts = []; function showToast(m, k) { toasts.push({ m, k }); }
 const DIRECTIONS = [{dx:0,dy:-1},{dx:1,dy:0},{dx:0,dy:1},{dx:-1,dy:0}]; const TILE_ENTRANCE_DOOR = 3, TILE_SPECIAL_DOOR = 4;
@@ -22,7 +22,7 @@ let battle = false; const Turns = { isActive: () => battle };
 let updates = 0; function updateAll() { updates++; } function renderFirstPerson() {}
 const document = undefined;
 ${files.map(read).join('\n')}
-return { getAnims: () => anims, Skills, MagicSight, PartyState, I18n, toasts, player, doors: () => doors, setDoors: d => { doors = d; }, setVisible: s => { currentVisibleSet = s; }, setBattle: b => { battle = b; }, getUpdates: () => updates };`;
+return { PartyInventory, ItemCatalog, getAnims: () => anims, Skills, MagicSight, PartyState, I18n, toasts, player, doors: () => doors, setDoors: d => { doors = d; }, setVisible: s => { currentVisibleSet = s; }, setBattle: b => { battle = b; }, getUpdates: () => updates };`;
 const G = new Function(source)();
 const { Skills, MagicSight, PartyState, I18n, toasts, player } = G;
 let passed = 0; const failures = [];
@@ -107,12 +107,40 @@ const door = (x, y, extra) => Object.assign({ x, y, isSecret: true, found: false
   G.setDoors({ '5,4': d() }); G.setBattle(true); check('em batalha: recusa', pick().ok === false && !G.doors()['5,4'].open); G.setBattle(false);
   check('abrir porta não gasta Fadiga', PartyState.getMember(2).character.progress.fp === fp0);
 
+  // Saco de Gazuas: pré-requisito, desgaste e fim
+  {
+    const bagOf = () => PartyState.getMember(2).character.progress.inventory;
+    const toasts0 = () => G.toasts.length;
+    const picks = () => bagOf().filter(r => (typeof r === 'string' ? r : r.id) === 'lockpicks');
+    G.setDoors({ '5,4': d() });
+    const bag0 = bagOf().slice();
+    bagOf().splice(0, bagOf().length, ...bag0.filter(r => r !== 'lockpicks' && !(r && r.id === 'lockpicks')));
+    let n0 = toasts0(); const r0 = pick();
+    check('sem Saco de Gazuas o ladino não abre a porta', r0.ok === false && r0.reason === 'nopicks' && !G.doors()['5,4'].open && /gazuas/.test(G.toasts[n0].m), JSON.stringify(r0));
+    bagOf().push({ id: 'lockpicks', durability: 2 });
+    let r1 = pick();
+    check('com gazuas, abre e gasta 1 uso (2 -> 1), sem nenhum número no aviso', r1.ok === true && picks()[0].durability === 1 && !G.toasts.slice(n0).some(t => /\d/.test(t.m)), JSON.stringify(picks()));
+    check('ao passar de 20% do máximo, avisa que as gazuas estão no fim', G.toasts.some(t => /quase no fim/.test(t.m)));
+    G.setDoors({ '5,4': d() }); n0 = toasts0();
+    let r2 = pick();
+    check('o último uso abre a porta, o saco quebra e some da bolsa', r2.ok === true && G.doors()['5,4'].open && picks().length === 0 && G.toasts.slice(n0).some(t => /quebrou/.test(t.m)), JSON.stringify(picks()));
+    G.setDoors({ '5,4': d() });
+    check('sem o saco de novo: recusa', pick().reason === 'nopicks');
+    G.setDoors({ '5,4': d({ lockType: 'gold' }) }); bagOf().push('lockpicks'); pick();
+    G.setDoors({ '5,4': d({ type: 3 }) }); pick(); G.setDoors({ '5,4': d({ open: true }) }); pick();
+    check('recusas (Chave de Ouro, entrada, porta já aberta) não gastam as gazuas', picks().length === 1 && typeof picks()[0] === 'string');
+    G.setDoors({ '5,4': d() }); pick();
+    check('um Saco de Gazuas novo (só o id) vira instância com durabilidade máxima menos 1', picks()[0].durability === 4 && G.PartyInventory.hasTool(2, 'lockpicks'));
+    check('as gazuas só valem na bolsa do próprio ladino (a de outro personagem não serve)', (() => { const b = bagOf(); const k = b.findIndex(r => r && r.id === 'lockpicks'); const moved = b.splice(k, 1)[0]; PartyState.getMember(0).character.progress.inventory.push(moved); G.setDoors({ '5,4': d() }); const res = pick(); PartyState.getMember(0).character.progress.inventory.pop(); b.push(moved); return res.reason === 'nopicks'; })());
+    check('catálogo: Saco de Gazuas é ferramenta com 5 usos', G.ItemCatalog.get('lockpicks').type === 'tool' && G.ItemCatalog.get('lockpicks').maxDurability === 5);
+  }
+
   // arquivos: minimapa, HUD, CSS, textos, ordem de carga
   check('minimapa marca a passagem achada com um ponto dourado', /door\.found/.test(read('render/minimap.js')));
   const hud = read('party/party-hud.js'), css = fs.readFileSync(path.join(base, 'css/party.css'), 'utf8');
   check('HUD: painel de habilidades (outro layout, sem relação com as magias)', /renderSkillPanel/.test(hud) && /party-skill-card/.test(hud) && !/Fadiga.*skill/.test(hud));
   check('CSS do painel de habilidades (pergaminho) existe e é diferente do das magias', /\.party-skill-panel\.visible/.test(css) && /\.party-skill-card/.test(css) && /\.party-skill-icon/.test(css));
-  for (const k of ['skill.panel.title', 'skill.pick_lock', 'skill.pick_lock.desc', 'skill.open.none', 'skill.open.already', 'skill.open.gold', 'skill.open.oneway', 'skill.open.lock', 'skill.open.door', 'skill.open.secret', 'skill.search_secrets', 'skill.search_secrets.desc', 'skill.search.found', 'skill.search.found.many', 'skill.search.none', 'skill.notNow']) check('texto ' + k, I18n.t(k) !== k);
+  for (const k of ['skill.panel.title', 'skill.pick_lock', 'skill.pick_lock.desc', 'skill.open.none', 'skill.open.already', 'skill.open.gold', 'skill.open.oneway', 'skill.open.lock', 'skill.open.nopicks', 'skill.open.picksLow', 'skill.open.picksBroke', 'item.lockpicks', 'skill.open.door', 'skill.open.secret', 'skill.search_secrets', 'skill.search_secrets.desc', 'skill.search.found', 'skill.search.found.many', 'skill.search.none', 'skill.notNow']) check('texto ' + k, I18n.t(k) !== k);
   const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8');
   check('index.html carrega skills.js depois do party-hud e do magic-sight', html.indexOf('party/skills.js') > html.indexOf('party/party-hud.js') && html.indexOf('party/skills.js') > html.indexOf('render/magic-sight.js'));
   console.log(`  Testes das habilidades aprovados: ${passed} | falhas: ${failures.length}`);

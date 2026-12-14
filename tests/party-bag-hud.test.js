@@ -103,7 +103,7 @@ async function initBare() {
   PI.receiveCoin(94);
   check('pilha cheia ganha destaque', slots()[2].className.includes('at-max'));
   PartyState.select(2);
-  eq('outra bolsa não mostra as moedas do portador', [byClass(grid, 'filled-coin').length, count.textContent], [0, '0 / 20']);
+  eq('outra bolsa não mostra as moedas do portador', [byClass(grid, 'filled-coin').length, count.textContent], [0, '1 / 20']);
   PartyState.select(0);
   eq('voltando ao Durgan, as moedas continuam lá', byClass(grid, 'filled-coin').length, 1);
 

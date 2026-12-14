@@ -77,7 +77,7 @@ const LootRules = (function () {
   }
 
   // Itens de um mapa: os suprimentos de sempre e os tesouros do plano (planMap). Sem plano, os tesouros são sorteados na hora,
-  // sem a garantia e sem mexer na memória. Devolve [{ id, ref, tier, kind: 'supply' | 'treasure' }].
+  // sem a garantia e sem mexer na memória. Devolve [{ id, ref, tier, kind: 'supply' | 'tool' | 'ammo' | 'treasure' }].
   function rollMapLoot(mapIndex, rng, plan) {
     const random = rng || Rng.random;
     const out = [];
@@ -90,6 +90,8 @@ const LootRules = (function () {
       if (!ItemCatalog.has(s.id)) continue;
       for (let i = 0; i < s.count; i++) add(s.id, 'supply');
     }
+    const L = LootTables.LOCKPICKS;
+    if (L && ItemCatalog.has(L.id) && random() < L.chance) add(L.id, 'tool');
     if (LootTables.AMMO) {
       for (let i = 0; i < LootTables.AMMO.count; i++) {
         const e = pickWeighted(LootTables.AMMO.entries.filter(x => ItemCatalog.has(x.id)), random);
