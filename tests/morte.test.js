@@ -76,7 +76,8 @@ const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id)
   eq('a derrota não tem tela de morte', [DeathScene.onBattleEnd('defeat'), PartyDeath.list().length], [false, 0]);
   DeathScene.play(downed, { document, schedule: sched, onDone: () => done++ });
   const ov = document.body.children[0];
-  eq('a tela abre com o título no plural, os dois retratos e os nomes', [ov.className, ov.children[0].textContent, ov.children[1].children.length, ov.children[1].textContent.includes('Durgan Pedraforte') && ov.children[1].textContent.includes('Helga Forjaluz')], ['death-overlay visible', 'A equipe perdeu companheiros', 2, true]);
+  const cls = (n, c) => n.find(x => (' ' + x.className + ' ').includes(' ' + c + ' '));
+  eq('a tela abre com a cena do herói caído, o título no plural, os dois retratos e os nomes', [ov.className, cls(ov, 'death-image')[0].alt.length > 0, cls(ov, 'death-title')[0].textContent, cls(ov, 'death-card').length, cls(ov, 'death-list')[0].textContent.includes('Durgan Pedraforte') && cls(ov, 'death-list')[0].textContent.includes('Helga Forjaluz')], ['death-overlay visible', true, 'A equipe perdeu companheiros', 2, true]);
   eq('enquanto a tela enche, os dois ainda estão no slot (e o teclado fica bloqueado)', [first(0), first(1), docL.filter(l => l.c).length], ['Durgan', 'Helga', 2]);
   tick.shift().fn();           // tela cheia: os caídos morrem
   eq('com a tela cheia, os dois morrem e as vagas ficam vazias', [PartyState.getMember(0), PartyState.getMember(1), PartyDeath.list().map(x => x.name.split(' ')[0])], [null, null, ['Helga', 'Durgan']]);
@@ -97,7 +98,8 @@ const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id)
   check('Turns só derruba (a morte vem no fim da batalha, em DeathScene)', !/PartyDeath\.kill/.test(turns) && /Turns\.onEnd/.test(fs.readFileSync(path.join(root, 'party/death-scene.js'), 'utf8')));
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   check('index.html carrega party-death.js antes do combate', html.indexOf('party/party-death.js') > 0 && html.indexOf('party/party-death.js') < html.indexOf('party/death-scene.js') && html.indexOf('combat/turns.js') < html.indexOf('party/death-scene.js'));
-  check('textos da morte existem', ['combat.dead', 'combat.dead.lost', 'death.title.many', 'death.sub.one', 'death.sub.many'].every(k => I18n.t(k, { name: 'X' }) !== k));
+  check('a imagem da cena existe, em 640 x 400', DeathScene.SCENE_IMAGE === 'assets/ui/dead_scene.png' && (() => { const b = fs.readFileSync(path.join(__dirname, '..', DeathScene.SCENE_IMAGE)); return b.readUInt32BE(16) === 640 && b.readUInt32BE(20) === 400; })());
+  check('textos da morte existem', ['combat.dead', 'combat.dead.lost', 'death.title.many', 'death.imageAlt', 'death.sub.one', 'death.sub.many'].every(k => I18n.t(k, { name: 'X' }) !== k));
   console.log('  Testes da morte aprovados: ' + passed + ' | falhas: ' + failures.length);
   if (failures.length) { console.log('  FALHAS:'); for (const f of failures) console.log('   - ' + f); process.exit(1); }
   process.exit(0);

@@ -1,6 +1,7 @@
 /**
  * js/party/death-scene.js
- * Tela da morte, no fim da batalha. Durante a luta, quem chega a 0 de Vida fica CAÍDO no próprio slot (escurecido). Quando a batalha acaba
+ * Tela da morte, no fim da batalha. A imagem é a cena do herói caído no chão (assets/ui/dead_scene.png, 640 x 400), com o título no alto, e
+ * embaixo o retrato em preto e branco de cada morto e o aviso. Durante a luta, quem chega a 0 de Vida fica CAÍDO no próprio slot (escurecido). Quando a batalha acaba
  * (vitória ou fuga), quem está caído MORRE: aparece esta tela (o retrato em preto e branco de cada morto, o nome e o aviso) em fade in; com a
  * tela cheia, PartyDeath.kill tira os mortos da equipe (as vagas ficam vazias e os itens passam aos vivos); a tela some em fade out, e a
  * equipe volta a explorar a masmorra com as vagas livres. Na derrota (todos caídos) não há esta tela: vale a tela de derrota.
@@ -8,6 +9,7 @@
  */
 const DeathScene = (function () {
   const FADE = { in: 1.2, hold: 4.5, out: 2.2 };          // segundos (proposta)
+  const SCENE_IMAGE = 'assets/ui/dead_scene.png';       // 640 x 400: um herói caído no chão, ao lado da lanterna
   let overlay = null, listEl = null, titleEl = null, subEl = null;
   let playing = false;
 
@@ -18,10 +20,18 @@ const DeathScene = (function () {
     overlay.setAttribute('id', 'deathOverlay');
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
+    const stage = el(doc, 'div', 'death-stage');
+    const img = el(doc, 'img', 'death-image');
+    img.alt = I18n.t('death.imageAlt');
+    img.setAttribute('draggable', 'false');
+    img.src = SCENE_IMAGE;
     titleEl = el(doc, 'div', 'death-title');
+    const bottom = el(doc, 'div', 'death-bottom');
     listEl = el(doc, 'div', 'death-list');
     subEl = el(doc, 'div', 'death-sub');
-    overlay.appendChild(titleEl); overlay.appendChild(listEl); overlay.appendChild(subEl);
+    bottom.appendChild(listEl); bottom.appendChild(subEl);
+    stage.appendChild(img); stage.appendChild(titleEl); stage.appendChild(bottom);
+    overlay.appendChild(stage);
     doc.body.appendChild(overlay);
   }
   function names(list) { return list.map(d => d.name); }
@@ -93,7 +103,7 @@ const DeathScene = (function () {
     if (typeof Turns !== 'undefined' && Turns.onEnd) Turns.onEnd(result => onBattleEnd(result));
   }
 
-  return { FADE, textsFor, play, onBattleEnd, init, isPlaying: () => playing };
+  return { FADE, SCENE_IMAGE, textsFor, play, onBattleEnd, init, isPlaying: () => playing };
 })();
 
 if (typeof document !== 'undefined' && document.getElementById && document.getElementById('partyGrid')) {

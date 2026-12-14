@@ -206,6 +206,7 @@ I18n.register('pt-BR', {
   "combat.affinity.vulnerable": '{enemy} sofre muito com isso!',
   "combat.affinity.resistant": '{enemy} parece resistir a esse tipo de ataque.',
   "combat.fallen": '{name} caiu, à beira da morte!',
+  "death.imageAlt": 'Um herói caído no chão da masmorra, ao lado de uma lanterna',
   "death.title.one": '{name} morreu',
   "death.title.many": 'A equipe perdeu companheiros',
   "death.sub.one": 'Seus companheiros seguem em frente. A vaga na equipe ficou vazia.',
