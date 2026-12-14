@@ -117,7 +117,12 @@ const spawn = (type, d, opts) => Enemies.create(type, 5, 10 - d, opts);
   check('o goblin (7 PV) caiu com o crítico do montante; o ataque diz que foi derrotado', res.killed === true && g1.hp === 0 && toasts.some(t => t.m.includes('foi derrotado')), toasts.map(t => t.m).join(' | '));
   check('o efeito do golpe é sangue, vindo da equipe, saindo do inimigo', fxPlayed.length === 1 && fxPlayed[0].kind === 'blood' && fxPlayed[0].opts.from === 'party');
   check('o inimigo derrotado começa a cair (animação) e some depois', Enemies.dyingProgress(g1, now) === 0 && Enemies.all().length === 0 && Enemies.drawable(5, 9).length === 1);
-  now += EnemyCatalog.get('goblin') && Enemies.DYING_MS + 10; Enemies.update(now);
+  const gobT = EnemyCatalog.get('goblin');
+  check('o goblin tem animação de morte: o quadro avança até o último e fica', Enemies.deathFrameOf(g1, now) === 0 && Enemies.deathFrameOf(g1, now + 5000) === gobT.death.frames - 1);
+  check('o corpo dura a animação + a pausa no chão + o sumiço', Math.abs(EnemyCatalog.dyingTime(gobT) - (EnemyCatalog.duration(gobT.death) + 1400)) < 1);
+  now += EnemyCatalog.dyingTime(EnemyCatalog.get('goblin')) - 100; Enemies.update(now);
+  check('ainda no chão pouco antes de sumir', Enemies.drawable(5, 9).length === 1);
+  now += 200; Enemies.update(now);
   eq('depois da queda, o corpo some', [Enemies.drawable(5, 9).length, Enemies.all().length], [0, 0]);
   check('a mensagem não traz números', toasts.every(t => !/\d/.test(t.m)), toasts.map(t => t.m).join(' | '));
 

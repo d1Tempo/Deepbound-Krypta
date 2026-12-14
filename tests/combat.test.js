@@ -60,6 +60,10 @@ for (const e of EnemyCatalog.all()) {
     const info = png(path.join(base, a.file));
     check(e.id + ' ' + kind + ': a folha existe, tem a altura de 1 quadro e 1 quadro de largura por "frames"', info && info.h === EnemyCatalog.FRAME && info.w === EnemyCatalog.FRAME * a.frames, JSON.stringify(info));
   }
+  if (e.death) {
+    const info = png(path.join(base, e.death.file));
+    check(e.id + ' death: a folha existe, tem 1 quadro de altura e 1 quadro de largura por "frames", sem repetir', info && info.h === EnemyCatalog.FRAME && info.w === EnemyCatalog.FRAME * e.death.frames && e.death.loop === false, JSON.stringify(info));
+  }
   check(e.id + ': o quadro do impacto está dentro da animação de ataque', e.attack.impact >= 0 && e.attack.impact < e.attack.frames);
   check(e.id + ': parado repete; ataque não', e.idle.loop === true && e.attack.loop === false);
 }

@@ -68,14 +68,15 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
   fpCtx.fill();
   fpCtx.restore();
 
-  const anim = enemy.state === 'attack' ? type.attack : type.idle;
+  const dying = Enemies.dyingProgress(enemy);            // 0 a 1 enquanto cai; null se está vivo
+  const deathFrame = dying === null ? null : Enemies.deathFrameOf(enemy);   // quadro da animação de morte (null: o tipo não tem, usa o efeito de queda)
+  const anim = deathFrame !== null ? type.death : (enemy.state === 'attack' ? type.attack : type.idle);
   const sheet = getEnemySheet(anim.file);
   const ready = sheet.state === 'ok' && sheet.img.complete && (sheet.img.naturalWidth > 0 || sheet.img.width > 0);
-  const dying = Enemies.dyingProgress(enemy);            // 0 a 1 enquanto cai; null se está vivo
   const hurt = dying === null && Enemies.isHurt(enemy);
   const shake = hurt ? Math.sin(Date.now() / 22) * r.frameW * 0.025 : 0;   // treme ao ser atingido
   enemy.screen = { x: (r.cx + shake) / W, y: (r.footY - r.frameH * (type.size > 1 ? 0.2 : 0.34)) / H };   // de onde saem o sangue e o vento do golpe da equipe
-  const figW = r.frameW * type.figure.w, figH = r.frameH * type.figure.h * (dying === null ? 1 : 1 - 0.55 * dying);
+  const figW = r.frameW * type.figure.w, figH = r.frameH * type.figure.h * (dying === null || deathFrame !== null ? 1 : 1 - 0.55 * dying);
 
   // marca do alvo escolhido, no chão
   if (dying === null && Enemies.getTarget() === enemy) {
@@ -95,7 +96,7 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
   } else {
     ensureEnemyScratch();
     const F = EnemyCatalog.FRAME;
-    const frame = Enemies.frameOf(enemy);
+    const frame = deathFrame !== null ? deathFrame : Enemies.frameOf(enemy);
     // escurece com a distância (e fica vermelho ao ser ferido) na área do sprite, sem borrar a transparência: "source-atop" numa tela de rascunho
     if (enemyScratchCtx) {
       const g = enemyScratchCtx;
@@ -111,8 +112,11 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
       g.restore();
       fpCtx.save();
       fpCtx.imageSmoothingEnabled = ENEMY_SMOOTHING;
-      if (dying !== null) fpCtx.globalAlpha = 1 - dying;
-      const squash = dying === null ? 1 : 1 - 0.55 * dying;                       // o inimigo derrotado desaba e some
+      if (dying !== null) {                                                      // some aos poucos (com animação de morte: só no fim, depois de ficar no chão)
+        const total = EnemyCatalog.dyingTime(type), fade = deathFrame !== null ? EnemyCatalog.DEATH_FADE_MS : total;
+        fpCtx.globalAlpha = Math.max(0, Math.min(1, (total - dying * total) / fade));
+      }
+      const squash = dying === null || deathFrame !== null ? 1 : 1 - 0.55 * dying;   // sem animação de morte, o inimigo derrotado desaba
       const dh = r.frameH * squash;
       fpCtx.drawImage(enemyScratch, 0, 0, F, F, r.cx - r.frameW / 2 + shake, r.footY - dh + r.frameH * (1 / F), r.frameW, dh);
       fpCtx.restore();

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Monta as folhas de sprites de um inimigo a partir das grades 2 linhas x 5 colunas (10 quadros) feitas por IA.
-Uso:  python3 tools/montar_inimigo.py <id> <grade_idle.png> <grade_attack.png> [tamanho_do_quadro=128]
-Ex.:  python3 tools/montar_inimigo.py goblin goblin_idle_grade.png goblin_attack_grade.png
-Gera assets/enemies/<id>_idle.png e <id>_attack.png: UMA fileira de 10 quadros (tamanho x tamanho cada), fundo transparente.
+Uso:  python3 tools/montar_inimigo.py <id> [parado=grade.png] [ataque=grade.png] [morte=grade.png] [tamanho=128]
+Ex.:  python3 tools/montar_inimigo.py goblin morte=goblin_morte_grade.png
+Gera assets/enemies/<id>_idle.png, <id>_attack.png e/ou <id>_death.png (só as que você passar): UMA fileira de 10 quadros (tamanho x tamanho cada), fundo transparente.
 Cada célula da grade é cortada em partes iguais (largura/5 x altura/2); se não for quadrada, é completada com transparência (centrada, base alinhada), sem deformar. Os pés ficam na mesma linha de base de todos os quadros.
 O tamanho do quadro tem de ser igual a EnemyCatalog.FRAME (js/combat/enemy-catalog.js).
 Se o fundo vier branco ou magenta (sem transparência), ele é removido pelas bordas."""
@@ -22,7 +22,7 @@ def remove_bg(im):
     a[diff < 40, 3] = 0
     return Image.fromarray(a)
 
-def build(grid_path, out_path, size):
+def build(grid_path, out_path, size, base=None):
     im = remove_bg(Image.open(grid_path))
     W, H = im.size; cw, ch = W // COLS, H // ROWS
     sheet = Image.new('RGBA', (size * COLS * ROWS, size), (0, 0, 0, 0))
@@ -35,13 +35,30 @@ def build(grid_path, out_path, size):
         cell = cell.resize((size, size), Image.BOX)
         a = np.array(cell)
         a[..., 3] = np.where(a[..., 3] >= 110, 255, 0)  # bordas nítidas (pixel art, sem meio-transparente)
-        sheet.alpha_composite(Image.fromarray(a), (i * size, 0))
+        fr = Image.fromarray(a)
+        if base is not None and (a[..., 3] > 0).any():     # alinha a parte mais baixa do quadro à linha de base do "parado" (sem pulo ao trocar de animação)
+            baixo = int(np.where((a[..., 3] > 0).any(1))[0].max()); fr = fr.transform(fr.size, Image.AFFINE, (1, 0, 0, 0, 1, baixo - base), Image.NEAREST)
+        sheet.alpha_composite(fr, (i * size, 0))
     sheet.save(out_path)
     return sheet.size
 
 if __name__ == '__main__':
-    if len(sys.argv) < 4:
+    args = sys.argv[1:]
+    if not args or args[0] in ('-h', '--help'):
         print(__doc__); sys.exit(1)
-    name, idle, atk = sys.argv[1:4]; size = int(sys.argv[4]) if len(sys.argv) > 4 else 128
+    name = args[0]; grids = {}; size = 128
+    for a in args[1:]:
+        k, _, v = a.partition('=')
+        if k == 'tamanho': size = int(v)
+        elif k in ('parado', 'ataque', 'morte'): grids[k] = v
+        else: print('Argumento desconhecido:', a); sys.exit(1)
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'enemies')
-    print(name, 'parado', build(idle, os.path.join(out, name + '_idle.png'), size), 'ataque', build(atk, os.path.join(out, name + '_attack.png'), size))
+    for k, suf in (('parado', 'idle'), ('ataque', 'attack'), ('morte', 'death')):
+        if k not in grids: continue
+        base = None
+        idle = os.path.join(out, name + '_idle.png')
+        if k == 'morte' and os.path.exists(idle):          # a morte usa a linha de base do "parado"
+            ia = np.array(Image.open(idle).convert('RGBA')); size_i = ia.shape[0]
+            bots = [int(np.where(ia[:, j * size_i:(j + 1) * size_i, 3].max(1) > 0)[0].max()) for j in range(ia.shape[1] // size_i)]
+            base = int(np.median(bots))
+        print(name, k, build(grids[k], os.path.join(out, name + '_' + suf + '.png'), size, base))

@@ -7,6 +7,7 @@
  * "dex" (Destreza) entra na iniciativa; "coins" [mín, máx] são os dobrões achados nos corpos quando a equipe vence.
  * "size" (padrão 1): quantas das 4 posições da casa o inimigo ocupa (a aranha gigante ocupa as 4). "damageBonus": soma ao dano. "poison": { dc } a mordida pode envenenar.
  * "vulnerable"/"resistant": tipos de dano (slashing, piercing, bludgeoning, fire, cold, lightning, radiant, force) que ferem em dobro / pela metade.
+ * "death" (opcional): folha da animação de morte (toca uma vez; o último quadro fica no chão por um instante e o corpo some). Sem ela, o inimigo derrotado desaba e some por efeito de código.
  * "fps" é a velocidade de cada animação; "loop" repete. "scale" é a altura do quadro de 128x128 em alturas de parede (1 = o quadro tem a altura de uma parede); o boneco ocupa cerca de 70% do quadro.
  * Goblin, esqueleto e aranha têm arte definitiva (montada por tools/montar_inimigo.py a partir de grades 2x5 feitas por IA). Para trocar: substitua os PNGs e, se mudar o número de quadros, ajuste "frames".
  */
@@ -15,7 +16,8 @@ const EnemyCatalog = (function () {
   const LIST = [
     { id: 'goblin',   name: 'Goblin',   ac: 15, hp: 7,  attackBonus: 4, damage: '1d6', dex: 14, coins: [1, 3], scale: 1.0,
       idle:   { file: 'assets/enemies/goblin_idle.png',     frames: 10, fps: 8, loop: true },
-      attack: { file: 'assets/enemies/goblin_attack.png',   frames: 10, fps: 15, loop: false, impact: 4 } },
+      attack: { file: 'assets/enemies/goblin_attack.png',   frames: 10, fps: 15, loop: false, impact: 4 },
+      death:  { file: 'assets/enemies/goblin_death.png',    frames: 10, fps: 12, loop: false } },
     { id: 'skeleton', name: 'Esqueleto', ac: 13, hp: 13, attackBonus: 4, damage: '1d6', dex: 14, coins: [2, 4], scale: 1.15,
       idle:   { file: 'assets/enemies/skeleton_idle.png',   frames: 10, fps: 7, loop: true },
       attack: { file: 'assets/enemies/skeleton_attack.png', frames: 10, fps: 13, loop: false, impact: 4 },
@@ -38,6 +40,9 @@ const EnemyCatalog = (function () {
   function all() { return Object.values(byId); }
   // Duração em milissegundos de uma animação (um ciclo inteiro) e o instante do impacto do golpe.
   function duration(anim) { return anim.frames / anim.fps * 1000; }
+  // Tempo que o inimigo derrotado leva para cair e sumir: a animação de morte (se tiver) + o corpo parado no chão + o sumiço. Sem animação, o efeito curto de queda.
+  const DEATH_HOLD_MS = 900, DEATH_FADE_MS = 500, DYING_FALLBACK_MS = 750;
+  function dyingTime(type) { return type && type.death ? duration(type.death) + DEATH_HOLD_MS + DEATH_FADE_MS : DYING_FALLBACK_MS; }
   function impactTime(anim) { return anim.impact === undefined ? duration(anim) : anim.impact / anim.fps * 1000; }
-  return { FRAME, has, get, all, duration, impactTime };
+  return { FRAME, has, get, all, duration, impactTime, dyingTime, DEATH_FADE_MS, DYING_FALLBACK_MS };
 })();

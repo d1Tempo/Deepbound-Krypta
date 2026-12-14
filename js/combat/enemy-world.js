@@ -14,7 +14,7 @@ const Enemies = (function () {
   let clock = () => Date.now();
   let timer = null;
   const MAX_PER_CELL = 4;
-  const DYING_MS = 750;      // quanto tempo o inimigo derrotado leva para cair e sumir
+  const DYING_MS = EnemyCatalog.DYING_FALLBACK_MS;   // queda curta, para o inimigo sem animação de morte (com ela, veja EnemyCatalog.dyingTime)
   const HURT_MS = 260;       // quanto tempo o inimigo ferido pisca e treme
   const listeners = [];
   let target = null;
@@ -78,7 +78,13 @@ const Enemies = (function () {
   // Progresso da queda (0 a 1), ou null se não está caindo.
   function dyingProgress(e, now) {
     if (e.diedAt === null) return null;
-    return Math.min(1, ((now === undefined ? clock() : now) - e.diedAt) / DYING_MS);
+    return Math.min(1, ((now === undefined ? clock() : now) - e.diedAt) / EnemyCatalog.dyingTime(EnemyCatalog.get(e.typeId)));
+  }
+  // Quadro da animação de morte (0 a frames-1; o último fica) ou null se o tipo não tem animação de morte / não está caindo.
+  function deathFrameOf(e, now) {
+    const type = EnemyCatalog.get(e.typeId);
+    if (e.diedAt === null || !type || !type.death) return null;
+    return Math.min(type.death.frames - 1, Math.floor(((now === undefined ? clock() : now) - e.diedAt) / 1000 * type.death.fps));
   }
 
   // Inicia o ataque de um inimigo. outcome: 'hit' (acertou) ou 'miss' (errou).
@@ -110,7 +116,7 @@ const Enemies = (function () {
   function update(now) {
     const t = now === undefined ? clock() : now;
     for (const e of list.slice()) {
-      if (e.diedAt !== null) { if (t - e.diedAt >= DYING_MS) remove(e); continue; }
+      if (e.diedAt !== null) { if (t - e.diedAt >= EnemyCatalog.dyingTime(EnemyCatalog.get(e.typeId))) remove(e); continue; }
       if (e.pending && t >= e.pending.at) begin(e, e.pending.outcome, e.pending.at);
       if (e.state !== 'attack') continue;
       const anim = EnemyCatalog.get(e.typeId).attack;
@@ -159,5 +165,5 @@ const Enemies = (function () {
     if (timer !== null) { clearInterval(timer); timer = null; }
   }
 
-  return { MAX_PER_CELL, DYING_MS, HURT_MS, create, all, drawable, setTarget, getTarget, damage, isHurt, dyingProgress, onChange, move, advanceRows, at, inCell, count: (x, y) => list.filter(e => e.hp > 0 && e.x === x && e.y === y).length, drawableCount: (x, y) => list.filter(e => e.x === x && e.y === y && (e.hp > 0 || e.diedAt !== null)).length, clear, remove, startAttack, frameOf, update, tick, setClock: fn => { clock = fn; }, hasTimer: () => timer !== null, TICK_MS };
+  return { MAX_PER_CELL, DYING_MS, HURT_MS, create, all, drawable, setTarget, getTarget, damage, isHurt, dyingProgress, onChange, move, advanceRows, at, inCell, count: (x, y) => list.filter(e => e.hp > 0 && e.x === x && e.y === y).length, drawableCount: (x, y) => list.filter(e => e.x === x && e.y === y && (e.hp > 0 || e.diedAt !== null)).length, clear, remove, startAttack, frameOf, deathFrameOf, update, tick, setClock: fn => { clock = fn; }, hasTimer: () => timer !== null, TICK_MS };
 })();
