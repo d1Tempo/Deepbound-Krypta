@@ -21,6 +21,7 @@ const EnemyCatalog = (function () {
     { id: 'skeleton', name: 'Esqueleto', ac: 13, hp: 13, attackBonus: 4, damage: '1d6', dex: 14, coins: [2, 4], scale: 1.15,
       idle:   { file: 'assets/enemies/skeleton_idle.png',   frames: 10, fps: 7, loop: true },
       attack: { file: 'assets/enemies/skeleton_attack.png', frames: 10, fps: 13, loop: false, impact: 4 },
+      death:  { file: 'assets/enemies/skeleton_death.png',  frames: 10, fps: 11, loop: false },
       vulnerable: ['bludgeoning'], resistant: ['piercing'] },
     // Aranha Gigante (SRD 5.1): ocupa a casa INTEIRA (size 4 = as quatro posições) e aparece grande, no centro. A mordida pode envenenar
     // (poison.dc: teste de Constituição de quem foi mordido). As teias queimam: vulnerável a fogo. "figure" é a parte do quadro que o corpo ocupa.
