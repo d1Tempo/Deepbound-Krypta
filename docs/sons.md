@@ -69,3 +69,8 @@ Música de fundo: `assets/audio/bgm/Crypt_of_Quiet_Ages.mp3`. Vento em laço: `a
 - `battle_start`, `victory`, `defeat`, `flee`, `party_fall`, `weapon_break`, `drink_potion`, `eat`, `scroll_read`, `coin`.
 
 Para um **novo inimigo**, basta criar `enemy_attack_<id>` e `enemy_die_<id>` no catálogo (me peça, ou copie uma linha existente).
+
+
+## Música da batalha (opcional)
+
+Ao entrar numa batalha o jogo troca o clima: a música da masmorra e o vento diminuem aos poucos e, ao sair, voltam. Se existir o arquivo `assets/audio/bgm/battle.mp3`, ele toca em loop durante a batalha; sem o arquivo, entra um zumbido grave provisório. Prompt sugerido: *tense dungeon battle music, driving low drums and strings, dark fantasy, loopable, 90 seconds*.

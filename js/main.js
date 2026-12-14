@@ -5,6 +5,8 @@
  */
 
 loadMap(1);
+if (typeof PartyHud !== 'undefined' && PartyHud.bindTurns) PartyHud.bindTurns();   // marca de quem é a vez e flashes de golpe
+if (typeof BattleMood !== 'undefined') BattleMood.init();      // faixa, borda vermelha e som de batalha
 if (typeof TurnsHud !== 'undefined') TurnsHud.init();      // barra do turno e tela de derrota
 
 updateInventoryHUD();

@@ -298,7 +298,7 @@ const PartyHud = (function () {
     // Caído (Vida em 0): escurece e mostra a marca. De quem é a vez: borda dourada (só em combate por turnos).
     if (ch.progress.poison) { slot.className += ' poisoned'; slot.appendChild(el('div', 'party-poison-tag', '☠')); slot.setAttribute('title', I18n.t('poison.tag.title')); }
     if (ch.progress.hp <= 0) { slot.className += ' fallen'; slot.appendChild(el('div', 'party-fallen-tag', I18n.t('combat.fallen.tag'))); }
-    if (typeof Turns !== 'undefined' && Turns.activeIndex() === index) slot.className += ' turn-active';
+    if (typeof Turns !== 'undefined' && Turns.activeIndex() === index) { slot.className += ' turn-active'; slot.appendChild(el('div', 'party-turn-tag', I18n.t('turn.tag'))); }
 
     // Rosto e nome: clicar (ou Enter/Espaço) seleciona o personagem.
     const top = el('div', 'party-slot-top');
@@ -356,7 +356,7 @@ const PartyHud = (function () {
 
     // Botão ✦: quem conjura abre a lista das suas magias de ataque (truques e magias de 1º nível); escolher uma lança a magia no alvo atual.
     const allSpells = typeof SpellCatalog !== 'undefined' ? SpellCatalog.forMember(member) : [];
-    const inFight = typeof Enemies !== 'undefined' && Enemies.all().length > 0;
+    const inFight = typeof Turns !== 'undefined' ? Turns.inFight() : (typeof Enemies !== 'undefined' && Enemies.all().length > 0);
     const spells = allSpells.filter(sp => sp.heal || inFight);       // fora da luta, só as magias de cura (o menu é montado ao abrir)
     if (allSpells.length) {
       const spellBtn = el('button', 'party-spell-btn' + (allSpells.some(sp => sp.heal) ? ' can-heal' : ''), '✦');
@@ -434,8 +434,15 @@ const PartyHud = (function () {
   function updateTurnMarks() {
     if (!root || typeof Turns === 'undefined') return;
     const turn = Turns.activeIndex();
-    for (const node of slotNodes()) setClass(node, 'turn-active', node.getAttribute('data-index') === String(turn));
-    setClass(root, 'in-combat', Enemies.all().length > 0);
+    for (const node of slotNodes()) {
+      const mine = node.getAttribute('data-index') === String(turn);
+      setClass(node, 'turn-active', mine);
+      const tag = node.querySelector ? node.querySelector('.party-turn-tag') : null;
+      if (mine && !tag) node.appendChild(el('div', 'party-turn-tag', I18n.t('turn.tag')));
+      else if (!mine && tag && tag.parentNode) tag.parentNode.removeChild(tag);
+    }
+    setClass(root, 'turn-mode', Turns.isActive());
+    setClass(root, 'in-combat', Turns.inFight());
   }
   // O personagem foi atacado: o cartão pisca em vermelho (acertou) ou cinza (errou) por um instante.
   function flashSlot(memberIndex, wasHit) {
@@ -446,9 +453,19 @@ const PartyHud = (function () {
     if (typeof setTimeout === 'function') setTimeout(() => setClass(node, cls, false), 450);
   }
 
+  // O HUD carrega antes de Turns: por isso a ligação com os turnos é refeita depois (main.js), uma só vez.
+  let turnsBound = false;
+  function bindTurns() {
+    if (turnsBound || !root || typeof Turns === 'undefined') return false;
+    turnsBound = true;
+    Turns.onChange(updateTurnMarks); Turns.onHit(flashSlot);
+    updateTurnMarks();
+    return true;
+  }
+
   function updateCombatMarks() {
     if (!root) return;
-    setClass(root, 'in-combat', typeof Enemies !== 'undefined' && Enemies.all().length > 0);
+    setClass(root, 'in-combat', typeof Turns !== 'undefined' ? Turns.inFight() : (typeof Enemies !== 'undefined' && Enemies.all().length > 0));
   }
 
   function render() {
@@ -500,7 +517,7 @@ const PartyHud = (function () {
     PartyState.onSelect(updateSelection);
     // Com inimigos na masmorra, o botão ⚔ de cada cartão aparece; logo depois de atacar, o cartão fica "recuperando" por um instante.
     if (typeof Enemies !== 'undefined') Enemies.onChange(updateCombatMarks);
-    if (typeof Turns !== 'undefined') { Turns.onChange(updateTurnMarks); Turns.onHit(flashSlot); }
+    bindTurns();
     if (typeof Combat !== 'undefined') Combat.onAttack(memberIndex => {
       const node = slotNodes().find(n => n.getAttribute('data-index') === String(memberIndex));
       if (!node) return;
@@ -512,7 +529,7 @@ const PartyHud = (function () {
     return true;
   }
 
-  return { init, render };
+  return { init, render, bindTurns };
 })();
 
 if (typeof document !== 'undefined' && document.getElementById && document.getElementById('partyGrid')) {

@@ -382,6 +382,7 @@ const bagOf = i => prog(i).inventory;
   check('"alert": os inimigos perdem o primeiro turno', madeA.length > 0 && /pego desprevenido/.test(allText()));
   Turns.stop(); Enemies.clear();
   await fresh();
+  Turns.setRng(() => 0.5);   // empate nos dados: a equipe vem primeiro e perde a vez
   Ambush.trigger({ outcome: 'surprised' }, { mapIndex: 1, rng: queue(0.9, 0.9, 0.9, 0.9, 0.9) });
   check('"surprised": a equipe perde o primeiro turno', /perde a vez/.test(allText()));
   Turns.stop(); Enemies.clear();

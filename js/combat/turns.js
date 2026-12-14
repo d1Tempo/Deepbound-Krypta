@@ -40,18 +40,37 @@ const Turns = (function () {
   function activeIndex() { return active && phase === 'party' && current ? current.index : null; }
   function allDown() { return members().every(x => isDown(x.member)); }
   function adjacent(e) { return typeof player !== 'undefined' && Math.abs(e.x - player.x) + Math.abs(e.y - player.y) <= 1; }
+  // Quem entra na luta: os inimigos ao lado da equipe e os que estão em linha reta à sua frente, a poucas casas e à vista
+  // (os do resto do mapa não entram; senão a batalha só acabaria depois de matar todos).
+  const ENGAGE_RANGE = 4;
+  function inLine(e) {
+    if (typeof player === 'undefined' || (e.x !== player.x && e.y !== player.y)) return false;
+    const dist = Math.abs(e.x - player.x) + Math.abs(e.y - player.y);
+    if (dist === 0 || dist > ENGAGE_RANGE) return false;
+    const sx = Math.sign(player.x - e.x), sy = Math.sign(player.y - e.y);
+    for (let i = 1; i < dist; i++) if (typeof isOpaqueForVision === 'function' && isOpaqueForVision(e.x + sx * i, e.y + sy * i)) return false;
+    return true;
+  }
+  function engageable() { return typeof Enemies === 'undefined' ? [] : Enemies.all().filter(e => adjacent(e) || inLine(e)); }
+  // Os inimigos da luta em andamento (fora dela, os que entrariam nela).
+  function foes() { return active ? Enemies.all().filter(e => e.engaged) : engageable(); }
+  function inFight() { return active || engageable().length > 0; }
+  let wasEngageable = false;
   // Há inimigo ao lado da equipe? Então a luta começa.
   function check() {
     if (active || typeof Enemies === 'undefined') return false;
+    const eng = engageable().length > 0;
+    if (eng !== wasEngageable) { wasEngageable = eng; notify(); }      // o cartão da equipe mostra ou esconde o ⚔
     if (!Enemies.all().some(adjacent)) return false;
     return start();
   }
+  function clearEngaged() { if (typeof Enemies !== 'undefined') for (const e of Enemies.all()) e.engaged = false; }
 
   // Começa o combate. opts.opener: posição de quem atacou primeiro (age no primeiro turno). opts.surprise: 'enemies' (os inimigos foram
   // pegos de surpresa: perdem o primeiro turno) ou 'party' (a equipe foi pega de surpresa e perde o primeiro turno de cada um).
   function start(opts) {
     if (active) return false;
-    const foes = Enemies.all();
+    const foes = engageable();
     const mine = members().filter(x => !isDown(x.member));
     if (!foes.length || !mine.length) return false;
     const rolled = [];
@@ -65,6 +84,7 @@ const Turns = (function () {
     }
     const surprise = opts && opts.surprise;
     if (surprise === 'enemies' || surprise === 'party') for (const r of rolled) if ((surprise === 'enemies') === (r.kind === 'enemy')) r.skip = true;
+    for (const e of foes) e.engaged = true;
     order = rolled; pos = 0; active = true; phase = 'idle'; current = null; fighters = foes.map(e => e.typeId);
     lastTick = clock();
     if (typeof PartyState.setBattle === 'function') PartyState.setBattle(true);     // em batalha não se troca a formação
@@ -76,6 +96,7 @@ const Turns = (function () {
   }
 
   function stop() {
+    clearEngaged();
     if (typeof PartyState.setBattle === 'function') PartyState.setBattle(false);
     active = false; phase = 'idle'; current = null; order = [];
     if (timer !== null && typeof clearInterval === 'function') clearInterval(timer);
@@ -88,7 +109,7 @@ const Turns = (function () {
   // Vai para o próximo combatente capaz de agir; termina o combate se não houver mais um lado.
   function beginTurn() {
     for (let guard = 0; guard <= order.length + 1; guard++) {
-      if (!Enemies.all().length) return finish('victory');
+      if (!foes().length) return finish('victory');
       if (allDown()) return finish('defeat');
       const c = order[pos];
       if (c.skip) {                                         // pego de surpresa: perde só o primeiro turno
@@ -149,7 +170,7 @@ const Turns = (function () {
   // O personagem da vez agiu: passa para o próximo (ou encerra se já não há inimigos).
   function actionDone(memberIndex) {
     if (!active || phase !== 'party' || !current || memberIndex !== current.index) return false;
-    if (!Enemies.all().length) { finish('victory'); return true; }
+    if (!foes().length) { finish('victory'); return true; }
     nextTurn();
     return true;
   }
@@ -186,7 +207,8 @@ const Turns = (function () {
     const natural = d20();
     const success = natural === 20 || (natural !== 1 && natural + m.derived.abilities.dex.mod >= dc);
     if (!success) { toast(I18n.t('turn.flee.fail', { name: current.name }), 'warn'); nextTurn(); return { ok: true, fled: false }; }
-    const chasers = Enemies.all();
+    const chasers = foes();
+    clearEngaged();
     if (typeof PartyState.setBattle === 'function') PartyState.setBattle(false);
     active = false; phase = 'idle'; current = null; order = [];
     if (timer !== null && typeof clearInterval === 'function') clearInterval(timer);
@@ -282,7 +304,7 @@ const Turns = (function () {
       if (!acted && now >= actAt) act(now);
       else if (acted && now >= doneAt) {
         if (allDown()) return finish('defeat');
-        if (!Enemies.all().length) return finish('victory');
+        if (!foes().length) return finish('victory');
         nextTurn();
         return;
       }
@@ -292,6 +314,7 @@ const Turns = (function () {
 
   function finish(result) {
     const wasActive = active;
+    clearEngaged();
     if (typeof PartyState.setBattle === 'function') PartyState.setBattle(false);
     active = false; phase = 'idle'; current = null;
     if (timer !== null && typeof clearInterval === 'function') clearInterval(timer);
@@ -316,7 +339,7 @@ const Turns = (function () {
   }
 
   return {
-    TURN_MS, ENEMY_WAIT_MS, start, check, stop, flee, stepToward, adjacent, isActive, activeIndex, canAct, actionDone, pass, tick, remaining, setTimeLimit,
+    TURN_MS, ENEMY_WAIT_MS, start, check, stop, flee, stepToward, adjacent, isActive, inFight, engageable, foes, ENGAGE_RANGE, activeIndex, canAct, actionDone, pass, tick, remaining, setTimeLimit,
     phase: () => phase, order: () => order.slice(), current: () => current,
     onChange: fn => listeners.push(fn), onTick: fn => tickListeners.push(fn), onHit: fn => hitListeners.push(fn), onEnd: fn => endListeners.push(fn),
     setClock: fn => { clock = fn; }, setRng: fn => { rng = fn; }

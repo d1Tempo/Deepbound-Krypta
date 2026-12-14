@@ -13,6 +13,8 @@ const Sfx = (function () {
   const BGM_FILE = 'assets/audio/bgm/Crypt_of_Quiet_Ages.mp3';
   const WIND_FILE = BASE + 'vento_1.ogg';
   const BGM_VOLUME = 0.2, WIND_VOLUME = 0.6;
+  const BATTLE_FILE = 'assets/audio/bgm/battle.mp3';     // música da batalha (opcional: sem o arquivo, entra um zumbido grave provisório)
+  const FADE_MS = 900;
   const STORE_KEY = 'deepbound.audio';
 
   let ctx = null, master = null, sfxBus = null, musicBus = null;
@@ -21,6 +23,9 @@ const Sfx = (function () {
   const buffers = {};              // id -> [AudioBuffer]
   const lastIndex = {}, lastPlayed = {};
   let bgm = null;
+  let windGain = null;
+  let mode = 'explore', level = 0, fadeTimer = null;      // level: 0 = exploração, 1 = batalha (o som muda aos poucos)
+  let battleBgm = null, battleChecked = false, battleAvailable = false, drone = null;
   let settings = { master: 1, music: 1, sfx: 1, muted: false };
   let clock = () => Date.now();
   let factory = null;              // para os testes: devolve um AudioContext falso
@@ -38,7 +43,63 @@ const Sfx = (function () {
     if (master) master.gain.value = settings.muted ? 0 : settings.master;
     if (sfxBus) sfxBus.gain.value = settings.sfx;
     if (musicBus) musicBus.gain.value = settings.music;
-    if (bgm) bgm.volume = clamp01(BGM_VOLUME * settings.music * settings.master) * (settings.muted ? 0 : 1);
+    const outer = settings.muted ? 0 : settings.music * settings.master;
+    // exploração: a música cede à da batalha (ou fica bem baixa, se a música da batalha não existe)
+    const exploreKeep = battleAvailable ? 1 - level : 1 - level * 0.8;
+    if (bgm) bgm.volume = clamp01(BGM_VOLUME * outer * exploreKeep);
+    if (battleBgm) battleBgm.volume = clamp01(BGM_VOLUME * 1.6 * outer * level);
+    if (windGain) windGain.gain.value = WIND_VOLUME * (1 - level * 0.85);
+    if (drone) drone.gain.gain.value = battleAvailable ? 0 : 0.5 * level;
+  }
+
+  // Zumbido grave provisório da batalha (duas ondas desafinadas, filtradas, com pulso lento), enquanto não há música de batalha.
+  function ensureDrone() {
+    if (drone || !ctx || !ctx.createOscillator) return;
+    const gain = ctx.createGain(); gain.gain.value = 0;
+    const filter = ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 260;
+    const pulse = ctx.createGain(); pulse.gain.value = 0.7;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 1.7;
+    const lfoDepth = ctx.createGain(); lfoDepth.gain.value = 0.3;
+    lfo.connect(lfoDepth); lfoDepth.connect(pulse.gain);
+    for (const f of [55, 58.3, 82.4]) {
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+      o.connect(filter); o.start();
+    }
+    filter.connect(pulse); pulse.connect(gain); gain.connect(musicBus);
+    lfo.start();
+    drone = { gain };
+  }
+  async function checkBattleMusic() {
+    if (battleChecked) return;
+    battleChecked = true;
+    try {
+      const r = typeof fetch === 'function' ? await fetch(BATTLE_FILE, { method: 'HEAD' }) : null;
+      battleAvailable = Boolean(r && r.ok);
+    } catch (e) { battleAvailable = false; }
+    if (battleAvailable && typeof Audio !== 'undefined') {
+      battleBgm = new Audio(BATTLE_FILE); battleBgm.loop = true; battleBgm.volume = 0;
+      battleBgm.play().catch(() => {});
+    }
+    applyVolumes();
+  }
+  // O som muda aos poucos entre exploração ('explore') e batalha ('battle'): música, vento e (provisório) o zumbido grave.
+  function setMode(m) {
+    if (m !== 'explore' && m !== 'battle') return false;
+    if (m === mode) return true;
+    mode = m;
+    const target = m === 'battle' ? 1 : 0;
+    if (started && target === 1) { ensureDrone(); checkBattleMusic(); }
+    if (fadeTimer !== null && typeof clearInterval === 'function') clearInterval(fadeTimer);
+    fadeTimer = null;
+    if (!started || typeof setInterval !== 'function') { level = target; applyVolumes(); return true; }
+    const from = level, t0 = Date.now();
+    fadeTimer = setInterval(() => {
+      const k = Math.min(1, (Date.now() - t0) / FADE_MS);
+      level = from + (target - from) * k;
+      applyVolumes();
+      if (k >= 1) { clearInterval(fadeTimer); fadeTimer = null; }
+    }, 50);
+    return true;
   }
 
   // Quais arquivos existem para este som: do manifesto (se houver), senão <stem>_1..variants.mp3
@@ -77,7 +138,8 @@ const Sfx = (function () {
     if (!b) return;
     const src = ctx.createBufferSource();
     src.buffer = b; src.loop = true;
-    const g = ctx.createGain(); g.gain.value = WIND_VOLUME;
+    const g = ctx.createGain(); g.gain.value = WIND_VOLUME * (1 - level * 0.85);
+    windGain = g;
     src.connect(g); g.connect(musicBus);
     src.start();
   }
@@ -98,6 +160,7 @@ const Sfx = (function () {
     applyVolumes();
     startWind();
     preload();
+    if (mode === 'battle') { level = 1; ensureDrone(); checkBattleMusic(); applyVolumes(); }     // já estava em batalha quando o áudio foi liberado
   }
 
   // Toca o efeito. opts.volume multiplica o volume do catálogo. Devolve true se tocou.
@@ -132,7 +195,7 @@ const Sfx = (function () {
     return m;
   }
 
-  return { init, play, preload, setVolume, setMuted, toggleMute, getSettings: () => Object.assign({}, settings), isStarted: () => started,
+  return { init, play, preload, setMode, getMode: () => mode, getLevel: () => level, setVolume, setMuted, toggleMute, getSettings: () => Object.assign({}, settings), isStarted: () => started,
     loaded: id => (buffers[id] || []).length, ids: () => Object.keys(SFX_CATALOG),
     setClock: fn => { clock = fn; }, setFactory: fn => { factory = fn; } };
 })();
