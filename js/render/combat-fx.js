@@ -3,6 +3,7 @@
  * Efeitos de combate desenhados sobre a visão da masmorra, numa camada própria (não captura o mouse):
  *   'blood'  sangue jorrando na diagonal: ataque bem-sucedido
  *   'wind'   vento passando na diagonal: ataque que errou
+ *   'venom'  explosão de gosma verde: mordida que envenenou
  *   'arcane' dardos de energia | 'fire' bola de fogo e explosão | 'ice' estilhaços de gelo | 'lightning' raio do alto | 'holy' coluna de luz
  *   (efeitos mágicos: saem de baixo, do centro da equipe, e atingem cada ponto em opts.targets = [{ x, y }] (0 a 1 da tela); opts.big = área)
  * CombatFx.play(kind, { from: 'enemy' | 'party', ox, oy }):
@@ -12,7 +13,7 @@
  * drawOn(contexto, largura, altura, efeito, tempo) não depende do DOM, para poder ser testado.
  */
 const CombatFx = (function () {
-  const DURATION = { blood: 900, wind: 650, arcane: 850, fire: 1000, ice: 900, lightning: 750, holy: 950 };
+  const DURATION = { blood: 900, venom: 1000, wind: 650, arcane: 850, fire: 1000, ice: 900, lightning: 750, holy: 950 };
   const BLOOD_PARTICLES = 90;
   const WIND_STREAKS = 10;
 
@@ -106,6 +107,32 @@ const CombatFx = (function () {
     c.restore();
   }
 
+
+  // Gosma verde: a mordida que envenena. Um clarão verde, um estouro de grumos que se espalha em todas as direções e escorre.
+  function drawVenom(c, W, H, fx, t) {
+    const ox = fx.from === 'party' ? (fx.ox === undefined ? 0.5 : fx.ox) * W : 0.5 * W;
+    const oy = fx.from === 'party' ? (fx.oy === undefined ? 0.5 : fx.oy) * H : 0.5 * H;
+    const T = t * (DURATION.venom / 1000);
+    c.save();
+    if (t < 0.35) { const k = 1 - t / 0.35; tint(c, W, H, '40, 200, 50', 0.28 * k); glow(c, ox, oy, 0.38 * W * (0.4 + 0.6 * easeOut(t / 0.2 > 1 ? 1 : t / 0.2)), '120, 255, 90', 0.8 * k); }
+    for (let i = 0; i < 46; i++) {
+      const life = 0.55 + 0.4 * rnd(fx.seed, i * 5 + 1);
+      const age = T - rnd(fx.seed, i * 5 + 2) * 0.06;
+      if (age < 0 || age > life) continue;
+      const ang = rnd(fx.seed, i * 5 + 3) * Math.PI * 2;
+      const speed = (0.35 + 0.9 * rnd(fx.seed, i * 5 + 4)) * W;
+      const x = ox + Math.cos(ang) * speed * Math.min(age, 0.45);
+      const y = oy + Math.sin(ang) * speed * Math.min(age, 0.45) + 0.5 * 0.7 * H * age * age;     // depois do estouro, a gosma escorre
+      const fade = 1 - age / life;
+      const size = (6 + 16 * rnd(fx.seed, i * 5 + 5)) * (0.5 + 0.5 * fade);
+      const shade = rnd(fx.seed, i * 5 + 4);
+      c.fillStyle = 'rgba(' + Math.round(50 + 60 * shade) + ', ' + Math.round(170 + 70 * shade) + ', ' + Math.round(30 + 30 * shade) + ', ' + (0.88 * fade).toFixed(3) + ')';
+      c.beginPath(); c.ellipse(x, y, size, size * (0.7 + 0.4 * shade), ang, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(210, 255, 180, ' + (0.5 * fade).toFixed(3) + ')';                         // brilho úmido
+      c.beginPath(); c.arc(x - size * 0.3, y - size * 0.3, size * 0.25, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
 
   // --- Efeitos mágicos -------------------------------------------------------------------------------------------------------------
   function pointsOf(fx, W, H) {
@@ -278,6 +305,7 @@ const CombatFx = (function () {
     if (t < 0 || t >= 1) return false;
     if (fx.kind === 'wind') drawWind(c, W, H, fx, t);
     else if (fx.kind === 'blood') drawBlood(c, W, H, fx, t);
+    else if (fx.kind === 'venom') drawVenom(c, W, H, fx, t);
     else if (fx.kind === 'arcane') drawArcane(c, W, H, fx, t);
     else if (fx.kind === 'fire') drawFire(c, W, H, fx, t);
     else if (fx.kind === 'ice') drawIce(c, W, H, fx, t);

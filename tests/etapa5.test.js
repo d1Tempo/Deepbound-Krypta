@@ -190,6 +190,7 @@ const bagOf = i => prog(i).inventory;
   run(4000);
   check('a mordida acerta (1d8+3 = 7) e fere', prog(0).hp === hp1 - 7, hp1 + ' -> ' + prog(0).hp);
   check('quem não resistiu fica envenenado, com aviso', prog(0).poison === true && /envenenad/.test(allText()), allText());
+  check('a mordida que envenena toca a gosma verde (venom), não o sangue', fxPlayed.some(f => f.kind === 'venom') && !fxPlayed.some(f => f.kind === 'blood'), JSON.stringify(fxPlayed.map(f => f.kind)));
   Turns.stop(); Enemies.clear();
   // resistiu
   await fresh();
@@ -197,6 +198,7 @@ const bagOf = i => prog(i).inventory;
   Turns.setRng(queue(...Array(4).fill(nat(1)), nat(20), 0, nat(15), 0.45, nat(20)));
   Turns.start();
   run(4000);
+  check('quando resiste, o golpe é sangue comum', fxPlayed.some(f => f.kind === 'blood') && !fxPlayed.some(f => f.kind === 'venom'));
   check('com 20 natural na resistência: o veneno não pega, com aviso', !prog(0).poison && /resistiu ao veneno/.test(allText()), allText());
   Turns.stop(); Enemies.clear();
   // errou: não envenena

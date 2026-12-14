@@ -117,7 +117,7 @@ const Enemies = (function () {
       if (!e.fxFired && elapsed >= EnemyCatalog.impactTime(anim)) {
         e.fxFired = true;
         if (typeof e.onImpact === 'function') { const cb = e.onImpact; e.onImpact = null; cb(e); }   // o golpe chegou: quem pediu aplica o dano
-        if (typeof CombatFx !== 'undefined') CombatFx.play(e.outcome === 'hit' ? 'blood' : 'wind', { from: 'enemy' });
+        if (typeof CombatFx !== 'undefined') CombatFx.play(e.outcome === 'hit' ? (e.fxKind || 'blood') : 'wind', { from: 'enemy' });
       }
       if (elapsed >= EnemyCatalog.duration(anim) + 120) { e.state = 'idle'; e.stateSince = t; e.outcome = null; }
     }

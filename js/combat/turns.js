@@ -250,18 +250,20 @@ const Turns = (function () {
     let amount = 0;
     if (hit) { amount = PartyInventory.rollDice(type.damage, rng) + (crit ? PartyInventory.rollDice(type.damage, rng) : 0) + (type.damageBonus || 0); amount = Math.max(1, amount); }
     const p = { enemy: type.name, name: nameOf(target.member) };
+    // a mordida venenosa: o teste de resistência (Constituição, oculto) é rolado agora, para a animação já mostrar a gosma verde
+    let venom = false, resisted = false;
+    if (hit && type.poison && typeof Poison !== 'undefined' && target.member.character.progress.hp - amount > 0 && !Poison.is(target.index)) {
+      if (Poison.resists(target.member, type.poison.dc, rng)) resisted = true; else venom = true;
+    }
+    e.fxKind = venom ? 'venom' : null;
     Enemies.startAttack(e, hit ? 'hit' : 'miss');
     e.onImpact = () => {
       if (!active) return;
       if (hit) {
         hurt(target.index, amount, crit, type.name);
-        // a mordida venenosa: quem não resiste (Constituição) fica envenenado. Quem já está envenenado nada sofre de novo.
-        if (type.poison && typeof Poison !== 'undefined' && !isDown(target.member) && !Poison.is(target.index)) {
-          if (Poison.resists(target.member, type.poison.dc, rng)) toast(I18n.tg('poison.resisted', target.member.character.identity.gender, { name: nameOf(target.member) }), 'info');
-          else Poison.apply(target.index);
-        }
-      }
-      else { toast(I18n.t('enemy.miss', p), 'info'); for (const fn of hitListeners) fn(target.index, false); }
+        if (venom) Poison.apply(target.index);
+        else if (resisted) toast(I18n.tg('poison.resisted', target.member.character.identity.gender, { name: nameOf(target.member) }), 'info');
+      } else { toast(I18n.t('enemy.miss', p), 'info'); for (const fn of hitListeners) fn(target.index, false); }
     };
     doneAt = now + EnemyCatalog.duration(type.attack) + ENEMY_PAD_MS;
   }

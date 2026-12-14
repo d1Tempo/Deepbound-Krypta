@@ -5,7 +5,7 @@
  *   DevEnemies.spawnGroup('goblin', 4)   um grupo de até 4 na casa à frente (2x2); também uma lista: ['goblin','goblin','skeleton']
  *   DevEnemies.attackGroup('hit')   todos atacam, um depois do outro; 'miss', ou 'mixed' (sorteia acerto e erro de cada um)
  *   DevEnemies.attack('hit')          o primeiro inimigo ataca e ACERTA (sangue na diagonal); 'miss' = errou (vento na diagonal)
- *   DevEnemies.fx('blood' | 'wind', { from: 'party' })   só o efeito na tela, sem inimigo; mágicos: 'arcane' | 'fire' | 'ice' | 'lightning' | 'holy' com { from: 'party', targets: [{ x: 0.5, y: 0.6 }], big: true }
+ *   DevEnemies.fx('blood' | 'venom' | 'wind', { from: 'party' })   só o efeito na tela, sem inimigo; mágicos: 'arcane' | 'fire' | 'ice' | 'lightning' | 'holy' com { from: 'party', targets: [{ x: 0.5, y: 0.6 }], big: true }
  *   DevEnemies.clear()                tira os inimigos      DevEnemies.list()   ids disponíveis
  * Não faz parte do jogo normal.
  */
