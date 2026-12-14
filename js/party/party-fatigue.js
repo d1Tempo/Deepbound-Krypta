@@ -19,7 +19,11 @@ const PartyFatigue = (function () {
     exhaustionStepsPerHp: 8, // sem Fadiga: 1 de Vida a cada 8 passos
     lowFraction: 0.25        // aviso de cansaço
   };
-  const REST = { ambushChance: 0.12, watcherFactor: 0.5, hpFraction: 0.10, baseDc: 12, alertMargin: 5 };
+  // Chance de a vigília ser interrompida por inimigos, por lugar: no salão (aberto) é mais comum; no corredor, bem mais raro;
+  // no fim de um beco sem saída, raríssimo (só há uma entrada e a equipe está escondida). Com 4 vigílias: ~28%, ~13% e ~5% por descanso.
+  const AMBUSH_CHANCE = { room: 0.08, corridor: 0.035, dead_end: 0.0125 };
+  const DC_BY_PLACE = { room: 0, corridor: -1, dead_end: -3 };
+  const REST = { ambushChance: 0.08, watcherFactor: 0.5, hpFraction: 0.10, baseDc: 12, alertMargin: 5 };
 
   const counters = new WeakMap();   // por personagem: restos fracionários de passos (sobrevivem à troca de lugar)
   function counterOf(character) {
@@ -100,6 +104,18 @@ const PartyFatigue = (function () {
     return { ok: true };
   }
 
+  // Onde a equipe está: 'room' (dentro de um salão), 'dead_end' (casa de corredor com uma única saída) ou 'corridor'.
+  function locationKind(x, y) {
+    if (typeof dungeonMap === 'undefined' || typeof currentRooms === 'undefined') return 'room';
+    if (currentRooms.some(r => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1)) return 'room';
+    let open = 0;
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const row = dungeonMap[y + dy];
+      if (row && row[x + dx] !== undefined && row[x + dx] !== TILE_WALL) open++;
+    }
+    return open <= 1 ? 'dead_end' : 'corridor';
+  }
+
   // Descanso em 4 vigílias (uma por personagem, na ordem da formação). rng e mapIndex podem ser informados (testes).
   function rest(opts) {
     const o = opts || {};
@@ -117,19 +133,21 @@ const PartyFatigue = (function () {
     const recovered = members.map(() => ({ fp: 0, hp: 0 }));
     let watchesDone = 0;
     let ambush = null;
+    const place = o.location || (typeof player !== 'undefined' && player ? locationKind(player.x, player.y) : 'room');
+    const chance = o.ambushChance !== undefined ? o.ambushChance : AMBUSH_CHANCE[place];
 
     // Uma vigília por personagem presente, na ordem da formação. Cada vigília recupera 1/n da Fadiga máxima de cada um (25% com 4).
     for (let w = 0; w < n; w++) {
       const watcher = present[w];
-      if (rng() < REST.ambushChance) {
+      if (rng() < chance) {
         const d = watcher.m.derived;
         const proficiency = d.skills.perception.bonus - d.abilities.wis.mod;   // só a parte de proficiência (ou especialização)
         const roll = 1 + Math.floor(rng() * 20);
         const total = roll + d.abilities.int.mod + d.abilities.wis.mod + proficiency;
-        const dc = REST.baseDc + (mapIndex - 1);
+        const dc = REST.baseDc + (mapIndex - 1) + (DC_BY_PLACE[place] || 0);     // num beco ou corredor é mais fácil perceber quem se aproxima
         const outcome = total >= dc + REST.alertMargin ? 'alert' : (total >= dc ? 'normal' : 'surprised');
         // roll, total e dc ficam nos dados (para testes e para o futuro combate), mas NUNCA são mostrados ao jogador
-        ambush = { watchIndex: w, watcherIndex: watcher.i, watcherName: nameOf(watcher.m), gender: watcher.m.character.identity.gender, roll, total, dc, outcome };
+        ambush = { place, watchIndex: w, watcherIndex: watcher.i, watcherName: nameOf(watcher.m), gender: watcher.m.character.identity.gender, roll, total, dc, outcome };
         break;
       }
       present.forEach(({ m, i }) => {
@@ -229,7 +247,7 @@ const PartyFatigue = (function () {
     }
   }
 
-  return { FATIGUE, REST, stepsPerFp, onSteps, attackCost, spendForAction, canRest, rest, startRest, describeRest, watchSteps, init, getLastAmbush: () => lastAmbush };
+  return { AMBUSH_CHANCE, DC_BY_PLACE, locationKind, FATIGUE, REST, stepsPerFp, onSteps, attackCost, spendForAction, canRest, rest, startRest, describeRest, watchSteps, init, getLastAmbush: () => lastAmbush };
 })();
 
 if (typeof document !== 'undefined' && document.getElementById && document.getElementById('partyPanel')) {
