@@ -31,8 +31,8 @@ function getWallFaceVariant(wx, wy, face) {
     return 'base';
   }
 
-  // O aviso de perigo: uma runa vermelha na parede da sala, ao lado da boca de um corredor com armadilha.
-  if (typeof Traps !== 'undefined' && Traps.warningAt(wx, wy, face)) return 'danger';
+  // O aviso de perigo: uma runa vermelha na parede da sala, ao lado da boca de um corredor com armadilha. Desarmada, ela vira a runa azul comum.
+  if (typeof Traps !== 'undefined') { const w = Traps.warningVariant(wx, wy, face); if (w) return w; }
 
   let h = (wx * 73856093) ^ (wy * 19349663) ^ (face * 83492791) ^ (currentMapIndex * 2654435761);
   h = Math.abs((h ^ (h >>> 13)) * 1274126177);

@@ -124,6 +124,11 @@ const mk = (type, x, y, extra) => Object.assign({ id: 1, type, x, y, dir: 0, roo
   Traps.load([mk('dart', 5, 4, { rune: { x: 6, y: 3, face: 3 } })]);
   check('warningAt só na parede e face da runa', Traps.warningAt(6, 3, 3) && !Traps.warningAt(6, 3, 1) && !Traps.warningAt(7, 3, 3));
 
+  eq('a runa é vermelha (danger) com a armadilha armada', Traps.warningVariant(6, 3, 3), 'danger');
+  check('outras paredes não são de aviso', Traps.warningVariant(6, 3, 1) === null && Traps.warningVariant(7, 3, 3) === null);
+  Traps.all()[0].state = 'disarmed'; eq('desarmada: a mesma parede vira a runa azul comum (rune)', Traps.warningVariant(6, 3, 3), 'rune');
+  Traps.all()[0].state = 'triggered'; eq('disparada (não desarmada): continua vermelha', Traps.warningVariant(6, 3, 3), 'danger');
+
   // habilidades do ladino
   eq('o ladino tem 4 habilidades', Skills.forMember(PartyState.getMember(2)).map(s => s.id), ['search_secrets', 'pick_lock', 'search_traps', 'disarm_trap']);
   eq('os outros não têm', [0, 1, 3].map(i => Skills.forMember(PartyState.getMember(i)).length), [0, 0, 0]);
@@ -159,7 +164,7 @@ const mk = (type, x, y, extra) => Object.assign({ id: 1, type, x, y, dir: 0, roo
   // arquivos: textura, render, minimapa, movimento, índice, sons
   const base = path.join(__dirname, '..');
   for (const f of ['danger.png', 'danger_side_left.png', 'danger_side_right.png']) check('arte ' + f, fs.existsSync(path.join(base, 'assets/walls', f)));
-  check('variants devolve danger', /Traps\.warningAt/.test(read('dungeon/variants.js')) && /return 'danger'/.test(read('dungeon/variants.js')));
+  check('variants usa a variante do aviso (danger ou, desarmada, rune)', /Traps\.warningVariant/.test(read('dungeon/variants.js')));
   check('walls.js usa as texturas danger', /danger_side_left/.test(read('render/walls.js')) && /danger_side_left/.test(read('render/textures.js')));
   check('estrelinhas no chão (achada), nenhuma placa no chão da armadilha inerte, e minimapa', /addTrapAnchor/.test(read('render/first-person.js')) && !/drawTrapMarkIn3D/.test(read('render/first-person.js')) && !/function drawTrapMarkIn3D/.test(read('render/objects.js')) && /Traps\.all\(\)/.test(read('render/minimap.js')));
   check('movimento dispara a armadilha; game.js carrega', /Traps\.onEnter/.test(read('player/movement.js')) && /Traps\.load\(trapPlan\)/.test(read('game.js')));

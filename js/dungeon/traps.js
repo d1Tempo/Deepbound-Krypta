@@ -130,6 +130,12 @@ const Traps = (function () {
   function armedAt(x, y) { const t = at(x, y); return t && t.state === 'armed' ? t : null; }
   // A runa de perigo: a parede (wx, wy) tem, nesta face, o aviso de uma armadilha deste mapa?
   function warningAt(wx, wy, face) { return traps.some(t => t.rune && t.rune.x === wx && t.rune.y === wy && t.rune.face === face); }
+  // A parede do aviso: runa vermelha de perigo ('danger') enquanto a armadilha está armada ou disparada; depois de desarmada pelo
+  // ladino, a mesma runa passa a ser a azul comum ('rune'), sem perigo. Devolve null se a parede não é de aviso.
+  function warningVariant(wx, wy, face) {
+    const t = traps.find(t => t.rune && t.rune.x === wx && t.rune.y === wy && t.rune.face === face);
+    return t ? (t.state === 'disarmed' ? 'rune' : 'danger') : null;
+  }
 
   // Armadilhas armadas e ainda não achadas, à vista e a até range casas (para o ladino procurar).
   function hiddenNear(range) {
@@ -246,5 +252,5 @@ const Traps = (function () {
     fxTimer = setTimeout(() => { box.className = 'trap-fx'; box.innerHTML = ''; fxTimer = null; }, FX_MS);
   }
 
-  return { TYPES, MIN_FROM_FIXED, DEPTHS, ALARM_REACH, count, plan, load, clear, all, at, armedAt, warningAt, hiddenNear, ahead, trigger, onEnter, disarm };
+  return { TYPES, MIN_FROM_FIXED, DEPTHS, ALARM_REACH, count, plan, load, clear, all, at, armedAt, warningAt, warningVariant, hiddenNear, ahead, trigger, onEnter, disarm };
 })();
