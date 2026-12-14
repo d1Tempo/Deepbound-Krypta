@@ -3,7 +3,8 @@
  * Minimapa 2D (36x36) do modo desenvolvedor e do mapa do jogador.
  */
 
-function renderMinimapOnTarget(targetCanvas, miniCtx) {
+// opts.paper: mapa do jogador sobre papel velho: o que ainda não foi visto fica transparente (o papel aparece), sem grade.
+function renderMinimapOnTarget(targetCanvas, miniCtx, opts) {
   if (!targetCanvas || !miniCtx) return;
   const W = targetCanvas.width;
   const H = targetCanvas.height;
@@ -18,6 +19,7 @@ function renderMinimapOnTarget(targetCanvas, miniCtx) {
       const fogState = revealAllCheat ? FOG_VISIBLE : fogGrid[y][x];
 
       if (fogState === FOG_UNSEEN) {
+        if (opts && opts.paper) continue;
         miniCtx.fillStyle = '#06090e';
         miniCtx.fillRect(px, py, cellSize, cellSize);
         miniCtx.strokeStyle = '#0b1018';
@@ -220,7 +222,7 @@ function renderMinimap() {
   if (typeof isEnchantedMapOpen !== 'undefined' && isEnchantedMapOpen && typeof document !== 'undefined') {
     const pCanvas = document.getElementById('playerMapCanvas');
     if (pCanvas && pCanvas.getContext) {
-      renderMinimapOnTarget(pCanvas, pCanvas.getContext('2d'));
+      renderMinimapOnTarget(pCanvas, pCanvas.getContext('2d'), { paper: true });
     }
   }
 }

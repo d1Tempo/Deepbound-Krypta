@@ -738,17 +738,17 @@ body.player-gui .workspace {
   text-shadow: 0 0 10px #ff7b72, 0 0 18px #f2cc60;
 }
 
-/* Overlay do Minimapa do Mapa Encantado no lugar da visão da masmorra */
+/* Overlay do Mapa Encantado no lugar da visão da masmorra: papel velho e desbotado (assets/ui/map_paper.png), tinta escura e fontes medievais */
 .enchanted-map-overlay {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at center, #111822 0%, #06090e 100%);
+  background: #b8a67a url('../assets/ui/map_paper.png') center / cover no-repeat;
   display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 14px;
-  gap: 10px;
+  gap: 6px;
   z-index: 25;
   cursor: pointer;
 }
@@ -761,30 +761,30 @@ body.player-gui .workspace {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #f2cc60;
-  font-size: 0.88rem;
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+  color: #3a2813;
+  font-family: 'Uncial Antiqua', 'IM Fell English', Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 400;
+  letter-spacing: 1px;
+  text-shadow: 0 1px 0 rgba(255, 244, 214, 0.45);
   pointer-events: none;
 }
 
 #playerMapCanvas {
-  height: calc(100% - 58px);
+  height: calc(100% - 84px);
   max-width: 100%;
   aspect-ratio: 1 / 1;
-  background: #06090e;
-  border: 2px solid rgba(242, 204, 96, 0.55);
-  border-radius: 8px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.85), 0 0 16px rgba(163, 113, 247, 0.22);
+  background: transparent;
   image-rendering: pixelated;
   pointer-events: none;
 }
 
 .enchanted-map-hint {
-  font-size: 0.72rem;
-  color: #8b949e;
+  font-family: 'IM Fell English', Georgia, serif;
+  font-style: italic;
+  font-size: 0.95rem;
+  color: #4a3519;
+  text-align: center;
   pointer-events: none;
 }
 
