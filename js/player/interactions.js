@@ -134,20 +134,16 @@ function activateWallButton(btn, door) {
     if (typeof playDoorSound === 'function') playDoorSound('iron'); 
     
     closeEnchantedMapView(true);
-    let transitionDelay = 320;
     if (PartyInventory.has('enchanted_map')) {
       isMapBurning = true;
       updateInventoryHUD();
+      setTimeout(() => { isMapBurning = false; PartyInventory.clearMapBound(); updateInventoryHUD(); }, 880);   // o mapa vira cinzas
       showToast('🔥 O Mapa Encantado queimou espontaneamente em chamas ao final desta masmorra!', 'warn');
-      transitionDelay = 880;
     } else {
-      showToast(`Você acionou o mecanismo da Porta Especial e abriu passagem para o Mapa ${currentMapIndex + 1}!`, 'portal');
+      showToast(`Você acionou o mecanismo da Porta Especial e a passagem para o Mapa ${currentMapIndex + 1} se abriu: atravesse a porta!`, 'portal');
     }
-    startDoorAnimation(() => {
-      setTimeout(() => {
-        loadMap(currentMapIndex + 1);
-      }, transitionDelay);
-    });
+    // a porta se abre; a equipe a atravessa andando (ver movement.js), e do outro lado está a curva da próxima masmorra
+    startDoorAnimation();
     return;
   }
 

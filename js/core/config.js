@@ -40,7 +40,10 @@ let lastCornerChoice = -1;
 
 let START_POS = { x: 6, y: 33, dir: 0 };
 
-let ENTRANCE_DOOR_POS = { x: 6, y: 34 };
+let ENTRANCE_DOOR_POS = { x: 10, y: 34 };
+
+// Onde a equipe chega ao atravessar a porta de saída da masmorra anterior (junto à porta trancada, olhando para a curva).
+let ARRIVAL_POS = { x: 9, y: 34, dir: 3 };
 
 let GOAL_POS = { x: 29, y: 2, dir: 0 };
 

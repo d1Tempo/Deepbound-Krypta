@@ -87,7 +87,7 @@ function drawHoverTooltip(W, H) {
   } else if (hoveredHitbox.type === 'door') {
     const d = hoveredHitbox.door;
     if (d.type === TILE_ENTRANCE_DOOR) {
-      label = 'Porta de Entrada (Trancada — indica onde você entrou)';
+      label = 'Porta da masmorra anterior (trancada: não há volta)';
       strokeColor = '#f85149';
     } else if (d.isRemote && !d.open) {
       label = `Porta Remota #${d.remoteId} — Botão escondido em um beco sem saída!`;

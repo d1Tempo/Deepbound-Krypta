@@ -71,6 +71,11 @@ function tryMoveTo(targetX, targetY) {
     player.y = targetY;
     player.steps++;
     setTimeout(checkCombatAfterMove, 0);
+    // atravessou a Porta Especial aberta: do outro lado está o corredor com a curva que leva à próxima masmorra
+    if (dungeonMap[targetY][targetX] === TILE_SPECIAL_DOOR) {
+      const next = currentMapIndex + 1;
+      setTimeout(() => { if (currentMapIndex + 1 === next) loadMap(next, { fromExit: true }); }, 380);
+    }
 
     initAmbientAudio();
     playFootstep();

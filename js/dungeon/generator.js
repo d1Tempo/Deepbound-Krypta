@@ -404,7 +404,15 @@ function generateProceduralDungeonOnce(mapIndex) {
   }
 
   // 5. Esculpe Corredor Inicial + Porta de Entrada Trancada + Porta Inicial + Corredor Final + Porta Especial
-  rawDoors.push({ x: ENTRANCE_DOOR_POS.x, y: ENTRANCE_DOOR_POS.y, type: TILE_ENTRANCE_DOOR });
+  // Atrás da partida fica a CURVA que vem da masmorra anterior: a casa da curva (na linha da partida), um corredorzinho de 3 casas para o
+  // lado de dentro do mapa e, no fim dele, a porta de saída da masmorra anterior, trancada (a equipe chega por ali e não pode voltar).
+  const stubStep = START_POS.x < MAP_SIZE / 2 ? 1 : -1;
+  const stubY = START_POS.y === 33 ? 34 : 1;
+  for (let k = 0; k <= 3; k++) grid[stubY][START_POS.x + k * stubStep] = TILE_FREE;
+  ENTRANCE_DOOR_POS = { x: START_POS.x + 4 * stubStep, y: stubY };
+  ARRIVAL_POS = { x: START_POS.x + 3 * stubStep, y: stubY, dir: stubStep === 1 ? 3 : 1 };   // chega junto à porta, olhando para a curva
+  grid[ENTRANCE_DOOR_POS.y][ENTRANCE_DOOR_POS.x] = TILE_ENTRANCE_DOOR;
+  rawDoors.push({ x: ENTRANCE_DOOR_POS.x, y: ENTRANCE_DOOR_POS.y, type: TILE_ENTRANCE_DOOR, forwardDir: stubStep === 1 ? 3 : 1, isOneWay: true });
 
   let startDoorRecord, goalDoorRecord;
   if (START_POS.y === 33) {

@@ -4,7 +4,8 @@
  * (teleportar perto da saída, revelar mapa).
  */
 
-function loadMap(mapIndex) {
+// opts.fromExit: a equipe veio pela porta de saída da masmorra anterior; chega junto à porta trancada, no corredor que leva à curva.
+function loadMap(mapIndex, opts) {
   currentMapIndex = mapIndex;
   // Na primeira masmorra (ou se ainda não existir personagem), gera aleatoriamente o vigor e as 6 habilidades de combate
   if (mapIndex === 1 || !player.character) {
@@ -33,9 +34,15 @@ function loadMap(mapIndex) {
   currentRooms = generated.rooms;
   if (typeof preloadFloorItemArt === 'function') preloadFloorItemArt();
 
-  player.x = START_POS.x;
-  player.y = START_POS.y;
-  player.dir = START_POS.dir;
+  if (opts && opts.fromExit) {
+    player.x = ARRIVAL_POS.x;
+    player.y = ARRIVAL_POS.y;
+    player.dir = ARRIVAL_POS.dir;
+  } else {
+    player.x = START_POS.x;
+    player.y = START_POS.y;
+    player.dir = START_POS.dir;
+  }
 
   buildDoorsAndWallButtons(generated.doorList);
   initFog();

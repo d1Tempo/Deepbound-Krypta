@@ -131,7 +131,7 @@ fpCanvas.addEventListener('click', (e) => {
   } else if (hit.type === 'door') {
     const d = hit.door;
     if (d.type === TILE_ENTRANCE_DOOR) {
-      showToast('A porta de entrada está trancada: ela indica por onde você entrou na masmorra.', 'danger');
+      showToast('A porta atrás de você está trancada: ela leva à masmorra anterior, e não há volta.', 'danger');
     } else if (d.type === TILE_SPECIAL_DOOR) {
       showToast('Esta é a Porta Especial de saída! Destranque as portas da masmorra e acione o mecanismo ao lado.', 'portal');
     } else if (d.isRemote && !d.open) {
