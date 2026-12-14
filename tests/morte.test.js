@@ -77,7 +77,7 @@ const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id)
   DeathScene.play(downed, { document, schedule: sched, onDone: () => done++ });
   const ov = document.body.children[0];
   const cls = (n, c) => n.find(x => (' ' + x.className + ' ').includes(' ' + c + ' '));
-  eq('a tela abre com a cena do herói caído, o título no plural, os dois retratos e os nomes', [ov.className, cls(ov, 'death-image')[0].alt.length > 0, cls(ov, 'death-title')[0].textContent, cls(ov, 'death-card').length, cls(ov, 'death-list')[0].textContent.includes('Durgan Pedraforte') && cls(ov, 'death-list')[0].textContent.includes('Helga Forjaluz')], ['death-overlay visible', true, 'A equipe perdeu companheiros', 2, true]);
+  eq('a tela abre só com a cena e o texto no alto (sem retratos), título no plural citando os dois nomes', [ov.className, cls(ov, 'death-image')[0].alt.length > 0, cls(ov, 'death-title')[0].textContent, cls(ov, 'death-sub')[0].textContent.includes('Durgan Pedraforte') && cls(ov, 'death-sub')[0].textContent.includes('Helga Forjaluz'), cls(ov, 'death-portrait').length + cls(ov, 'death-card').length], ['death-overlay visible', true, 'A equipe perdeu companheiros', true, 0]);
   eq('enquanto a tela enche, os dois ainda estão no slot (e o teclado fica bloqueado)', [first(0), first(1), docL.filter(l => l.c).length], ['Durgan', 'Helga', 2]);
   tick.shift().fn();           // tela cheia: os caídos morrem
   eq('com a tela cheia, os dois morrem e as vagas ficam vazias', [PartyState.getMember(0), PartyState.getMember(1), PartyDeath.list().map(x => x.name.split(' ')[0])], [null, null, ['Helga', 'Durgan']]);

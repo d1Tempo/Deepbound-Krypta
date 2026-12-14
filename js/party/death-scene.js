@@ -1,8 +1,8 @@
 /**
  * js/party/death-scene.js
- * Tela da morte, no fim da batalha. A imagem é a cena do herói caído no chão (assets/ui/dead_scene.png, 640 x 400), com o título no alto, e
- * embaixo o retrato em preto e branco de cada morto e o aviso. Durante a luta, quem chega a 0 de Vida fica CAÍDO no próprio slot (escurecido). Quando a batalha acaba
- * (vitória ou fuga), quem está caído MORRE: aparece esta tela (o retrato em preto e branco de cada morto, o nome e o aviso) em fade in; com a
+ * Tela da morte, no fim da batalha. A imagem é a cena do herói caído no chão (assets/ui/dead_scene.png, 640 x 400), com o texto (título e aviso) no alto da
+ * imagem e nada por cima do herói caído. Durante a luta, quem chega a 0 de Vida fica CAÍDO no próprio slot (escurecido). Quando a batalha acaba
+ * (vitória ou fuga), quem está caído MORRE: aparece esta tela (só a cena e o texto, sem retratos) em fade in; com a
  * tela cheia, PartyDeath.kill tira os mortos da equipe (as vagas ficam vazias e os itens passam aos vivos); a tela some em fade out, e a
  * equipe volta a explorar a masmorra com as vagas livres. Na derrota (todos caídos) não há esta tela: vale a tela de derrota.
  * Enquanto está aberta o teclado do jogo fica parado. Textos em I18n; todo texto usa textContent. Depende de PartyState, PartyDeath, Turns, I18n.
@@ -10,7 +10,7 @@
 const DeathScene = (function () {
   const FADE = { in: 1.2, hold: 4.5, out: 2.2 };          // segundos (proposta)
   const SCENE_IMAGE = 'assets/ui/dead_scene.png';       // 640 x 400: um herói caído no chão, ao lado da lanterna
-  let overlay = null, listEl = null, titleEl = null, subEl = null;
+  let overlay = null, titleEl = null, subEl = null;
   let playing = false;
 
   function el(doc, tag, className, text) { const e = doc.createElement(tag); if (className) e.className = className; if (text !== undefined) e.textContent = text; return e; }
@@ -26,11 +26,10 @@ const DeathScene = (function () {
     img.setAttribute('draggable', 'false');
     img.src = SCENE_IMAGE;
     titleEl = el(doc, 'div', 'death-title');
-    const bottom = el(doc, 'div', 'death-bottom');
-    listEl = el(doc, 'div', 'death-list');
     subEl = el(doc, 'div', 'death-sub');
-    bottom.appendChild(listEl); bottom.appendChild(subEl);
-    stage.appendChild(img); stage.appendChild(titleEl); stage.appendChild(bottom);
+    const top = el(doc, 'div', 'death-top');       // todo o texto fica no alto da imagem (a parede), para não cobrir o herói caído
+    top.appendChild(titleEl); top.appendChild(subEl);
+    stage.appendChild(img); stage.appendChild(top);
     overlay.appendChild(stage);
     doc.body.appendChild(overlay);
   }
@@ -59,16 +58,6 @@ const DeathScene = (function () {
     const t = textsFor(list);
     titleEl.textContent = t.title;
     subEl.textContent = t.sub;
-    listEl.textContent = '';
-    for (const d of list) {
-      const card = el(doc, 'div', 'death-card');
-      const img = el(doc, 'img', 'death-portrait');
-      img.alt = d.name; img.src = d.portrait || '';
-      img.setAttribute('draggable', 'false');
-      card.appendChild(img);
-      card.appendChild(el(doc, 'div', 'death-name', d.name));
-      listEl.appendChild(card);
-    }
     overlay.style.transition = 'none'; overlay.style.opacity = '0';
     overlay.className = 'death-overlay visible';
     void overlay.offsetWidth;

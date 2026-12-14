@@ -829,46 +829,28 @@ body.player-gui .workspace {
   -webkit-user-drag: none;
   user-select: none;
 }
-.death-title {
+.death-top {
   position: absolute;
   top: 0; left: 0; right: 0;
-  padding: 16px 18px 40px;
+  padding: 16px 18px 44px;
   text-align: center;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+.death-title {
   font-family: 'Uncial Antiqua', 'IM Fell English', Georgia, serif;
   font-size: clamp(1.3rem, 4.2vw, 2.1rem);
   color: #e6e6e6;
   text-shadow: 0 2px 8px #000;
-  border-radius: 8px 8px 0 0;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0));
-  pointer-events: none;
 }
-.death-bottom {
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  padding: 36px 18px 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  border-radius: 0 0 8px 8px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0));
-  pointer-events: none;
+.death-sub {
+  margin-top: 6px;
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: clamp(0.95rem, 2.6vw, 1.15rem);
+  color: #c9d1d9;
+  text-shadow: 0 2px 6px #000;
 }
-.death-list { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
-.death-card { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.death-portrait {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  image-rendering: pixelated;
-  border: 1px solid #30363d;
-  border-radius: 6px;
-  filter: grayscale(1) brightness(0.85);
-  -webkit-user-drag: none;
-  user-select: none;
-}
-.death-name { font-family: 'IM Fell English', Georgia, serif; font-size: 0.95rem; color: #8b949e; }
-.death-sub { max-width: 34em; text-align: center; font-family: 'IM Fell English', Georgia, serif; font-size: 1.05rem; color: #c9d1d9; text-shadow: 0 2px 6px #000; }
 
 /* Vaga livre na equipe */
 .party-slot-empty {
