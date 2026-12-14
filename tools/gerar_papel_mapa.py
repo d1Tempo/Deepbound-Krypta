@@ -15,7 +15,7 @@ def ruido(escala, amp=1.0):
     return (np.array(g).astype(float) / 255.0 - 0.5) * amp
 
 # fibras e manchas em várias escalas
-t = ruido(160, 1.0) * 0.55 + ruido(60, 1.0) * 0.30 + ruido(18, 1.0) * 0.18 + ruido(4, 1.0) * 0.10
+t = (ruido(160, 1.0) * 0.55 + ruido(60, 1.0) * 0.30 + ruido(18, 1.0) * 0.18 + ruido(4, 1.0) * 0.10) * 0.45
 grao = rng.normal(0, 1, (H, W)) * 0.035
 
 # fibras longas, quase horizontais
@@ -41,11 +41,11 @@ dx = np.minimum(xx, W - 1 - xx) / (W / 2); dy = np.minimum(yy, H - 1 - yy) / (H 
 borda = np.clip(1 - np.minimum(dx * 1.1, dy * 1.4), 0, 1) ** 2.6
 borda = np.clip(borda + ruido(30, 0.6) * borda, 0, 1)
 
-claro = t + grao + fib - mancha * 0.9 - borda * 0.40
+claro = t + grao * 0.7 + fib * 0.7 - mancha * 0.5 - borda * 0.16
 # cores: papel bege desbotado (pouco saturado), bordas puxando para marrom
-base = np.array([214, 200, 165], float); escuro = np.array([118, 92, 58], float)
-mix = np.clip(borda[..., None] * 1.05 + mancha[..., None] * 0.9, 0, 1)
-img = (base * (1 - mix) + escuro * mix) * (1 + claro[..., None] * 0.42)
+base = np.array([214, 200, 165], float); escuro = np.array([186, 164, 120], float)   # tom das manchas e das bordas: só um pouco mais escuro que o papel
+mix = np.clip(borda[..., None] * 0.8 + mancha[..., None] * 0.6, 0, 1)
+img = (base * (1 - mix) + escuro * mix) * (1 + claro[..., None] * 0.3)
 img = np.clip(img, 0, 255).astype(np.uint8)
 out = Image.fromarray(img).filter(ImageFilter.GaussianBlur(0.4))
 dest = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'ui', 'map_paper.png')
