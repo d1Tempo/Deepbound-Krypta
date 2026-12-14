@@ -145,26 +145,24 @@ def spider(step=0.0, bob=0, lunge=0.0, fangs=0.0):
     return outline(im)
 
 def make_spider():
-    idle = [spider(step=v, bob=b) for v, b in zip([-1, -0.5, 0, 1, 0.5, 0], [0, 0, 1, 0, 0, 1])]
-    atk = [spider(step=0.5, lunge=0.0, fangs=0.0), spider(step=0.0, lunge=-0.3, fangs=0.2, bob=1), spider(step=-0.5, lunge=0.6, fangs=0.7),
-           spider(step=-1, lunge=1.0, fangs=1.0), spider(step=-0.5, lunge=0.8, fangs=0.8), spider(step=0.0, lunge=0.3, fangs=0.3)]
+    idle = [spider(step=v, bob=b) for v, b in zip([-1, -0.75, -0.5, 0, 0.5, 1, 0.75, 0.5, 0, -0.5], [0, 0, 0, 1, 1, 0, 0, 0, 1, 1])]
+    # ataque (10 quadros): encolhe, salta e morde no quadro 5 (índice 4), depois recolhe
+    atk = [spider(step=st, lunge=lu, fangs=fa, bob=bo) for st, lu, fa, bo in (
+        (0.5, 0.0, 0.0, 0), (0.25, -0.15, 0.1, 1), (0.0, -0.3, 0.2, 1), (-0.25, 0.3, 0.4, 0), (-1.0, 1.0, 1.0, 0),   # índice 4 = impacto
+        (-0.8, 0.9, 0.9, 0), (-0.5, 0.7, 0.7, 0), (-0.2, 0.5, 0.5, 0), (0.0, 0.3, 0.3, 0), (0.3, 0.1, 0.1, 0))]
     here = os.path.dirname(os.path.abspath(__file__)); out = os.path.join(here, '..', 'assets', 'enemies')
     os.makedirs(out, exist_ok=True)
     sheet(idle, os.path.join(out, 'giant_spider_idle.png')); sheet(atk, os.path.join(out, 'giant_spider_attack.png'))
 
 def make(name, fn):
-    # parado, em posição de ataque: balança de um lado para o outro e sobe e desce a arma (6 quadros)
-    sway = [-1, 0, 1, 1, 0, -1]; bob = [0, 1, 1, 0, 1, 0]; arm = [0.8, 0.9, 1.0, 0.9, 0.8, 0.7]
-    idle = [place(fn(sway=sway[i], bob=bob[i], arm=arm[i])) for i in range(6)]
-    # ataque (6 quadros): recua e ergue a arma, avança de uma vez, golpeia, mantém e recolhe
-    atk = [
-        place(fn(sway=0, bob=1, arm=1.0, lean=-1), 0.96, 0),
-        place(fn(sway=0, bob=1, arm=1.4, lean=-2), 0.92, 1),
-        place(fn(sway=0, bob=0, arm=0.2, lean=2), 1.12, -1),
-        place(fn(sway=0, bob=0, arm=-1.0, lean=3), 1.26, -2),      # quadro do impacto (índice 3)
-        place(fn(sway=0, bob=0, arm=-0.8, lean=2), 1.18, -1),
-        place(fn(sway=0, bob=0, arm=0.4, lean=0), 1.04, 0),
-    ]
+    # parado, em posição de ataque: balança de um lado para o outro e sobe e desce a arma (10 quadros)
+    sway = [-1, -1, 0, 0, 1, 1, 1, 0, 0, -1]; bob = [0, 0, 1, 1, 1, 0, 0, 1, 1, 0]; arm = [0.8, 0.85, 0.9, 0.95, 1.0, 0.95, 0.9, 0.8, 0.75, 0.7]
+    idle = [place(fn(sway=sway[i], bob=bob[i], arm=arm[i])) for i in range(10)]
+    # ataque (10 quadros): recua e ergue a arma, avança de uma vez, golpeia no quadro 5 (índice 4), mantém e recolhe
+    atk = [place(fn(sway=0, bob=bo, arm=arm_, lean=ln), sc, dy) for bo, arm_, ln, sc, dy in (
+        (1, 1.0, -1, 0.96, 0), (1, 1.2, -1, 0.94, 1), (1, 1.4, -2, 0.92, 1), (0, 0.6, 0, 1.02, 0),
+        (0, -1.0, 3, 1.26, -2),      # quadro do impacto (índice 4)
+        (0, -1.0, 3, 1.22, -2), (0, -0.8, 2, 1.18, -1), (0, -0.3, 1, 1.10, -1), (0, 0.3, 0, 1.04, 0), (0, 0.8, 0, 1.0, 0))]
     here = os.path.dirname(os.path.abspath(__file__)); out = os.path.join(here, '..', 'assets', 'enemies')
     os.makedirs(out, exist_ok=True)
     sheet(idle, os.path.join(out, name + '_idle.png')); sheet(atk, os.path.join(out, name + '_attack.png'))

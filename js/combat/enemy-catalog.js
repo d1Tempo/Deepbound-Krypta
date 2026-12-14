@@ -3,7 +3,7 @@
  * Catálogo dos inimigos (dados puros). Números do SRD 5.1: CA, pontos de vida, bônus de ataque e dano.
  * O nome vem de I18n (enemy.<id>). Cada inimigo tem DUAS folhas de sprites (fila de quadros de 64x64, fundo transparente):
  *   assets/enemies/<id>_idle.png    parado, em posição de ataque (balança no lugar)
- *   assets/enemies/<id>_attack.png  atacando (recua, avança e golpeia); "impact" é o quadro em que o golpe acerta
+ *   assets/enemies/<id>_attack.png  atacando (recua, avança e golpeia); "impact" é o índice (a partir de 0) do quadro em que o golpe acerta: 4 = o 5º quadro, o do meio de 10
  * "dex" (Destreza) entra na iniciativa; "coins" [mín, máx] são os dobrões achados nos corpos quando a equipe vence.
  * "size" (padrão 1): quantas das 4 posições da casa o inimigo ocupa (a aranha gigante ocupa as 4). "damageBonus": soma ao dano. "poison": { dc } a mordida pode envenenar.
  * "vulnerable"/"resistant": tipos de dano (slashing, piercing, bludgeoning, fire, cold, lightning, radiant, force) que ferem em dobro / pela metade.
@@ -14,18 +14,18 @@ const EnemyCatalog = (function () {
   const FRAME = 64;
   const LIST = [
     { id: 'goblin',   name: 'Goblin',   ac: 15, hp: 7,  attackBonus: 4, damage: '1d6', dex: 14, coins: [1, 3], scale: 1.0,
-      idle:   { file: 'assets/enemies/goblin_idle.png',     frames: 6, fps: 5, loop: true },
-      attack: { file: 'assets/enemies/goblin_attack.png',   frames: 6, fps: 9, loop: false, impact: 3 } },
+      idle:   { file: 'assets/enemies/goblin_idle.png',     frames: 10, fps: 8, loop: true },
+      attack: { file: 'assets/enemies/goblin_attack.png',   frames: 10, fps: 15, loop: false, impact: 4 } },
     { id: 'skeleton', name: 'Esqueleto', ac: 13, hp: 13, attackBonus: 4, damage: '1d6', dex: 14, coins: [2, 4], scale: 1.15,
-      idle:   { file: 'assets/enemies/skeleton_idle.png',   frames: 6, fps: 4, loop: true },
-      attack: { file: 'assets/enemies/skeleton_attack.png', frames: 6, fps: 8, loop: false, impact: 3 },
+      idle:   { file: 'assets/enemies/skeleton_idle.png',   frames: 10, fps: 7, loop: true },
+      attack: { file: 'assets/enemies/skeleton_attack.png', frames: 10, fps: 13, loop: false, impact: 4 },
       vulnerable: ['bludgeoning'], resistant: ['piercing'] },
     // Aranha Gigante (SRD 5.1): ocupa a casa INTEIRA (size 4 = as quatro posições) e aparece grande, no centro. A mordida pode envenenar
     // (poison.dc: teste de Constituição de quem foi mordido). As teias queimam: vulnerável a fogo. "figure" é a parte do quadro que o corpo ocupa.
     { id: 'giant_spider', name: 'Aranha Gigante', ac: 14, hp: 26, attackBonus: 5, damage: '1d8', damageBonus: 3, dex: 16, coins: [4, 8], scale: 1.2, size: 4,
       figure: { w: 0.86, h: 0.5 }, poison: { dc: 11 }, vulnerable: ['fire'], resistant: [],
-      idle:   { file: 'assets/enemies/giant_spider_idle.png',   frames: 6, fps: 5, loop: true },
-      attack: { file: 'assets/enemies/giant_spider_attack.png', frames: 6, fps: 9, loop: false, impact: 3 } }
+      idle:   { file: 'assets/enemies/giant_spider_idle.png',   frames: 10, fps: 8, loop: true },
+      attack: { file: 'assets/enemies/giant_spider_attack.png', frames: 10, fps: 15, loop: false, impact: 4 } }
   ];
   const byId = {};
   for (const e of LIST) {

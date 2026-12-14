@@ -64,7 +64,7 @@ for (const e of EnemyCatalog.all()) {
   check(e.id + ': parado repete; ataque não', e.idle.loop === true && e.attack.loop === false);
 }
 const gob = EnemyCatalog.get('goblin');
-eq('duração e instante do impacto em ms (goblin: 6 quadros a 9 fps; impacto no quadro 3)', [Math.round(EnemyCatalog.duration(gob.attack)), Math.round(EnemyCatalog.impactTime(gob.attack))], [667, 333]);
+eq('duração e instante do impacto em ms (goblin: 10 quadros a 15 fps; impacto no 5º quadro, índice 4)', [Math.round(EnemyCatalog.duration(gob.attack)), Math.round(EnemyCatalog.impactTime(gob.attack))], [667, 267]);
 
 // --- Inimigos no mapa
 world.setMap(corridor());
@@ -77,7 +77,7 @@ check('ligou 1 temporizador de animação', Enemies.hasTimer() && world.interval
 eq('tipo desconhecido: não cria', Enemies.create('dragao', 5, 5), null);
 // balanço parado: o quadro muda com o tempo, fica dentro dos 6 quadros, dois inimigos fora de compasso
 const frames = []; for (let t = 0; t < 1200; t += 50) frames.push(Enemies.frameOf(e1, 1000 + t));
-check('parado: usa todos os 6 quadros ao longo do tempo e nunca sai do intervalo', new Set(frames).size === 6 && frames.every(f => f >= 0 && f < 6), frames.join(','));
+check('parado: usa todos os 10 quadros ao longo do tempo e nunca sai do intervalo', new Set(frames).size === 10 && frames.every(f => f >= 0 && f < 10), frames.join(','));
 check('parado: o quadro avança (5 por segundo): 200 ms depois, outro quadro', Enemies.frameOf(e1, 1000) !== Enemies.frameOf(e1, 1200));
 check('dois inimigos não balançam em uníssono (fases diferentes)', e1.phase !== e2.phase);
 
@@ -91,7 +91,7 @@ function runAttack(outcome) {
   check('um segundo ataque durante o primeiro é recusado', Enemies.startAttack(e1, 'hit') === false);
   now += 200; Enemies.update(now);
   const early = CombatFx.activeCount() - before;
-  now += 200; Enemies.update(now);   // 400 ms >= 333 ms do impacto
+  now += 200; Enemies.update(now);   // 400 ms >= 267 ms do impacto
   const atImpact = CombatFx.activeCount() - before;
   return { early, atImpact };
 }
