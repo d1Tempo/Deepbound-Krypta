@@ -67,7 +67,7 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
   fpCtx.save();
   fpCtx.fillStyle = 'rgba(0, 0, 0, ' + ((0.42 + 0.2 * lie) * shade).toFixed(3) + ')';
   fpCtx.beginPath();
-  fpCtx.ellipse(r.cx, r.footY - r.frameH * 0.07 * lie, r.frameW * 0.30 * (1 + 0.6 * lie) * (type.figure.w / 0.46), r.frameW * 0.075 * (1 + 1.3 * lie) * (type.figure.w / 0.46), 0, 0, Math.PI * 2);
+  fpCtx.ellipse(r.cx, r.footY - r.frameH * 0.05 * lie, r.frameW * 0.22 * (1 + (type.figure.w > 0.6 ? 0.08 : 0.5) * lie) * (type.figure.w / 0.46), r.frameW * 0.058 * (1 + (type.figure.w > 0.6 ? 0.3 : 0.9) * lie) * (type.figure.w / 0.46), 0, 0, Math.PI * 2);
   fpCtx.fill();
   fpCtx.restore();
 
@@ -87,7 +87,7 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
     fpCtx.strokeStyle = 'rgba(255, 214, 90, 0.9)';
     fpCtx.lineWidth = Math.max(1.5, r.frameW * 0.012);
     fpCtx.beginPath();
-    fpCtx.ellipse(r.cx, r.footY, r.frameW * 0.34 * (type.figure.w / 0.46), r.frameW * 0.095 * (type.figure.w / 0.46), 0, 0, Math.PI * 2);
+    fpCtx.ellipse(r.cx, r.footY, r.frameW * 0.25 * (type.figure.w / 0.46), r.frameW * 0.068 * (type.figure.w / 0.46), 0, 0, Math.PI * 2);
     fpCtx.stroke();
     fpCtx.restore();
   }
@@ -121,7 +121,7 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
       }
       const squash = dying === null || deathFrame !== null ? 1 : 1 - 0.55 * dying;   // sem animação de morte, o inimigo derrotado desaba
       const dh = r.frameH * squash;
-      fpCtx.drawImage(enemyScratch, 0, 0, F, F, r.cx - r.frameW / 2 + shake, r.footY - dh + r.frameH * (1 / F), r.frameW, dh);
+      fpCtx.drawImage(enemyScratch, 0, 0, F, F, r.cx - r.frameW / 2 + shake, r.footY - dh * type.ground, r.frameW, dh);       // os pés (type.ground) ficam em cima do ponto do chão
       fpCtx.restore();
     }
   }

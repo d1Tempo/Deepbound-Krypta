@@ -8,24 +8,25 @@
  * "size" (padrão 1): quantas das 4 posições da casa o inimigo ocupa (a aranha gigante ocupa as 4). "damageBonus": soma ao dano. "poison": { dc } a mordida pode envenenar.
  * "vulnerable"/"resistant": tipos de dano (slashing, piercing, bludgeoning, fire, cold, lightning, radiant, force) que ferem em dobro / pela metade.
  * "death" (opcional): folha da animação de morte (toca uma vez; o último quadro fica no chão por um instante e o corpo some). Sem ela, o inimigo derrotado desaba e some por efeito de código.
+ * "ground" (0 a 1): a altura, no quadro, onde os pés tocam o chão (o desenho deixa uma folga embaixo); o jogo apoia esse ponto no chão da casa, para a sombra e o círculo do alvo ficarem sob os pés. Veja pelo último pixel opaco do idle: pé em y=117 de 128 dá 118/128 = 0,92.
  * "fps" é a velocidade de cada animação; "loop" repete. "scale" é a altura do quadro de 128x128 em alturas de parede (1 = o quadro tem a altura de uma parede); o boneco ocupa cerca de 70% do quadro.
  * Goblin, esqueleto e aranha têm arte definitiva (montada por tools/montar_inimigo.py a partir de grades 2x5 feitas por IA). Para trocar: substitua os PNGs e, se mudar o número de quadros, ajuste "frames".
  */
 const EnemyCatalog = (function () {
   const FRAME = 128;
   const LIST = [
-    { id: 'goblin',   name: 'Goblin',   ac: 15, hp: 7,  attackBonus: 4, damage: '1d6', dex: 14, coins: [1, 3], scale: 1.0,
+    { id: 'goblin',   name: 'Goblin',   ac: 15, hp: 7,  attackBonus: 4, damage: '1d6', dex: 14, coins: [1, 3], scale: 1.0, ground: 0.92,
       idle:   { file: 'assets/enemies/goblin_idle.png',     frames: 10, fps: 8, loop: true },
       attack: { file: 'assets/enemies/goblin_attack.png',   frames: 10, fps: 15, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/goblin_death.png',    frames: 10, fps: 12, loop: false } },
-    { id: 'skeleton', name: 'Esqueleto', ac: 13, hp: 13, attackBonus: 4, damage: '1d6', dex: 14, coins: [2, 4], scale: 1.15,
+    { id: 'skeleton', name: 'Esqueleto', ac: 13, hp: 13, attackBonus: 4, damage: '1d6', dex: 14, coins: [2, 4], scale: 1.15, ground: 0.94,
       idle:   { file: 'assets/enemies/skeleton_idle.png',   frames: 10, fps: 7, loop: true },
       attack: { file: 'assets/enemies/skeleton_attack.png', frames: 10, fps: 13, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/skeleton_death.png',  frames: 10, fps: 11, loop: false },
       vulnerable: ['bludgeoning'], resistant: ['piercing'] },
     // Aranha Gigante (SRD 5.1): ocupa a casa INTEIRA (size 4 = as quatro posições) e aparece grande, no centro. A mordida pode envenenar
     // (poison.dc: teste de Constituição de quem foi mordido). As teias queimam: vulnerável a fogo. "figure" é a parte do quadro que o corpo ocupa.
-    { id: 'giant_spider', name: 'Aranha Gigante', ac: 14, hp: 26, attackBonus: 5, damage: '1d8', damageBonus: 3, dex: 16, coins: [4, 8], scale: 1.2, size: 4,
+    { id: 'giant_spider', name: 'Aranha Gigante', ac: 14, hp: 26, attackBonus: 5, damage: '1d8', damageBonus: 3, dex: 16, coins: [4, 8], scale: 1.2, size: 4, ground: 0.915,
       figure: { w: 0.9, h: 0.62 }, poison: { dc: 11 }, vulnerable: ['fire'], resistant: [],
       idle:   { file: 'assets/enemies/giant_spider_idle.png',   frames: 10, fps: 8, loop: true },
       attack: { file: 'assets/enemies/giant_spider_attack.png', frames: 10, fps: 15, loop: false, impact: 4 },
@@ -33,7 +34,7 @@ const EnemyCatalog = (function () {
   ];
   const byId = {};
   for (const e of LIST) {
-    const copy = Object.assign({ size: 1, damageBonus: 0, vulnerable: [], resistant: [], figure: { w: 0.46, h: 0.74 } }, e);
+    const copy = Object.assign({ ground: 1, size: 1, damageBonus: 0, vulnerable: [], resistant: [], figure: { w: 0.46, h: 0.74 } }, e);
     Object.defineProperty(copy, 'name', { enumerable: true, get: () => I18n.t('enemy.' + e.id) });
     byId[e.id] = Object.freeze(copy);
   }
