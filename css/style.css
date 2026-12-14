@@ -1060,9 +1060,10 @@ body.player-gui .workspace {
 /* Modo de batalha: borda vermelha pulsante sobre a visão e faixa de aviso (js/combat/battle-mood.js) */
 .canvas-wrapper { position: relative; }
 .battle-overlay { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; z-index: 8;
-  box-shadow: inset 0 0 60px 14px rgba(190, 20, 20, 0.75); border: 3px solid rgba(220, 40, 40, 0.85); }
+  box-shadow: inset 0 0 70px 18px rgba(205, 25, 25, 0.8); border: 3px solid rgba(220, 40, 40, 0.85); }
+/* O pulso anima só a opacidade (barato, feito pela placa de vídeo); animar a sombra a cada quadro esquenta os celulares. */
 .battle-overlay.on { opacity: 1; animation: battlePulse 1.4s ease-in-out infinite; }
-@keyframes battlePulse { 0%, 100% { box-shadow: inset 0 0 40px 8px rgba(190, 20, 20, 0.55); } 50% { box-shadow: inset 0 0 80px 22px rgba(220, 30, 30, 0.9); } }
+@keyframes battlePulse { 0%, 100% { opacity: 0.62; } 50% { opacity: 1; } }
 .battle-banner { position: absolute; left: 50%; top: 14px; transform: translate(-50%, -12px); z-index: 9; max-width: 88%; padding: 8px 18px; text-align: center;
   border-radius: 8px; border: 2px solid #d84a3a; background: rgba(40, 6, 6, 0.92); color: #ffd9d2; opacity: 0; pointer-events: none; transition: opacity 0.35s ease, transform 0.35s ease; }
 .battle-banner.visible { opacity: 1; transform: translate(-50%, 0); }
@@ -1137,4 +1138,33 @@ header { position: relative; }
 @media (max-width: 600px) {
   body.player-gui .game-title > span:first-child { font-size: 1.6rem; letter-spacing: 1.5px; }
   body.player-gui header { padding-left: 12px; padding-right: 12px; }
+}
+
+
+/* Celular deitado (paisagem): a visão fica à esquerda, do tamanho da altura da tela; à direita, os botões de toque (que acompanham a rolagem),
+   a equipe, o inventário e o histórico. A visão também acompanha a rolagem, para nunca sair da tela. */
+@media (orientation: landscape) and (max-height: 520px) {
+  body { padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); }
+  body.player-gui header { flex-wrap: nowrap; justify-content: center; gap: 14px; margin-bottom: 6px; padding-bottom: 4px; }
+  body.player-gui .game-title > span:first-child { font-size: 1.25rem; letter-spacing: 1px; }
+  body.player-gui .seed-chip { font-size: 0.68rem; padding: 2px 9px; }
+  body.player-gui .workspace {
+    --view-w: min(calc((100vh - 62px) * 4 / 3), 62vw);
+    display: grid; grid-template-columns: var(--view-w) minmax(0, 1fr); column-gap: 10px; row-gap: 8px; align-items: start; max-width: none;
+  }
+  body.player-gui .main-column { display: contents; }
+  body.player-gui .viewport-card { display: contents; }
+  body.player-gui .canvas-wrapper { grid-column: 1; grid-row: 1 / span 4; position: sticky; top: 6px; width: var(--view-w); }
+  body.player-gui .touch-pad { grid-column: 2; grid-row: 1; position: sticky; top: 6px; z-index: 20; max-width: none; margin: 0; padding: 6px; gap: 6px;
+    background: rgba(13, 17, 23, 0.92); border: 1px solid var(--panel-border); border-radius: 10px; }
+  body.player-gui .touch-btn { min-height: 44px; font-size: 1.35rem; }
+  body.player-gui .sidebar { grid-column: 2; grid-row: 2; order: 0; }
+  body.player-gui .inventory-window { grid-column: 2; grid-row: 3; order: 0; }
+  body.player-gui .history-window { grid-column: 2; grid-row: 4; order: 0; }
+  body.player-gui .inventory-slots-grid { grid-template-columns: repeat(5, 1fr); }
+}
+
+/* Tela de toque: o fundo "fixo" faz o Safari redesenhar a imagem a cada rolagem; aqui ele rola junto com a página. */
+@media (pointer: coarse) {
+  body { background-attachment: scroll, scroll; }
 }

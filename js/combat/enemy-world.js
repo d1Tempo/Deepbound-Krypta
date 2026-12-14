@@ -46,7 +46,7 @@ const Enemies = (function () {
     changed();
     return e;
   }
-  function changed() { for (const fn of listeners) fn(); }
+  function changed() { dirty = true; for (const fn of listeners) fn(); }
   function all() { return list.filter(e => e.hp > 0); }
   // Para desenhar: os vivos e os que ainda estão caindo (somem depois de DYING_MS).
   function drawable(x, y) {
@@ -154,8 +154,15 @@ const Enemies = (function () {
   }
   function onChange(fn) { listeners.push(fn); }
 
+  // A cada tique avança as animações e redesenha a masmorra SÓ se há o que mostrar: um inimigo no quadro atual (frameHasEnemy, marcado por
+  // render/enemies.js) ou uma mudança (inimigo criado, movido, ferido, atacando...). Inimigos longe, fora da vista, não custam redesenho
+  // (antes redesenhava a cada tique, cerca de 9 vezes por segundo, com qualquer inimigo vivo no mapa; isso esquentava os celulares).
+  let dirty = true;
   function tick() {
     if (!update()) return;
+    const seen = typeof frameHasEnemy === 'undefined' ? true : frameHasEnemy;
+    if (!seen && !dirty) return;
+    dirty = false;
     if (typeof renderFirstPerson === 'function') renderFirstPerson();
   }
   function ensureTimer() {

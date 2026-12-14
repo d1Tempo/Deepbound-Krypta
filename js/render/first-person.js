@@ -13,6 +13,8 @@ function renderFirstPerson() {
   const H = fpCanvas.height;
   fpCtx.clearRect(0, 0, W, H);
   interactiveHitboxes = [];
+  frameUsesTorch = false;
+  frameHasEnemy = false;
   if (typeof MagicSight !== 'undefined') MagicSight.beginFrame();
 
   if (renderMode === 'wireframe') {

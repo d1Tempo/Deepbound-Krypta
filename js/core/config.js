@@ -76,3 +76,9 @@ let enemySpawns = [];
 let trapPlan = [];
 
 let dungeonMetrics = { remotePct: 30, oneWayPct: 30, deadEndPct: 47 };
+
+// Desempenho em celulares e tablets (tela de toque): as paredes e o chão são desenhados em faixas verticais/horizontais de textura; em tela
+// de toque as faixas são o dobro de largura (menos chamadas de desenho por quadro, quase sem diferença visível na tela pequena).
+const COARSE_POINTER = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const WALL_STRIP_PX = COARSE_POINTER ? 2.6 : 1.3;
+const FLOOR_STRIP_PX = COARSE_POINTER ? 2.8 : 1.4;

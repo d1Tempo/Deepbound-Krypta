@@ -7,6 +7,7 @@
  */
 const ENEMY_SHEETS = {};
 const ENEMY_SMOOTHING = false;   // true se a SUA arte de inimigo não for pixel art (suaviza ao ampliar)
+let frameHasEnemy = false;   // verdadeiro se o último quadro desenhado mostrou algum inimigo (renderFirstPerson zera; Enemies.tick só redesenha se há algo a animar)
 let enemyScratch = null;
 let enemyScratchCtx = null;
 
@@ -55,6 +56,7 @@ function enemyScreenRect(rx, rz, type, W, H, pos, grouped) {
 function drawEnemyIn3D(rx, rz, enemy, W, H) {
   const type = EnemyCatalog.get(enemy.typeId);
   if (!type || rz < 1) return;   // inimigo só aparece à frente (a casa do jogador não)
+  frameHasEnemy = true;
   const pos = enemyPlace(enemy);
   const r = enemyScreenRect(rx, rz, type, W, H, pos, pos !== ENEMY_CENTER && type.size < Enemies.MAX_PER_CELL);
   const euclid = Math.sqrt((rz + pos.dz) * (rz + pos.dz) + (rx + pos.dx) * (rx + pos.dx) * 0.45);

@@ -39,7 +39,7 @@ function drawPerspectiveSideWallTexture(ctx, texImg, pts, zNear, zFar, invertU =
   if (tMax <= tMin) return;
 
   const visSpanX = totalSpanX * (tMax - tMin);
-  const strips = Math.min(220, Math.max(16, Math.ceil(visSpanX / 1.3)));
+  const strips = Math.min(220, Math.max(16, Math.ceil(visSpanX / WALL_STRIP_PX)));
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
@@ -129,6 +129,7 @@ function drawWallFace(pts, depthZ, lateralDist, faceType, wx, wy, face, zNear, z
     rawTexImg.complete &&
     (rawTexImg.naturalWidth > 0 || rawTexImg.width > 0)
   );
+  if (variant === 'torch') frameUsesTorch = true;
   const texImg = (variant === 'torch' && isRawReady)
     ? getTorchSwayFrame(texKey, rawTexImg, getGlobalTorchSwayIndex())
     : rawTexImg;

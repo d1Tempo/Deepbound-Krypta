@@ -252,6 +252,8 @@ initDungeonTextures();
 
 // 5 estados discretos pré-renderizados (indices 0..4 -> sway -1.0, -0.5, 0.0, +0.5, +1.0)
 // onde as pedras da parede permanecem 100% fixas e apenas a língua de fogo (da base até a ponta) e a iluminação balançam!
+// Verdadeiro se o quadro desenhado por último mostrou alguma tocha (só então vale redesenhar para balançá-la). renderFirstPerson zera.
+let frameUsesTorch = false;
 const TORCH_SWAY_STEPS = [-1.0, -0.5, 0.0, 0.5, 1.0];
 
 function getGlobalTorchSwayIndex() {

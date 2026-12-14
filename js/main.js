@@ -20,6 +20,7 @@ let lastRenderedTorchSwayIdx = -1;
 if (typeof window !== 'undefined' && typeof window.setInterval === 'function') {
   window.setInterval(() => {
     if (typeof isEnchantedMapOpen !== 'undefined' && isEnchantedMapOpen) return;
+    if (typeof document !== 'undefined' && document.hidden) return;          // aba em segundo plano: nada a animar
     if (typeof keysOnFloor === 'undefined' || typeof currentVisibleSet === 'undefined') return;
 
     const mapItem = keysOnFloor.find(k => k.type === 'map' && !k.collected);
@@ -28,9 +29,11 @@ if (typeof window !== 'undefined' && typeof window.setInterval === 'function') {
     const curTorchIdx = getGlobalTorchSwayIndex();
     const torchChanged = (curTorchIdx !== lastRenderedTorchSwayIdx);
 
-    if (mapVisible || torchChanged) {
-      lastRenderedTorchSwayIdx = curTorchIdx;
+    // Só redesenha se há o que animar: o Mapa Encantado à vista ou uma tocha no quadro atual. Sem tocha à vista, o quadro fica parado
+    // (antes redesenhava cerca de 11 vezes por segundo à toa, o que esquentava os celulares).
+    if (mapVisible || (torchChanged && frameUsesTorch)) {
       renderFirstPerson();
     }
+    lastRenderedTorchSwayIdx = curTorchIdx;
   }, 60);
 }

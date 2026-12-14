@@ -575,6 +575,8 @@ Tudo que decide o jogo (mapa, itens, inimigos, armadilhas, dados) sorteia por `R
 
 ## Celulares e tablets
 
+Celular deitado (paisagem): a visão fica à esquerda e, à direita, os botões de toque (fixos no topo ao rolar), a equipe, o inventário e o histórico. A visão acompanha a rolagem.
+
 Em telas de toque ou estreitas (até 980 px) o jogo troca de ordem: **a visão da masmorra, os botões de toque, a equipe (com habilidades e magias), o inventário e o histórico**, um embaixo do outro. Os **botões de toque** (`js/ui/touch-pad.js`) ficam embaixo da visão: girar à esquerda/direita, andar para frente e para trás e passo para os lados; segurar um botão de andar repete o passo. Usam as mesmas funções do teclado. Os textos estão em `js/i18n/pt-BR.js` (`touch.*`) e o estilo em `css/style.css` (final do arquivo). `node tests/toque.test.js`. **Ainda não é "mobile first"**: arrastar itens e retratos é pensado para o mouse (no toque, use o botão ↓ do slot para enviar o item).
 
 ## Pendências combinadas (para a etapa em que a GUI do Desenvolvedor for escondida)

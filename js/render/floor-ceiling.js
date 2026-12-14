@@ -226,6 +226,7 @@ function getCompositedCeilingTileSource(cKey, baseCeilImg, rx, rz, mx, my, inRoo
   const nearTorch  = nearW  && getWallFaceVariant(nearN.mx,  nearN.my,  backWorldFace)  === 'torch';
 
   const hasAnyTorch = (farTorch || nearTorch || leftTorch || rightTorch);
+  if (hasAnyTorch) frameUsesTorch = true;
   const torchSwayIdx = hasAnyTorch ? getGlobalTorchSwayIndex() : 2;
 
   const maskBits =
@@ -402,7 +403,7 @@ function drawPerspectiveFloorTile(ctx, texSource, fPts, z0, z1, H) {
   if (tMax <= tMin) return;
 
   const visSpanY = totalSpanY * (tMax - tMin);
-  const strips = Math.min(180, Math.max(12, Math.ceil(visSpanY / 1.4)));
+  const strips = Math.min(180, Math.max(12, Math.ceil(visSpanY / FLOOR_STRIP_PX)));
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
@@ -483,7 +484,7 @@ function drawPerspectiveCeilingTile(ctx, texSource, cPts, z0, z1, H) {
   if (tMax <= tMin) return;
 
   const visSpanY = totalSpanY * (tMax - tMin);
-  const strips = Math.min(180, Math.max(12, Math.ceil(visSpanY / 1.4)));
+  const strips = Math.min(180, Math.max(12, Math.ceil(visSpanY / FLOOR_STRIP_PX)));
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
