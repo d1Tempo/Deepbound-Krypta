@@ -220,7 +220,7 @@ const spawn = (type, d, opts) => Enemies.create(type, 5, 10 - d, opts);
   const loot = fs.readFileSync(path.join(root, 'items', 'loot-tables.js'), 'utf8');
   check('os pergaminhos de ataque entram no sorteio (Dardo Mágico incomum; os de nível 3 raros)', /scroll_missile/.test(loot) && /scroll_fireball/.test(loot) && /scroll_ice/.test(loot) && /scroll_lightning/.test(loot));
   const hud = read('party/party-hud.js');
-  check('o painel de magias (abaixo do Descansar, sem botão para abrir) chama Combat.cast e Combat.heal', /party-spell-panel/.test(hud) && !/party-spell-btn/.test(hud) && /renderSpellPanel/.test(hud) && /Combat\.cast\(index, sp\.id\)/.test(hud) && /Combat\.heal\(index, sp\.id, ai\)/.test(hud) && /SpellCatalog\.forMember/.test(hud));
+  check('o painel de magias (abaixo do Descansar, sem botão para abrir) chama Combat.cast e Combat.heal', /party-spell-panel/.test(hud) && !/party-spell-btn/.test(hud) && /renderSpellPanel/.test(hud) && /party-spell-desc/.test(hud) && /Combat\.cast\(index, sp\.id\)/.test(hud) && /Combat\.heal\(index, sp\.id, ai\)/.test(hud) && /SpellCatalog\.forMember/.test(hud));
   const css = fs.readFileSync(path.join(base, 'css', 'party.css'), 'utf8');
   check('CSS do painel de magias e dos botões', /\.party-spell-panel\.visible \{ display: block/.test(css) && /\.party-spell-option/.test(css) && !/party-spell-btn/.test(css));
   const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8');

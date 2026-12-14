@@ -947,6 +947,7 @@ body.player-gui .workspace {
 .party-spell-row { margin-bottom: 6px; }
 .party-spell-row:last-child { margin-bottom: 0; }
 .party-spell-name { margin-bottom: 3px; font-size: 0.78rem; color: #b8b4ff; }
+.party-spell-desc { margin: 2px 0 3px; font-size: 0.72rem; line-height: 1.25; color: #8e8bb8; }
 .party-spell-allies { display: flex; flex-wrap: wrap; gap: 4px; }
 .party-spell-option { padding: 5px 10px; border: 1px solid #34346a; border-radius: 5px; background: #14142e; color: #dcd8ff; font-size: 0.8rem; text-align: left; cursor: pointer; }
 .party-spell-attack { display: block; width: 100%; }

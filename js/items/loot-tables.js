@@ -8,8 +8,9 @@
  * Itens mágicos (com bônus) ainda não existem: a lista "magical" está vazia, e o sorteio cai para "rare".
  */
 const LootTables = {
-  // Suprimentos: aparecem em TODO mapa (a comida é o jeito seguro de recuperar Fadiga).
-  SUPPLIES: [{ id: 'ration', count: 3 }],
+  // Suprimentos: aparecem em TODO mapa (a comida recupera Fadiga; a poção de cura, Vida).
+  // Poções de Cura também: as batalhas tiram muita Vida, então todo mapa traz 2 (além das que saem nos tesouros).
+  SUPPLIES: [{ id: 'ration', count: 3 }, { id: 'potion_healing', count: 2 }],
 
   // Munição: achada SOLTA, uma unidade por vez (que empilha na bolsa, até 20 por slot). Em todo mapa, "count" unidades sorteadas pelo peso.
   AMMO: { count: 3, entries: [{ id: 'arrow', weight: 5 }, { id: 'bolt', weight: 3 }, { id: 'sling_bullet', weight: 2 }] },

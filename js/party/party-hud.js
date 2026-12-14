@@ -395,6 +395,7 @@ const PartyHud = (function () {
       const row = el('div', 'party-spell-row');
       if (sp.heal) {
         row.appendChild(el('div', 'party-spell-name', sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost));
+        row.appendChild(el('div', 'party-spell-desc', sp.description));
         const allies = el('div', 'party-spell-allies');
         PartyState.getMembers().forEach((ally, ai) => {
           if (!ally) return;
@@ -414,6 +415,7 @@ const PartyHud = (function () {
         btn.disabled = fallen || !inFight;
         btn.addEventListener('click', ev => { if (ev && ev.stopPropagation) ev.stopPropagation(); if (typeof Combat !== 'undefined') Combat.cast(index, sp.id); });
         row.appendChild(btn);
+        row.appendChild(el('div', 'party-spell-desc', sp.description));
       }
       spellPanel.appendChild(row);
     }

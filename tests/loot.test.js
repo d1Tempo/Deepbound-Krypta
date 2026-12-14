@@ -35,7 +35,7 @@ function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 10
 const always = v => () => v;
 
 // --- Regras de raridade e lugares
-eq('suprimentos: 3 rações em todo mapa', LootTables.SUPPLIES, [{ id: 'ration', count: 3 }]);
+eq('suprimentos: 3 rações e 2 Poções de Cura em todo mapa', LootTables.SUPPLIES, [{ id: 'ration', count: 3 }, { id: 'potion_healing', count: 2 }]);
 eq('tesouros raros: chance 25% por mapa, garantia depois de 2 mapas sem, 15% de um segundo', LootTables.TREASURE, { chance: 0.25, pityAfter: 2, extraChance: 0.15 });
 eq('raridade nos mapas 1 e 2 (comum/incomum/raro/mágico)', [1, 2].map(m => Object.values(LootRules.tierWeightsFor(m))), [[75, 22, 3, 0], [75, 22, 3, 0]]);
 eq('raridade nos mapas 3 e 4', [3, 4].map(m => Object.values(LootRules.tierWeightsFor(m))), [[55, 35, 9, 1], [55, 35, 9, 1]]);
@@ -82,12 +82,12 @@ LootRules.resetState();
 // --- Sorteio dos itens de um mapa
 let loot = LootRules.rollMapLoot(1, seeded(5), { mapIndex: 1, treasureCount: 0 });
 const noAmmo = l => l.filter(x => x.kind !== 'ammo');
-eq('sem tesouro: 3 rações (suprimento) e 3 munições soltas, em todo mapa', [loot.length, noAmmo(loot).map(x => x.id), noAmmo(loot).map(x => x.kind), loot.filter(x => x.kind === 'ammo').length], [6, ['ration', 'ration', 'ration'], ['supply', 'supply', 'supply'], 3]);
+eq('sem tesouro: 3 rações e 2 Poções de Cura (suprimentos) e 3 munições soltas, em todo mapa', [loot.length, noAmmo(loot).map(x => x.id), noAmmo(loot).map(x => x.kind), loot.filter(x => x.kind === 'ammo').length], [8, ['ration', 'ration', 'ration', 'potion_healing', 'potion_healing'], ['supply', 'supply', 'supply', 'supply', 'supply'], 3]);
 check('a munição vem SOLTA: cada unidade é um item avulso (texto simples, sem contagem), de um tipo de munição', loot.filter(x => x.kind === 'ammo').every(x => typeof x.ref === 'string' && ['arrow', 'bolt', 'sling_bullet'].includes(x.id)));
 loot = LootRules.rollMapLoot(1, seeded(5), { mapIndex: 1, treasureCount: 1 });
-check('com 1 tesouro: 3 rações e 1 tesouro (que não é ração)', noAmmo(loot).length === 4 && loot.filter(x => x.kind === 'treasure').length === 1 && loot.filter(x => x.kind === 'treasure')[0].id !== 'ration', JSON.stringify(loot.map(x => x.id)));
+check('com 1 tesouro: os 5 suprimentos e 1 tesouro (que não é ração)', noAmmo(loot).length === 6 && loot.filter(x => x.kind === 'treasure').length === 1 && loot.filter(x => x.kind === 'treasure')[0].id !== 'ration', JSON.stringify(loot.map(x => x.id)));
 loot = LootRules.rollMapLoot(1, seeded(5), { mapIndex: 1, treasureCount: 2 });
-eq('com 2 tesouros: 5 itens (fora a munição)', [noAmmo(loot).length, loot.filter(x => x.kind === 'treasure').length], [5, 2]);
+eq('com 2 tesouros: 7 itens (fora a munição)', [noAmmo(loot).length, loot.filter(x => x.kind === 'treasure').length], [7, 2]);
 eq('mesma semente, mesmo sorteio', JSON.stringify(LootRules.rollMapLoot(3, seeded(99), { mapIndex: 3, treasureCount: 2 })), JSON.stringify(LootRules.rollMapLoot(3, seeded(99), { mapIndex: 3, treasureCount: 2 })));
 check('sementes diferentes dão tesouros diferentes', JSON.stringify(LootRules.rollMapLoot(3, seeded(1), { mapIndex: 3, treasureCount: 2 })) !== JSON.stringify(LootRules.rollMapLoot(3, seeded(2), { mapIndex: 3, treasureCount: 2 })));
 loot = LootRules.rollMapLoot(2, seeded(5), { mapIndex: 9, treasureCount: 2 });
@@ -127,11 +127,11 @@ const meanGap = gaps.reduce((a, b) => a + b, 0) / gaps.length;
 eq('nunca mais de 2 mapas seguidos sem tesouro', maxSince, 2);
 check('um tesouro a cada 2 a 3 mapas, em média (aqui ' + meanGap.toFixed(2) + ')', meanGap >= 2.1 && meanGap <= 2.5, meanGap.toFixed(2));
 check('tesouro em cerca de 43% dos mapas (entre 38% e 48%)', withTreasure / SEQ > 0.38 && withTreasure / SEQ < 0.48, (withTreasure / SEQ).toFixed(3));
-check('cerca de 3,5 itens por mapa (antes eram 8 a 9)', itemTotal / SEQ > 3.3 && itemTotal / SEQ < 3.7, (itemTotal / SEQ).toFixed(2));
+check('cerca de 5,5 itens por mapa (3 rações, 2 Poções de Cura e os tesouros)', itemTotal / SEQ > 5.3 && itemTotal / SEQ < 5.7, (itemTotal / SEQ).toFixed(2));
 check('toda masmorra tem exatamente 3 rações', rationsOk);
 const coverage = fp / SEQ / 62.7;
 check('rações e poções de vigor devolvem cerca de 30% da Fadiga de uma exploração média (entre 25% e 36%): o resto vem do descanso', coverage > 0.25 && coverage < 0.36, coverage.toFixed(3));
-check('Poção de Cura é rara: bem menos de 0,2 por mapa', healing / SEQ < 0.2, (healing / SEQ).toFixed(3));
+check('Poção de Cura: 2 garantidas por mapa, mais as raras dos tesouros (entre 2,0 e 2,3 por mapa)', healing / SEQ >= 2 && healing / SEQ < 2.3, (healing / SEQ).toFixed(3));
 
 // --- Gerador de verdade: colocação dos itens, mapa a mapa, com a memória entre mapas
 LootRules.resetState();
