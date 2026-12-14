@@ -779,7 +779,8 @@ body.player-gui .workspace {
 }
 
 .rest-progress {
-  font-size: 0.68rem;
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 0.9rem;
   letter-spacing: 1.2px;
   text-transform: uppercase;
   color: #8b949e;
@@ -788,8 +789,9 @@ body.player-gui .workspace {
 .rest-caption {
   margin-top: 4px;
   min-height: 1.4em;
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
   color: #f2f2f2;
   text-shadow: 0 2px 6px #000;
 }

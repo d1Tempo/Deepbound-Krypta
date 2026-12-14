@@ -1,3 +1,8 @@
+/* Fontes do jogo (arquivos em assets/fonts, licença OFL): Uncial Antiqua no nome do jogo, IM Fell English nos textos de destaque */
+@font-face { font-family: 'Uncial Antiqua'; font-style: normal; font-weight: 400; font-display: swap; src: url('../assets/fonts/uncial-antiqua-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IM Fell English'; font-style: normal; font-weight: 400; font-display: swap; src: url('../assets/fonts/im-fell-english-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'IM Fell English'; font-style: italic; font-weight: 400; font-display: swap; src: url('../assets/fonts/im-fell-english-latin-400-italic.woff2') format('woff2'); }
+
 :root {
   --bg-dark: #0d1117;
   --panel-bg: #161b22;
@@ -20,6 +25,9 @@
 
 body {
   background-color: var(--bg-dark);
+  /* muro de pedra azulado (assets/ui/muro.png, gerado por tools/gerar_muro.py) com sombra nas bordas e no alto, como à luz de tochas */
+  background-image: radial-gradient(ellipse at 50% 38%, rgba(13, 17, 23, 0) 0%, rgba(13, 17, 23, 0.55) 62%, rgba(7, 9, 14, 0.92) 100%), url('../assets/ui/muro.png');
+  background-attachment: fixed, fixed;
   color: var(--text-main);
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   min-height: 100vh;
@@ -429,10 +437,11 @@ body.player-gui header {
 }
 
 .game-title {
-  font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: 1.8px;
-  text-transform: uppercase;
+  font-family: 'Uncial Antiqua', 'IM Fell English', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 2px;
+  text-transform: none;
   color: #e6edf3;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
   display: flex;
@@ -1050,7 +1059,7 @@ body.player-gui .workspace {
 .battle-banner { position: absolute; left: 50%; top: 14px; transform: translate(-50%, -12px); z-index: 9; max-width: 88%; padding: 8px 18px; text-align: center;
   border-radius: 8px; border: 2px solid #d84a3a; background: rgba(40, 6, 6, 0.92); color: #ffd9d2; opacity: 0; pointer-events: none; transition: opacity 0.35s ease, transform 0.35s ease; }
 .battle-banner.visible { opacity: 1; transform: translate(-50%, 0); }
-.battle-banner-title { font-weight: 800; font-size: 1.25rem; letter-spacing: 0.06em; }
-.battle-hint { margin-top: 2px; font-size: 0.85rem; }
+.battle-banner-title { font-family: 'IM Fell English', Georgia, serif; font-weight: 400; font-size: 1.9rem; letter-spacing: 0.08em; line-height: 1.1; }
+.battle-hint { margin-top: 2px; font-family: 'IM Fell English', Georgia, serif; font-size: 1.05rem; }
 .battle-banner.over { border-color: #c9a227; background: rgba(36, 28, 4, 0.92); color: #ffeaa0; }
 .battle-banner.fled { border-color: #d8903a; background: rgba(40, 22, 4, 0.92); color: #ffd9a8; }

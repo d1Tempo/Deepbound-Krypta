@@ -62,6 +62,7 @@ const Turns = (function () {
     const out = [];
     for (let i = 1; i <= SIGHT_RANGE; i++) {
       const x = player.x + d.dx * i, y = player.y + d.dy * i;
+      if (typeof dungeonMap === 'undefined' || !dungeonMap[y]) break;      // mapa ainda não montado (troca de masmorra)
       if (typeof isOpaqueForVision === 'function' && isOpaqueForVision(x, y)) break;
       for (const e of Enemies.all()) if (e.x === x && e.y === y) out.push(e);
     }
