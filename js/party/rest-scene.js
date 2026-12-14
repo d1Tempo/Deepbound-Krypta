@@ -112,6 +112,7 @@ const RestScene = (function () {
       const wanted = sceneImageFor(result.watcherNames.length);
       imageEl.onerror = () => { imageEl.onerror = null; imageEl.src = SCENE_IMAGE; };
       imageEl.src = wanted;
+      imageEl.className = 'rest-image' + (wanted === SCENE_IMAGE ? '' : ' rest-image-smooth');     // as cenas de 1 a 3 pessoas são arte grande: escala suave, sem serrilhado
     }
     // Começa invisível (e sem clarão) e vai escurecendo devagar, como quem adormece.
     flashEl.style.transition = 'none';

@@ -768,6 +768,9 @@ body.player-gui .workspace {
   user-select: none;
 }
 
+/* Cenas de 1 a 3 pessoas: arte grande, escalada com suavização */
+.rest-image.rest-image-smooth { image-rendering: auto; }
+
 /* As frases ficam no alto da imagem (a parede), para não cobrir as silhuetas no chão */
 .rest-text {
   position: absolute;
