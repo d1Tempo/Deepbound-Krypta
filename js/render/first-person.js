@@ -184,7 +184,11 @@ function renderFirstPerson() {
       // Armadilha achada pelo ladino (ou já inerte): uma placa no chão da casa
       if (typeof Traps !== 'undefined' && rz >= 0) {
         const tr = Traps.at(mx, my);
-        if (tr && (tr.found || tr.state !== 'armed')) drawTrapMarkIn3D(rx, rz, tr, W, H);
+        if (tr && tr.state !== 'armed') drawTrapMarkIn3D(rx, rz, tr, W, H);     // inerte: placa cinza apagada
+        else if (tr && tr.found && typeof MagicSight !== 'undefined') {            // achada e armada: estrelinhas vermelhas sobem do chão
+          const c = projectPoint(rx, 0.5, rz + 0.5, W, H);
+          MagicSight.addTrapAnchor(c.sx, c.sy, distFactorOf(rz), mx, my);
+        }
       }
 
       // Desenha os inimigos (em pé, no centro da casa), de trás para a frente

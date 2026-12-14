@@ -159,7 +159,7 @@ const mk = (type, x, y, extra) => Object.assign({ id: 1, type, x, y, dir: 0, roo
   for (const f of ['danger.png', 'danger_side_left.png', 'danger_side_right.png']) check('arte ' + f, fs.existsSync(path.join(base, 'assets/walls', f)));
   check('variants devolve danger', /Traps\.warningAt/.test(read('dungeon/variants.js')) && /return 'danger'/.test(read('dungeon/variants.js')));
   check('walls.js usa as texturas danger', /danger_side_left/.test(read('render/walls.js')) && /danger_side_left/.test(read('render/textures.js')));
-  check('marca no chão e no minimapa', /drawTrapMarkIn3D/.test(read('render/first-person.js')) && /function drawTrapMarkIn3D/.test(read('render/objects.js')) && /Traps\.all\(\)/.test(read('render/minimap.js')));
+  check('estrelinhas no chão (achada), placa (inerte) e minimapa', /addTrapAnchor/.test(read('render/first-person.js')) && /drawTrapMarkIn3D/.test(read('render/first-person.js')) && /function drawTrapMarkIn3D/.test(read('render/objects.js')) && /Traps\.all\(\)/.test(read('render/minimap.js')));
   check('movimento dispara a armadilha; game.js carrega', /Traps\.onEnter/.test(read('player/movement.js')) && /Traps\.load\(trapPlan\)/.test(read('game.js')));
   const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8');
   check('index.html carrega traps.js antes do gerador', html.indexOf('dungeon/traps.js') > 0 && html.indexOf('dungeon/traps.js') < html.indexOf('dungeon/generator.js'));

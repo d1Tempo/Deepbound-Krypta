@@ -85,7 +85,8 @@ function drawKeyIn3D(rx, rz, keyObj, W, H) {
 
 // Moeda (dobrão de ouro) caída no chão. Mesmo modelo de drawKeyIn3D:
 // textura 160x112 projetada em perspectiva sobre o piso da casa.
-// A marca de uma armadilha no chão da casa: placa vermelha pulsando (achada, armada) ou placa cinza apagada (disparada ou desarmada).
+// A placa de uma armadilha já inerte (disparada ou desarmada): cinza apagada no chão da casa.
+// (Armada e achada pelo ladino, ela não tem placa: estrelinhas vermelhas sobem do chão, ver MagicSight.drawTraps.)
 function drawTrapMarkIn3D(rx, rz, trap, W, H) {
   const z0 = rz === 0 ? 0.25 : rz + 0.12, z1 = rz === 0 ? 0.95 : rz + 0.88;
   const half = 0.34, yNear = 0.5, yFar = rz === 0 ? 0.5 : Math.max(0.48, 0.5 - rz * 0.003);
@@ -95,15 +96,7 @@ function drawTrapMarkIn3D(rx, rz, trap, W, H) {
   ];
   const zc = (z0 + z1) * 0.5;
   const shade = Math.max(0.25, Math.min(1, 1.08 - Math.sqrt(zc * zc + rx * rx * 0.45) * 0.11));
-  const armed = trap.state === 'armed';
-  const pulse = armed ? 0.55 + 0.25 * Math.sin(Date.now() / 260) : 0.5;
-  const fill = armed ? `rgba(200, 30, 36, ${(pulse * shade).toFixed(3)})` : `rgba(70, 74, 82, ${(0.7 * shade).toFixed(3)})`;
-  const edge = armed ? `rgba(255, 190, 90, ${shade.toFixed(3)})` : `rgba(20, 22, 26, ${shade.toFixed(3)})`;
-  drawQuad(fpCtx, pts, fill, edge, 1.6);
-  if (armed) {       // cruz de aviso sobre a placa
-    drawQuad(fpCtx, [pts[0], pts[2], pts[2], pts[0]], 'rgba(0,0,0,0)', `rgba(255, 220, 140, ${(0.8 * shade).toFixed(3)})`, 1.4);
-    drawQuad(fpCtx, [pts[1], pts[3], pts[3], pts[1]], 'rgba(0,0,0,0)', `rgba(255, 220, 140, ${(0.8 * shade).toFixed(3)})`, 1.4);
-  }
+  drawQuad(fpCtx, pts, `rgba(70, 74, 82, ${(0.7 * shade).toFixed(3)})`, `rgba(20, 22, 26, ${shade.toFixed(3)})`, 1.6);
 }
 
 function drawCoinIn3D(rx, rz, coinObj, W, H) {

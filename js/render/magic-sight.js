@@ -16,6 +16,7 @@ const MagicSight = (function () {
 
   let startedAt = null;            // valor de player.steps quando a visão começou
   let anchors = [];
+  let trapAnchors = [];
   let overlay = null;
   let ctx = null;
   let timer = null;
@@ -51,7 +52,11 @@ const MagicSight = (function () {
   }
   function hasFound() {
     for (const key in doors) { const d = doors[key]; if (d && d.isSecret && d.found && !d.discoveredSecret && d.anim < 0.99) return true; }
-    return false;
+    return hasTrapSparkles();
+  }
+  // Armadilhas achadas pelo ladino e ainda armadas: estrelinhas vermelhas sobem do chão da casa (js/dungeon/traps.js).
+  function hasTrapSparkles() {
+    return typeof Traps !== 'undefined' && Traps.all().some(t => t.found && t.state === 'armed');
   }
   // Liga ou desliga o cintilar das passagens achadas.
   function refresh() {
@@ -76,7 +81,9 @@ const MagicSight = (function () {
   }
 
   // --- Âncoras (preenchidas por renderFirstPerson a cada quadro)
-  function beginFrame() { anchors = []; }
+  function beginFrame() { anchors = []; trapAnchors = []; }
+  // cx, cy: o centro da casa no chão, na tela; scale: 1 perto, menor longe.
+  function addTrapAnchor(cx, cy, scale, mx, my) { trapAnchors.push({ cx, cy, scale: scale === undefined ? 1 : scale, mx, my }); }
   // pts: os 4 cantos da face na tela ({ sx, sy }); scale: 1 perto, menor longe.
   function addAnchor(pts, mx, my, face, scale) {
     const magic = isActive() && isHiddenCell(mx, my);
@@ -110,14 +117,44 @@ const MagicSight = (function () {
     return list;
   }
 
+  // As estrelinhas vermelhas de uma armadilha: nascem no chão, sobem balançando e somem no ar (fade out). Cada uma tem seu ciclo.
+  function trapSparklesOf(a, now) {
+    const list = [];
+    const n = Math.max(3, Math.round(7 * Math.min(1, 0.45 + a.scale)));
+    for (let i = 0; i < n; i++) {
+      const period = 1.7 + 1.1 * hash(a.mx, a.my, 7, i);
+      const t = ((now / 1000) / period + hash(a.mx, a.my, 8, i)) % 1;       // 0 no chão, 1 lá em cima
+      const sway = Math.sin(now / 1000 * 2.2 + i * 1.7) * 5 * a.scale;
+      const x = a.cx + (hash(a.mx, a.my, 9, i) - 0.5) * 78 * a.scale + sway;
+      const y = a.cy - t * 118 * a.scale;
+      const alpha = Math.pow(1 - t, 1.4) * Math.min(1, t * 9) * 0.95;
+      const size = (6 + 7 * hash(a.mx, a.my, 10, i)) * Math.max(0.6, a.scale) * (1 - 0.45 * t);
+      list.push({ x, y, size, alpha, t });
+    }
+    return list;
+  }
+  function drawTraps(c, now) {
+    let drawn = 0;
+    for (const a of trapAnchors) {
+      for (const s of trapSparklesOf(a, now)) {
+        if (s.alpha < 0.04) continue;
+        star(c, s.x, s.y, s.size, s.alpha, 'red');
+        drawn++;
+      }
+    }
+    return drawn;
+  }
+
   function star(c, x, y, size, alpha, gold) {
     // brilho suave e uma estrela de 4 pontas: lilás com o centro branco (visão mágica) ou dourada (passagem achada pelo ladino)
+    const red = gold === 'red';
     const g = c.createRadialGradient(x, y, 0, x, y, size * 2.2);
+    if (red) { g.addColorStop(0, 'rgba(255, 70, 60, ' + (0.6 * alpha).toFixed(3) + ')'); g.addColorStop(1, 'rgba(190, 20, 20, 0)'); } else
     g.addColorStop(0, gold ? 'rgba(255, 232, 160, ' + (0.55 * alpha).toFixed(3) + ')' : 'rgba(235, 215, 255, ' + (0.55 * alpha).toFixed(3) + ')');
-    g.addColorStop(1, gold ? 'rgba(220, 160, 40, 0)' : 'rgba(160, 100, 255, 0)');
+    if (!red) g.addColorStop(1, gold ? 'rgba(220, 160, 40, 0)' : 'rgba(160, 100, 255, 0)');
     c.fillStyle = g;
     c.beginPath(); c.arc(x, y, size * 2.2, 0, Math.PI * 2); c.fill();
-    c.fillStyle = gold ? 'rgba(255, 246, 214, ' + alpha.toFixed(3) + ')' : 'rgba(248, 238, 255, ' + alpha.toFixed(3) + ')';
+    c.fillStyle = red ? 'rgba(255, 150, 130, ' + alpha.toFixed(3) + ')' : (gold ? 'rgba(255, 246, 214, ' + alpha.toFixed(3) + ')' : 'rgba(248, 238, 255, ' + alpha.toFixed(3) + ')');
     c.beginPath();
     c.moveTo(x, y - size); c.lineTo(x + size * 0.22, y - size * 0.22); c.lineTo(x + size, y); c.lineTo(x + size * 0.22, y + size * 0.22);
     c.lineTo(x, y + size); c.lineTo(x - size * 0.22, y + size * 0.22); c.lineTo(x - size, y); c.lineTo(x - size * 0.22, y - size * 0.22);
@@ -128,7 +165,7 @@ const MagicSight = (function () {
   function drawOn(c, W, H, now) {
     c.clearRect(0, 0, W, H);
     const k = strength();
-    if (k <= 0) return drawFound(c, now);
+    if (k <= 0) return drawFound(c, now) + drawTraps(c, now);
     // vinheta púrpura: transparente no centro, púrpura nas bordas, pulsando bem devagar (cerca de 6 s por ciclo)
     const pulse = 0.5 + 0.5 * Math.sin(now / 6000 * Math.PI * 2);
     const edge = (0.42 + 0.12 * pulse) * k;
@@ -149,7 +186,7 @@ const MagicSight = (function () {
         drawn++;
       }
     }
-    return drawn;
+    return drawn + drawTraps(c, now);
   }
   // Sem a visão mágica: só as passagens achadas pelo ladino, em dourado.
   function drawFound(c, now) {
@@ -191,6 +228,6 @@ const MagicSight = (function () {
     paint();
   }
 
-  return { DURATION_STEPS, FADE_STEPS, cast, stop, isActive, strength, stepsUsed, hiddenDoors, isHiddenCell, isFoundCell, hasFound, refresh, beginFrame, addAnchor, anchorCount, sparklesOf, drawOn, paint,
+  return { DURATION_STEPS, FADE_STEPS, cast, stop, isActive, strength, stepsUsed, hiddenDoors, isHiddenCell, isFoundCell, hasFound, hasTrapSparkles, refresh, beginFrame, addAnchor, addTrapAnchor, trapSparklesOf, drawTraps, anchorCount, sparklesOf, drawOn, paint,
     setClock: fn => { clock = fn; } };
 })();

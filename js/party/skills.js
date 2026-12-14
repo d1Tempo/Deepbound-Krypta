@@ -108,6 +108,7 @@ const Skills = (function () {
     for (const t of found) t.found = true;
     if (found.length) {
       toast(I18n.t(found.length > 1 ? 'skill.traps.found.many' : 'skill.traps.found', { name }), 'warn');
+      if (typeof MagicSight !== 'undefined' && MagicSight.refresh) MagicSight.refresh();
       if (typeof updateAll === 'function') updateAll();
       if (typeof renderFirstPerson === 'function') renderFirstPerson();
     } else {
@@ -122,6 +123,7 @@ const Skills = (function () {
     if (!t || (t.state === 'armed' && !t.found)) { toast(I18n.t('skill.disarm.none', { name }), 'info'); return { ok: false, reason: 'none' }; }
     if (t.state !== 'armed') { toast(I18n.t('skill.disarm.inert'), 'info'); return { ok: false, reason: 'inert' }; }
     Traps.disarm(t);
+    if (typeof MagicSight !== 'undefined' && MagicSight.refresh) MagicSight.refresh();
     toast(I18n.t('skill.disarm.' + t.type, { name }), 'success');
     if (typeof updateAll === 'function') updateAll();
     if (typeof renderFirstPerson === 'function') renderFirstPerson();
