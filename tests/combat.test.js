@@ -136,6 +136,23 @@ check('vento do inimigo: avança para a direita e para baixo ao longo do tempo',
 const wParty = pathPoints({ kind: 'wind', from: 'party', seed: 9 }, 150), wPartyL = pathPoints({ kind: 'wind', from: 'party', seed: 9 }, 450);
 check('vento da equipe: o sentido horizontal é o oposto (para a esquerda)', mean(wPartyL, 0) < mean(wParty, 0) && mean(wPartyL, 1) > mean(wParty, 1));
 check('o mesmo instante se desenha sempre igual (sem sorteio a cada quadro)', JSON.stringify(pathPoints({ kind: 'blood', from: 'enemy', seed: 5 }, 300)) === JSON.stringify(pathPoints({ kind: 'blood', from: 'enemy', seed: 5 }, 300)));
+// Arte em quadros (assets/fx): sem a imagem pronta usa o desenho por código; com ela, toca os quadros em pixel art
+{
+  const calls = []; const spy = new Proxy({}, { get: (t, k) => (k === 'drawImage' ? (...a) => calls.push(a) : () => {}), set: () => true });
+  const fxB = { kind: 'blood', start: 0, from: 'enemy', seed: 3 };
+  check('sangue sem imagem pronta: desenha por código', !CombatFx.sheetReady('blood') && (CombatFx.drawOn(spy, 800, 600, fxB, 100), calls.length === 0));
+  CombatFx.setSheetState('blood', 'ready');
+  CombatFx.drawOn(spy, 800, 600, fxB, 0); const first = calls.pop();
+  CombatFx.drawOn(spy, 800, 600, fxB, 450); const mid = calls.pop();
+  CombatFx.drawOn(spy, 800, 600, fxB, 899); const last = calls.pop();
+  eq('sangue com arte: 1º, 6º e 10º quadros (x do recorte)', [first[1], mid[1], last[1]], [0, 700, 1260]);
+  eq('sangue do inimigo: 4x, centrado na tela', [first[5], first[6], first[7], first[8]], [-280, -300, 560, 600]);
+  const fxP = { kind: 'blood', start: 0, from: 'party', ox: 0.25, oy: 0.4, seed: 4 };
+  CombatFx.drawOn(spy, 800, 600, fxP, 100); const pc = calls.pop();
+  eq('sangue da equipe: 3x (menor)', [pc[7], pc[8]], [420, 450]);
+  check('o arquivo do sangue existe e tem 10 quadros de 140x150', (() => { const i = png(path.join(base, CombatFx.SHEETS.blood.file)); return i && i.w === 1400 && i.h === 150; })());
+  CombatFx.setSheetState('blood', 'error');
+}
 eq('efeito desconhecido: não toca', CombatFx.play('raio-laser'), null);
 // play + stop
 CombatFx.stop(); const f = CombatFx.play('wind'); check('play devolve o efeito e o conta como ativo', f && f.kind === 'wind' && CombatFx.activeCount() === 1);

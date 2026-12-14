@@ -9,11 +9,18 @@
  * CombatFx.play(kind, { from: 'enemy' | 'party', ox, oy }):
  *   from 'enemy' (padrão): o inimigo atacou a equipe; o efeito cruza a tela inteira, do alto à esquerda para baixo à direita.
  *   from 'party': a equipe atacou; o efeito sai do ponto (ox, oy) (0 a 1 da tela; padrão o centro) e segue a diagonal oposta.
- * Tudo é desenhado por código (partículas e riscos), sem imagens: leve e fácil de ajustar nas constantes abaixo.
+ * Os efeitos que têm arte pronta (SHEETS: uma fileira de quadros em assets/fx/<id>.png, feita por tools/montar_efeito.py) tocam a animação
+ * em pixel art; sem a imagem (ainda carregando ou ausente) cai no efeito desenhado por código (partículas e riscos), leve e ajustável nas constantes abaixo.
  * drawOn(contexto, largura, altura, efeito, tempo) não depende do DOM, para poder ser testado.
  */
 const CombatFx = (function () {
   const DURATION = { blood: 900, venom: 1000, wind: 650, arcane: 850, fire: 1000, ice: 900, lightning: 750, holy: 950 };
+  // Efeitos com arte: fileira de "frames" quadros de w x h; "scale" é o aumento na tela (inteiro, pixel art sem suavizar):
+  // atacado pelo inimigo (cruza a tela) e atacando (menor, centrado no ponto do inimigo, espelhado na diagonal oposta).
+  const SHEETS = {
+    blood: { file: 'assets/fx/blood.png', w: 140, h: 150, frames: 10, scale: { enemy: 4, party: 3 } },
+  };
+  const sheets = {};               // kind -> { state: 'loading' | 'ready' | 'error', img }
   const BLOOD_PARTICLES = 90;
   const WIND_STREAKS = 10;
 
@@ -131,6 +138,32 @@ const CombatFx = (function () {
       c.fillStyle = 'rgba(210, 255, 180, ' + (0.5 * fade).toFixed(3) + ')';                         // brilho úmido
       c.beginPath(); c.arc(x - size * 0.3, y - size * 0.3, size * 0.25, 0, Math.PI * 2); c.fill();
     }
+    c.restore();
+  }
+
+  // --- Arte em quadros ------------------------------------------------------------------------------------------------------------
+  function loadSheets() {
+    if (typeof Image === 'undefined') return;
+    Object.keys(SHEETS).forEach(kind => {
+      if (sheets[kind]) return;
+      const entry = sheets[kind] = { state: 'loading', img: new Image() };
+      entry.img.onload = () => { entry.state = 'ready'; };
+      entry.img.onerror = () => { entry.state = 'error'; };
+      entry.img.src = SHEETS[kind].file;
+    });
+  }
+  function sheetReady(kind) { return Boolean(SHEETS[kind] && sheets[kind] && sheets[kind].state === 'ready'); }
+  function drawSheet(c, W, H, fx, t) {
+    const sh = SHEETS[fx.kind];
+    const i = Math.min(sh.frames - 1, Math.floor(t * sh.frames));
+    const party = fx.from === 'party';
+    const k = party ? sh.scale.party : sh.scale.enemy;
+    const p = party ? pointsOf(fx, W, H)[0] : { x: W / 2, y: H / 2 };
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.translate(Math.round(p.x), Math.round(p.y));
+    if (party) c.scale(-1, 1);
+    c.drawImage(sheets[fx.kind].img, i * sh.w, 0, sh.w, sh.h, -Math.round(sh.w * k / 2), -Math.round(sh.h * k / 2), sh.w * k, sh.h * k);
     c.restore();
   }
 
@@ -303,7 +336,8 @@ const CombatFx = (function () {
     if (!dur) return false;
     const t = (now - fx.start) / dur;
     if (t < 0 || t >= 1) return false;
-    if (fx.kind === 'wind') drawWind(c, W, H, fx, t);
+    if (sheetReady(fx.kind)) drawSheet(c, W, H, fx, t);
+    else if (fx.kind === 'wind') drawWind(c, W, H, fx, t);
     else if (fx.kind === 'blood') drawBlood(c, W, H, fx, t);
     else if (fx.kind === 'venom') drawVenom(c, W, H, fx, t);
     else if (fx.kind === 'arcane') drawArcane(c, W, H, fx, t);
@@ -360,5 +394,8 @@ const CombatFx = (function () {
     if (ctx) ctx.clearRect(0, 0, overlay.width, overlay.height);
   }
 
-  return { DURATION, play, stop, drawOn, frame, activeCount: () => active.length, setClock: fn => { clock = fn; } };
+  loadSheets();
+
+  return { DURATION, SHEETS, play, stop, drawOn, frame, activeCount: () => active.length, setClock: fn => { clock = fn; },
+    sheetReady, setSheetState: (kind, state) => { if (!sheets[kind]) sheets[kind] = { state, img: {} }; else sheets[kind].state = state; } };
 })();
