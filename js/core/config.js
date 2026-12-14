@@ -69,4 +69,7 @@ let coinsOnFloor = [];
 // "ref" é o id do item ou uma instância ({ id, durability }); "tier" é a raridade: common, uncommon, rare ou magical.
 let itemsOnFloor = [];
 
+// Inimigos planejados para o mapa atual (EnemySpawns.plan): { type, x, y, group, place: 'room' | 'dead_end', awake }. Quem cria os inimigos é loadMap.
+let enemySpawns = [];
+
 let dungeonMetrics = { remotePct: 30, oneWayPct: 30, deadEndPct: 47 };

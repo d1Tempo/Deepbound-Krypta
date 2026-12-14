@@ -31,3 +31,11 @@ DevEnemies.attackGroup('mixed')                // todos atacam um depois do outr
 DevEnemies.fx('wind', { from: 'party' })       // só o efeito (sentido oposto: ataque da equipe)
 DevEnemies.clear()
 ```
+
+
+## Inimigos no mapa (feito)
+
+- **Onde:** grupos parados no meio de alguns salões (mapa 1: 2 grupos; +1 por mapa, até 6) e guardiões de beco uma casa antes do fim (mapa 1: até 2; depois mais), de preferência nos becos com chave, moeda ou tesouro. Nunca no salão inicial, no da saída, perto de portas, da partida, da saída ou da curva de chegada.
+- **Quem:** goblins; esqueletos a partir do mapa 2 (40%). A aranha gigante fica para depois.
+- **Comportamento:** a maioria espera parada; ~35% dos grupos de salão são *despertos* e perseguem a equipe ao vê-la em linha reta (até 6 casas, sem parede ou porta fechada no meio), reaproveitando `Pursuit`. Ficam no mapa até a troca de masmorra; a emboscada do descanso continua surgindo do nada.
+- **Código:** `js/dungeon/spawns.js` (planejamento no gerador, `enemySpawns`), `js/combat/guardians.js` (criação e vigília), `Pursuit.add`. Testes: `tests/spawns.test.js`.

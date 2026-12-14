@@ -16,6 +16,14 @@ const Pursuit = (function () {
     if (timer === null && typeof setInterval === 'function') timer = setInterval(tick, STEP_MS);
     return true;
   }
+  // Junta mais perseguidores aos que já correm atrás da equipe (os que já estão na lista não se repetem).
+  function add(enemies) {
+    const fresh = (enemies || []).filter(e => e && e.hp > 0 && !chasers.some(c => c.enemy === e));
+    if (!fresh.length) return false;
+    chasers = chasers.concat(fresh.map(e => ({ enemy: e, steps: 0 })));
+    if (timer === null && typeof setInterval === 'function') timer = setInterval(tick, STEP_MS);
+    return true;
+  }
   function stop() {
     chasers = [];
     if (timer !== null && typeof clearInterval === 'function') clearInterval(timer);
@@ -27,6 +35,7 @@ const Pursuit = (function () {
   function tick() {
     if (typeof Turns !== 'undefined' && Turns.isActive()) return false;
     const alive = Enemies.all();
+    for (const c of chasers) if (c.steps >= GIVE_UP_STEPS) c.enemy.chasing = false;     // desistiu: volta a vigiar
     chasers = chasers.filter(c => c.enemy.hp > 0 && alive.includes(c.enemy) && c.steps < GIVE_UP_STEPS);
     if (!chasers.length) { stop(); return false; }
     for (const c of chasers) {
@@ -41,5 +50,5 @@ const Pursuit = (function () {
     return false;
   }
 
-  return { STEP_MS, GIVE_UP_STEPS, begin, stop, active, tick, count: () => chasers.length };
+  return { STEP_MS, GIVE_UP_STEPS, begin, add, stop, active, tick, count: () => chasers.length };
 })();

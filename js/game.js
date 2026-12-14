@@ -22,6 +22,7 @@ function loadMap(mapIndex, opts) {
   PartyInventory.clearMapBound();
   if (typeof Turns !== 'undefined') Turns.stop();               // a batalha acaba ao trocar de mapa
   if (typeof Pursuit !== 'undefined') Pursuit.stop();           // nem a perseguição
+  if (typeof Guardians !== 'undefined') Guardians.stop();
   if (typeof Enemies !== 'undefined') Enemies.clear();         // os inimigos não passam para o mapa seguinte
   if (typeof CombatFx !== 'undefined') CombatFx.stop();
   if (typeof MagicSight !== 'undefined') MagicSight.stop();   // a visão mágica não passa para o mapa seguinte
@@ -45,6 +46,7 @@ function loadMap(mapIndex, opts) {
   }
 
   buildDoorsAndWallButtons(generated.doorList);
+  if (typeof Guardians !== 'undefined') Guardians.spawnAll(enemySpawns);   // os inimigos do mapa ficam esperando nos salões e becos
   initFog();
   if (typeof showToast === 'function') {
     showToast(`Você adentrou ${currentTheme.name} (Mapa ${currentMapIndex}).`, 'portal');

@@ -20,6 +20,7 @@ function generateProceduralDungeonOnce(mapIndex) {
   keysOnFloor = [];
   coinsOnFloor = [];
   itemsOnFloor = [];
+  enemySpawns = [];
 
   currentTheme = DUNGEON_THEMES[(mapIndex - 1 + randInt(0, DUNGEON_THEMES.length - 1)) % DUNGEON_THEMES.length];
 
@@ -1553,6 +1554,17 @@ function generateProceduralDungeonOnce(mapIndex) {
     }
   }
   applyRoomShapes();
+
+  // I. INIMIGOS: grupos nos salões e guardiões nos becos (depois dos cortes de sala, com chaves, moedas e itens já no chão).
+  if (typeof EnemySpawns !== 'undefined') {
+    const taken = new Set();
+    for (const k of keysOnFloor) taken.add(`${k.x},${k.y}`);
+    for (const c of coinsOnFloor) taken.add(`${c.x},${c.y}`);
+    for (const it of itemsOnFloor) taken.add(`${it.x},${it.y}`);
+    for (const d of rawDoors) taken.add(`${d.x},${d.y}`);
+    const sNode = sectorNodes[startSecY][startSecX], gNode = sectorNodes[goalSecY][goalSecX];
+    enemySpawns = EnemySpawns.plan({ grid, rooms, mapIndex, deadEnds, taken, skipRooms: [sNode, gNode] });
+  }
   
   const totalOpenableDoors = allProgDoors.length;
   const remoteCount = allProgDoors.filter(d => d.isRemote).length;
