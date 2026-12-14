@@ -197,8 +197,9 @@ header h1 {
   color: #fff;
   padding: 7px 16px;
   border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 400;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.18s ease;

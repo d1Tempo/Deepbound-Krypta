@@ -136,11 +136,13 @@ body.player-gui .workspace {
 }
 
 .party-name {
-  font-size: 0.76rem;
-  font-weight: 700;
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 0.86rem;
+  font-weight: 400;
+  margin-top: 18px;         /* os botões ⚔ ✦ ⇄ ficam no canto de cima: o nome começa logo abaixo deles */
   color: #f2cc60;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
+  line-height: 1.1;
+  overflow-wrap: break-word;
 }
 
 .party-class {
@@ -359,8 +361,9 @@ body.player-gui .workspace {
 }
 
 .sheet-name {
-  font-size: 0.95rem;
-  font-weight: 700;
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 400;
   color: #f2cc60;
   overflow-wrap: anywhere;
 }
@@ -917,7 +920,7 @@ body.player-gui .workspace {
 .turn-bar { margin-top: 8px; padding: 10px 12px; border: 2px solid #b8902c; border-radius: 8px; background: #17120a; display: none; }
 .turn-bar.visible { display: block; }
 .turn-bar-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.turn-bar-label { color: #f2c14e; font-weight: 800; font-size: 1.05rem; }
+.turn-bar-label { color: #f2c14e; font-family: 'IM Fell English', Georgia, serif; font-weight: 400; font-size: 1.3rem; }
 .turn-bar-label.enemy { color: #ff9a8a; }
 .turn-bar-pass { padding: 4px 12px; border: 1px solid #8a7a3b; border-radius: 6px; background: #2a2208; color: #f2e3a8; cursor: pointer; font-size: 0.85rem; }
 .turn-bar-pass:hover, .turn-bar-pass:focus-visible { background: #4a3c10; color: #fff; }
@@ -931,8 +934,8 @@ body.player-gui .workspace {
 /* Derrota */
 .defeat-overlay { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
   padding: 24px; text-align: center; background: radial-gradient(ellipse at center, rgba(40, 0, 0, 0.82), rgba(0, 0, 0, 0.96)); animation: defeatIn 2.2s ease-out; }
-.defeat-overlay h2 { margin: 0; font-size: 2rem; color: #d24b4b; letter-spacing: 2px; }
-.defeat-overlay p { margin: 0; max-width: 460px; color: #d8c0c0; line-height: 1.5; }
+.defeat-overlay h2 { margin: 0; font-family: 'IM Fell English', Georgia, serif; font-weight: 400; font-size: 2.6rem; color: #d24b4b; letter-spacing: 2px; }
+.defeat-overlay p { margin: 0; max-width: 460px; font-family: 'IM Fell English', Georgia, serif; font-size: 1.2rem; color: #d8c0c0; line-height: 1.5; }
 .defeat-overlay button { padding: 10px 22px; border: 1px solid #8a3b3b; border-radius: 8px; background: #2a0f0f; color: #ffd0c8; font-size: 1rem; cursor: pointer; }
 .defeat-overlay button:hover, .defeat-overlay button:focus-visible { background: #4a1818; color: #fff; }
 @keyframes defeatIn { from { opacity: 0; } to { opacity: 1; } }

@@ -22,6 +22,8 @@ check('licenças OFL junto das fontes', fs.existsSync(path.join(base, 'assets/fo
 check('nome do jogo em Uncial Antiqua', /\.game-title \{[^}]*Uncial Antiqua/.test(style));
 check('faixa de batalha em IM Fell English', /\.battle-banner-title \{[^}]*IM Fell English/.test(style) && /\.battle-hint \{[^}]*IM Fell English/.test(style));
 check('tela de descanso em IM Fell English', /\.rest-caption \{[^}]*IM Fell English/.test(party) && /\.rest-progress \{[^}]*IM Fell English/.test(party));
+check('etapa 2: nomes dos personagens, ficha, avisos na tela, vez do turno e derrota em IM Fell English', /\.party-name \{[^}]*IM Fell/.test(party) && /\.sheet-name \{[^}]*IM Fell/.test(party) && /\.toast-banner \{[^}]*IM Fell/.test(style) && /\.turn-bar-label \{[^}]*IM Fell/.test(party) && /\.defeat-overlay h2 \{[^}]*IM Fell/.test(party));
+check('fora da fonte medieval, por pedido: títulos das janelas e histórico', !/\.card-title \{[^}]*IM Fell/.test(style + party) && !/\.history-(window|list|item)[^{]*\{[^}]*IM Fell/.test(style));
 check('números e barras seguem na fonte de interface (nada de IM Fell no corpo)', !/body \{[^}]*IM Fell/.test(style));
 const png = path.join(base, 'assets/ui/muro.png');
 check('muro de pedra existe e é leve (< 150 KB)', fs.existsSync(png) && fs.statSync(png).size < 150 * 1024, fs.existsSync(png) && fs.statSync(png).size);
