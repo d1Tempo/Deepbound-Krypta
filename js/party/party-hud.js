@@ -19,6 +19,7 @@ const PartyHud = (function () {
   let titleEl = null;
   let escBound = false;
   let swapFrom = null;              // posição escolhida no botão ⇄ (modo de troca por cliques)
+  let skillPanel = null;            // painel das habilidades de classe (ladino), depois do painel das magias
   let spellPanel = null;            // painel das magias do personagem selecionado (fica abaixo do botão Descansar)
   let drag = null;            // arrasto em andamento: { index, startX, startY, active, ghost, src }
   let justDragged = false;    // o fim de um arrasto não conta como clique de seleção
@@ -376,6 +377,10 @@ const PartyHud = (function () {
   // Painel das magias: aparece sozinho, abaixo do botão Descansar, quando o personagem selecionado conhece magias (sem botão para abrir).
   // Magias de ataque só valem diante de inimigos; a cura (um botão por aliado) vale sempre.
   function renderSpellPanel() {
+    renderSpellPanelOnly();
+    renderSkillPanel();
+  }
+  function renderSpellPanelOnly() {
     const panel = root && root.parentNode;
     if (!panel || typeof document === 'undefined') return;
     if (!spellPanel) { spellPanel = el('div', 'party-spell-panel'); spellPanel.setAttribute('aria-live', 'polite'); }
@@ -418,6 +423,39 @@ const PartyHud = (function () {
         row.appendChild(el('div', 'party-spell-desc', sp.description));
       }
       spellPanel.appendChild(row);
+    }
+  }
+
+  // Painel das habilidades de classe (não são magias, não custam nada): cartões em tom de pergaminho, com um ícone redondo à esquerda.
+  function renderSkillPanel() {
+    const panel = root && root.parentNode;
+    if (!panel || typeof document === 'undefined') return;
+    if (!skillPanel) { skillPanel = el('div', 'party-skill-panel'); skillPanel.setAttribute('aria-live', 'polite'); }
+    if (skillPanel.parentNode !== panel || panel.lastChild !== skillPanel) panel.appendChild(skillPanel);
+    clear(skillPanel);
+    const index = PartyState.getSelectedIndex();
+    const member = index !== null && index !== undefined ? PartyState.getMember(index) : null;
+    const skills = member && typeof Skills !== 'undefined' ? Skills.forMember(member) : [];
+    const sheetOpen = PartyState.getSheetIndex() !== null;
+    skillPanel.className = 'party-skill-panel' + (skills.length && !sheetOpen ? ' visible' : '');
+    if (!skills.length || sheetOpen) return;
+    const first = member.character.identity.name.split(' ')[0];
+    skillPanel.appendChild(el('div', 'party-skill-title', I18n.t('skill.panel.title', { name: first })));
+    const fallen = member.character.progress.hp <= 0;
+    const fighting = typeof Turns !== 'undefined' && Turns.isActive();
+    for (const sk of skills) {
+      const card = el('button', 'party-skill-card');
+      card.setAttribute('type', 'button');
+      card.setAttribute('title', sk.description);
+      card.disabled = fallen || fighting;
+      card.appendChild(el('span', 'party-skill-icon', sk.icon));
+      const body = el('span', 'party-skill-body');
+      body.appendChild(el('span', 'party-skill-name', sk.name));
+      body.appendChild(el('span', 'party-skill-desc', sk.description));
+      card.appendChild(body);
+      card.appendChild(el('span', 'party-skill-free', I18n.t('skill.free')));
+      card.addEventListener('click', ev => { if (ev && ev.stopPropagation) ev.stopPropagation(); Skills.use(index, sk.id); });
+      skillPanel.appendChild(card);
     }
   }
 

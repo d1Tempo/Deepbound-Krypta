@@ -955,6 +955,19 @@ body.player-gui .workspace {
 .party-spell-option:hover:not(:disabled), .party-spell-option:focus-visible { border-color: #8f8aff; background: #25254f; color: #fff; }
 .party-spell-option:disabled { opacity: 0.4; cursor: not-allowed; }
 
+/* Habilidades de classe (ladino): não são magias, então o visual é outro: pergaminho amarelado, ícone redondo e etiqueta "sem custo" */
+.party-skill-panel { display: none; margin-top: 8px; padding: 8px 10px; border: 1px solid #6b5426; border-radius: 4px 12px 4px 12px; background: linear-gradient(to bottom, #2a2110, #1d170b); }
+.party-skill-panel.visible { display: block; }
+.party-skill-title { margin-bottom: 6px; font-family: 'IM Fell English', Georgia, serif; font-size: 1.1rem; color: #e6cf95; }
+.party-skill-card { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border: 1px solid #5b4720; border-radius: 4px; background: rgba(0, 0, 0, 0.25); color: #eadcb4; text-align: left; cursor: pointer; }
+.party-skill-card:hover:not(:disabled), .party-skill-card:focus-visible { border-color: #d9b24a; background: rgba(217, 178, 74, 0.12); color: #fff; }
+.party-skill-card:disabled { opacity: 0.45; cursor: not-allowed; }
+.party-skill-icon { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #b8902c; background: #3a2c12; font-size: 1.1rem; }
+.party-skill-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.party-skill-name { font-size: 0.86rem; font-weight: 700; color: #f0dca0; }
+.party-skill-desc { font-size: 0.72rem; line-height: 1.25; color: #b3a275; }
+.party-skill-free { flex: 0 0 auto; padding: 1px 7px; border: 1px solid #6a8a3a; border-radius: 9px; font-size: 0.66rem; letter-spacing: 0.04em; text-transform: uppercase; color: #b9d98a; }
+
 /* Veneno (Etapa 5): cartão esverdeado e a caveira no canto */
 .party-slot.poisoned { box-shadow: inset 0 0 0 1px #4fae4a, 0 0 8px rgba(80, 200, 80, 0.35); }
 .party-poison-tag { position: absolute; left: 5px; bottom: 5px; z-index: 6; padding: 0 4px; border-radius: 4px; background: rgba(10, 40, 12, 0.85);

@@ -44,6 +44,20 @@ const MagicSight = (function () {
     return Boolean(d && !d.discoveredSecret && d.anim < 0.99);
   }
 
+  // Passagem achada pelo ladino (Skills): fechada e marcada. Cintila em dourado, baixinho, sem precisar da visão mágica.
+  function isFoundCell(x, y) {
+    const d = isSecretDoorCell(x, y) ? getDoor(x, y) : null;
+    return Boolean(d && d.found && !d.discoveredSecret && d.anim < 0.99);
+  }
+  function hasFound() {
+    for (const key in doors) { const d = doors[key]; if (d && d.isSecret && d.found && !d.discoveredSecret && d.anim < 0.99) return true; }
+    return false;
+  }
+  // Liga ou desliga o cintilar das passagens achadas.
+  function refresh() {
+    if (hasFound()) start(); else paint();
+  }
+
   // Lança a visão. Devolve { passages } com quantas passagens ocultas existem no mapa; se não há nenhuma, não liga (o pergaminho
   // não se gasta).
   function cast() {
@@ -65,8 +79,9 @@ const MagicSight = (function () {
   function beginFrame() { anchors = []; }
   // pts: os 4 cantos da face na tela ({ sx, sy }); scale: 1 perto, menor longe.
   function addAnchor(pts, mx, my, face, scale) {
-    if (!isActive() || !isHiddenCell(mx, my)) return;
-    anchors.push({ pts, mx, my, face, scale: scale === undefined ? 1 : scale });
+    const magic = isActive() && isHiddenCell(mx, my);
+    if (!magic && !isFoundCell(mx, my)) return;
+    anchors.push({ pts, mx, my, face, scale: scale === undefined ? 1 : scale, found: !magic });
   }
   function anchorCount() { return anchors.length; }
 
@@ -85,7 +100,7 @@ const MagicSight = (function () {
   // As estrelinhas de uma âncora: posição na tela, tamanho e fase (para cintilar fora de compasso).
   function sparklesOf(a) {
     const list = [];
-    const n = Math.max(3, Math.round(SPARKLES_PER_FACE * Math.min(1, 0.5 + a.scale)));
+    const n = Math.max(3, Math.round((a.found ? 6 : SPARKLES_PER_FACE) * Math.min(1, 0.5 + a.scale)));
     for (let i = 0; i < n; i++) {
       const u = 0.1 + 0.8 * hash(a.mx, a.my, a.face, i * 3 + 1);
       const v = 0.12 + 0.76 * hash(a.mx, a.my, a.face, i * 3 + 2);
@@ -95,14 +110,14 @@ const MagicSight = (function () {
     return list;
   }
 
-  function star(c, x, y, size, alpha) {
-    // brilho suave e uma estrela de 4 pontas, lilás com o centro branco
+  function star(c, x, y, size, alpha, gold) {
+    // brilho suave e uma estrela de 4 pontas: lilás com o centro branco (visão mágica) ou dourada (passagem achada pelo ladino)
     const g = c.createRadialGradient(x, y, 0, x, y, size * 2.2);
-    g.addColorStop(0, 'rgba(235, 215, 255, ' + (0.55 * alpha).toFixed(3) + ')');
-    g.addColorStop(1, 'rgba(160, 100, 255, 0)');
+    g.addColorStop(0, gold ? 'rgba(255, 232, 160, ' + (0.55 * alpha).toFixed(3) + ')' : 'rgba(235, 215, 255, ' + (0.55 * alpha).toFixed(3) + ')');
+    g.addColorStop(1, gold ? 'rgba(220, 160, 40, 0)' : 'rgba(160, 100, 255, 0)');
     c.fillStyle = g;
     c.beginPath(); c.arc(x, y, size * 2.2, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(248, 238, 255, ' + alpha.toFixed(3) + ')';
+    c.fillStyle = gold ? 'rgba(255, 246, 214, ' + alpha.toFixed(3) + ')' : 'rgba(248, 238, 255, ' + alpha.toFixed(3) + ')';
     c.beginPath();
     c.moveTo(x, y - size); c.lineTo(x + size * 0.22, y - size * 0.22); c.lineTo(x + size, y); c.lineTo(x + size * 0.22, y + size * 0.22);
     c.lineTo(x, y + size); c.lineTo(x - size * 0.22, y + size * 0.22); c.lineTo(x - size, y); c.lineTo(x - size * 0.22, y - size * 0.22);
@@ -113,7 +128,7 @@ const MagicSight = (function () {
   function drawOn(c, W, H, now) {
     c.clearRect(0, 0, W, H);
     const k = strength();
-    if (k <= 0) return 0;
+    if (k <= 0) return drawFound(c, now);
     // vinheta púrpura: transparente no centro, púrpura nas bordas, pulsando bem devagar (cerca de 6 s por ciclo)
     const pulse = 0.5 + 0.5 * Math.sin(now / 6000 * Math.PI * 2);
     const edge = (0.42 + 0.12 * pulse) * k;
@@ -128,9 +143,24 @@ const MagicSight = (function () {
     for (const a of anchors) {
       for (const s of sparklesOf(a)) {
         const wave = 0.5 + 0.5 * Math.sin(now / 1000 * (1.3 + 0.5 * (s.phase % 1)) + s.phase);
-        const alpha = Math.pow(wave, 1.3) * k;
+        const alpha = Math.pow(wave, 1.3) * (a.found ? 0.8 : k);
         if (alpha < 0.04) continue;
-        star(c, s.x, s.y, s.size, alpha);
+        star(c, s.x, s.y, s.size, alpha, a.found);
+        drawn++;
+      }
+    }
+    return drawn;
+  }
+  // Sem a visão mágica: só as passagens achadas pelo ladino, em dourado.
+  function drawFound(c, now) {
+    let drawn = 0;
+    for (const a of anchors) {
+      if (!a.found) continue;
+      for (const s of sparklesOf(a)) {
+        const wave = 0.5 + 0.5 * Math.sin(now / 1000 * (1.1 + 0.4 * (s.phase % 1)) + s.phase);
+        const alpha = Math.pow(wave, 1.3) * 0.8;
+        if (alpha < 0.04) continue;
+        star(c, s.x, s.y, s.size, alpha, true);
         drawn++;
       }
     }
@@ -152,7 +182,7 @@ const MagicSight = (function () {
     if (!ctx) return 0;
     if (overlay.width !== fpCanvas.width || overlay.height !== fpCanvas.height) { overlay.width = fpCanvas.width; overlay.height = fpCanvas.height; }
     const n = drawOn(ctx, overlay.width, overlay.height, clock());
-    if (!isActive() && timer !== null) { clearInterval(timer); timer = null; }
+    if (!isActive() && !hasFound() && timer !== null) { clearInterval(timer); timer = null; }
     return n;
   }
   function start() {
@@ -161,6 +191,6 @@ const MagicSight = (function () {
     paint();
   }
 
-  return { DURATION_STEPS, FADE_STEPS, cast, stop, isActive, strength, stepsUsed, hiddenDoors, isHiddenCell, beginFrame, addAnchor, anchorCount, sparklesOf, drawOn, paint,
+  return { DURATION_STEPS, FADE_STEPS, cast, stop, isActive, strength, stepsUsed, hiddenDoors, isHiddenCell, isFoundCell, hasFound, refresh, beginFrame, addAnchor, anchorCount, sparklesOf, drawOn, paint,
     setClock: fn => { clock = fn; } };
 })();

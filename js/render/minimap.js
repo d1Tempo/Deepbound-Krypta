@@ -49,6 +49,10 @@ function renderMinimapOnTarget(targetCanvas, miniCtx) {
         if (door && door.isSecret && !door.discoveredSecret && !revealAllCheat) {
           miniCtx.fillStyle = isDimmed ? '#1e2530' : '#384252';
           miniCtx.fillRect(px, py, cellSize, cellSize);
+          if (door.found) {      // achada pelo ladino: um ponto dourado marca a passagem (ainda emperrada)
+            miniCtx.fillStyle = '#f2cc60';
+            miniCtx.fillRect(px + cellSize * 0.3, py + cellSize * 0.3, cellSize * 0.4, cellSize * 0.4);
+          }
           continue;
         }
         miniCtx.fillStyle = isDimmed ? '#0a0f16' : '#111924';
