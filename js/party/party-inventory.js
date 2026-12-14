@@ -107,6 +107,7 @@ const PartyInventory = (function () {
       if (hasSpace(i)) {
         bag(i).push(ref);
         finish();
+        if (typeof Sfx !== 'undefined') Sfx.play('coin');
         return { ok: true, memberIndex: i };
       }
     }
@@ -126,6 +127,7 @@ const PartyInventory = (function () {
       if (current + n > coin.maxStack) return { ok: false, reason: 'coin_limit' };
       b[at] = { id: COIN_ID, count: current + n };
       finish();
+      if (typeof Sfx !== 'undefined') Sfx.play('coin');
       return { ok: true, memberIndex: holder };
     }
     if (n > coin.maxStack) return { ok: false, reason: 'coin_limit' };
@@ -400,6 +402,11 @@ const PartyInventory = (function () {
     if (ref && typeof ref === 'object' && Number.isInteger(ref.count) && ref.count > 1) inv[bagSlot] = { id: item.id, count: ref.count - 1 };
     else inv.splice(bagSlot, 1);
     finish();
+    if (typeof Sfx !== 'undefined') {                 // som de beber, comer ou ler (a magia de ataque do pergaminho já tem o dela)
+      if (item.type === 'potion') Sfx.play('drink_potion');
+      else if (item.type === 'food') Sfx.play('eat');
+      else if (cast && !cast.result.silent) Sfx.play('scroll_read');
+    }
     if (cast) return Object.assign({ ok: true, itemId: item.id }, cast.result);
     return { ok: true, kind: e.kind === 'heal' ? 'hp' : (e.kind === 'cure_poison' ? 'poison' : 'fp'), amount, itemId: item.id };
   }

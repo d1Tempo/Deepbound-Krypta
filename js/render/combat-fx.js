@@ -341,8 +341,13 @@ const CombatFx = (function () {
     raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(frame) : setTimeout(frame, 33);
   }
 
+  // Som de cada efeito (ids do catálogo js/core/sfx-catalog.js): o sangue e o vento dependem de quem atacou.
+  const SOUND = { blood: { party: 'impact_on_enemy', enemy: 'impact_on_party' }, wind: { party: 'miss_by_party', enemy: 'miss_by_enemy' }, venom: 'venom_splash',
+    arcane: 'spell_arcane', fire: 'spell_fire', ice: 'spell_ice', lightning: 'spell_lightning', holy: 'spell_holy' };
   function play(kind, opts) {
     if (!DURATION[kind]) return null;
+    const snd = SOUND[kind];
+    if (snd && typeof Sfx !== 'undefined') Sfx.play(typeof snd === 'string' ? snd : snd[opts && opts.from === 'party' ? 'party' : 'enemy']);
     const o = opts || {};
     const fx = { kind, start: clock(), from: o.from === 'party' ? 'party' : 'enemy', ox: o.ox, oy: o.oy, targets: o.targets || null, big: Boolean(o.big), seed: seedCounter++ };
     active.push(fx);

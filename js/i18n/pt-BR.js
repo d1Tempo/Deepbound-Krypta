@@ -125,6 +125,8 @@ I18n.register('pt-BR', {
   "turn.enemyTurn": 'Aguarde: é a vez dos inimigos.',
   "turn.lost": '{name} hesitou e perdeu a vez!',
   "turn.passed": '{name} passou a vez.',
+  "audio.muted": 'Som desligado (tecla M para ligar).',
+  "audio.unmuted": 'Som ligado.',
   "turn.flee": 'Fugir',
   "turn.flee.title": 'Tentar escapar da batalha (os inimigos podem perseguir)',
   "turn.flee.blocked": 'Não há para onde recuar: a equipe está encurralada!',

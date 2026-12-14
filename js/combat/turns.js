@@ -68,6 +68,7 @@ const Turns = (function () {
     order = rolled; pos = 0; active = true; phase = 'idle'; current = null; fighters = foes.map(e => e.typeId);
     lastTick = clock();
     if (typeof PartyState.setBattle === 'function') PartyState.setBattle(true);     // em batalha não se troca a formação
+    if (typeof Sfx !== 'undefined') Sfx.play('battle_start');
     toast(I18n.t('turn.start'), 'danger');
     beginTurn();
     if (active && typeof setInterval === 'function' && timer === null) timer = setInterval(() => tick(clock()), TICK_MS);
@@ -190,6 +191,7 @@ const Turns = (function () {
     active = false; phase = 'idle'; current = null; order = [];
     if (timer !== null && typeof clearInterval === 'function') clearInterval(timer);
     timer = null;
+    if (typeof Sfx !== 'undefined') Sfx.play('flee');
     toast(I18n.t('turn.flee.success'), 'info');
     if (typeof tryMoveTo === 'function') tryMoveTo(spot.x, spot.y);
     notify();
@@ -227,6 +229,7 @@ const Turns = (function () {
     const p = { enemy: enemyName, name: nameOf(m) };
     toast(I18n.t(crit ? 'enemy.hit.crit' : 'enemy.hit', p) + ' ' + I18n.t('enemy.wound.' + sev, p), 'danger');
     for (const fn of hitListeners) fn(index, true);
+    if (typeof Sfx !== 'undefined') { if (crit) Sfx.play('impact_crit'); if (prog.hp === 0) Sfx.play('party_fall'); }
     if (prog.hp === 0) toast(I18n.t('combat.fallen', p), 'danger');
   }
   function act(now) {
@@ -301,9 +304,11 @@ const Turns = (function () {
         if (c) coins += c[0] + Math.floor(rng() * (c[1] - c[0] + 1));
       }
       if (coins > 0) PartyInventory.receiveCoin(coins);
+      if (typeof Sfx !== 'undefined') Sfx.play('victory');
       toast(I18n.t('combat.victory'), 'success');
       if (coins > 0) toast(I18n.t('combat.victory.coins', { n: coins }), 'success');
     } else {
+      if (typeof Sfx !== 'undefined') Sfx.play('defeat');
       toast(I18n.t('combat.defeat.toast'), 'danger');
     }
     notify();

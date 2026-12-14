@@ -35,6 +35,7 @@ const Poison = (function () {
     m.character.progress.poison = false;
     delete counters[nameOf(m)];
     PartyState.touch();
+    if (typeof Sfx !== 'undefined') Sfx.play('poison_cured');
     toast(I18n.tg('poison.cured.' + (how === 'cleric' ? 'cleric' : 'antidote'), genderOf(m), { name: nameOf(m) }), 'success');
     return true;
   }
@@ -53,6 +54,7 @@ const Poison = (function () {
     const prog = m.character.progress;
     prog.hp = Math.max(0, prog.hp - 1);
     PartyState.touch();
+    if (typeof Sfx !== 'undefined') Sfx.play('poison_tick');
     toast(I18n.t('poison.hurt', { name: nameOf(m) }), 'danger');
     if (prog.hp === 0) toast(I18n.t('combat.fallen', { name: nameOf(m) }), 'danger');
     return { hurt: true, down: prog.hp === 0 };
@@ -71,6 +73,7 @@ const Poison = (function () {
         counters[key] -= STEPS_PER_HP;
         if (prog.hp > 1) { prog.hp -= 1; lost = true; changed = true; }
       }
+      if (lost && typeof Sfx !== 'undefined') Sfx.play('poison_tick');
       if (lost) toast(I18n.t('poison.hurt', { name: nameOf(m) }), 'danger');
     });
     if (changed) PartyState.touch();

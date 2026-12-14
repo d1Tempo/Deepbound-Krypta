@@ -81,6 +81,7 @@ const Combat = (function () {
     Enemies.setTarget(target);
     const p = { name: nameOf(member), enemy: type.name, weapon: prof.weapon ? prof.weapon.name : '' };
 
+    if (typeof Sfx !== 'undefined') Sfx.play(prof.unarmed ? 'swing_unarmed' : ({ arrow: 'bow_shot', bolt: 'crossbow_shot', sling_bullet: 'sling_shot' }[prof.ammoType] || 'swing_melee'));
     let killed = false, wear = null, ammoLeft = null;
     if (prof.ammoType) ammoLeft = PartyInventory.spendAmmo(memberIndex, prof.ammoType).left;   // o disparo gasta a munição, acertando ou não
     if (res.hit) {
@@ -106,7 +107,8 @@ const Combat = (function () {
       toast(I18n.t(res.fumble ? 'combat.miss.fumble' : 'combat.miss', p), 'info');
     }
     if (ammoLeft === 0) toast(I18n.t('combat.ammo.last', p), 'warn');
-    if (wear && wear.broken) toast(I18n.t('combat.weapon.broke', p), 'danger');
+    if (res.hit && res.crit && typeof Sfx !== 'undefined') Sfx.play('impact_crit');
+    if (wear && wear.broken) { if (typeof Sfx !== 'undefined') Sfx.play('weapon_break'); toast(I18n.t('combat.weapon.broke', p), 'danger'); }
     else if (wear && wear.low) toast(I18n.t('combat.weapon.low', p), 'warn');
 
     const result = { ok: true, hit: res.hit, crit: res.crit, fumble: res.fumble, killed, damage: res.damage, enemyId: target.id, weaponBroken: Boolean(wear && wear.broken), ammoLeft };
@@ -216,6 +218,7 @@ const Combat = (function () {
     prog.hp += amount;
     const cured = typeof Poison !== 'undefined' ? Poison.cure(targetIndex, 'cleric') : false;
     PartyState.touch();
+    if (typeof Sfx !== 'undefined') Sfx.play('spell_heal');
     toast(I18n.t(amount > 0 ? 'spell.heal' : 'spell.heal.cure', { name: nameOf(member), spell: spell.name, target: nameOf(target) }), 'success');
     const result = { ok: true, spell: spellId, amount, curedPoison: cured, targetIndex, kind: 'heal_spell' };
     for (const fn of listeners) fn(memberIndex, result);
