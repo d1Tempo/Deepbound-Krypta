@@ -130,7 +130,7 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
 
   // barra de vida: só quando está ferido ou é o alvo (sem números)
   if (enemy.hp < type.hp || Enemies.getTarget() === enemy) {
-    const bw = r.frameW * 0.34, bh = Math.max(3, r.frameH * 0.026), bx = r.cx - bw / 2, by = r.footY - figH - r.frameH * 0.04;
+    const bw = r.frameW * 0.34, bh = Math.max(3, r.frameH * 0.026), bx = r.cx - bw / 2, by = r.footY - figH - r.frameH * 0.09;
     fpCtx.save();
     fpCtx.fillStyle = 'rgba(8, 10, 14, 0.85)';
     fpCtx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
