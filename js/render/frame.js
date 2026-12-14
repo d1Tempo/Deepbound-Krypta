@@ -16,6 +16,7 @@ function updateAll() {
   document.getElementById('stepCounter').textContent = `Passos: ${player.steps}`;
   document.getElementById('zoneLabel').textContent = getZoneName(player.x, player.y);
 
+  if (typeof SeedShare !== 'undefined') SeedShare.refresh();
   updateCompassHUD();
   renderMinimap();
   renderFirstPerson();

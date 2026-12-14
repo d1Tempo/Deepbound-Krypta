@@ -14,6 +14,7 @@ const UiActions = (function () {
     teleportNearGoal: () => teleportNearGoal(),
     resetGame: () => resetGame(),
     toggleGuiMode: () => toggleGuiMode(),
+    copySeed: () => SeedShare.copy(),
     closeEnchantedMapView: () => closeEnchantedMapView()
   };
 

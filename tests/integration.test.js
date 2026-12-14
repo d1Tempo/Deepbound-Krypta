@@ -27,6 +27,7 @@ function initFog() {}
 function buildDoorsAndWallButtons() {}
 function generateHeroicCharacter() { return { name: 'Antigo', race: '', vitals: { hp: 1, maxHp: 1, fp: 1, maxFp: 1 }, skills: [] }; }
 function generateProceduralDungeon() { return { grid: [[0]], rooms: [], doorList: [] }; }
+function generateDungeonForGame() { return generateProceduralDungeon(); }
 const document = { getElementById: () => null };
 const doors = {};
 function getDoor() { return null; }

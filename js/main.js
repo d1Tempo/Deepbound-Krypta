@@ -4,7 +4,8 @@
  * (tochas balançando e faíscas do Mapa Encantado). É o ÚLTIMO script carregado.
  */
 
-loadMap(1);
+loadMap(Rng.urlMap() || 1);          // ?seed=N&map=M abre direto o mapa M da partida de semente N
+if (typeof SeedShare !== 'undefined') SeedShare.refresh();
 if (typeof PartyHud !== 'undefined' && PartyHud.bindTurns) PartyHud.bindTurns();   // marca de quem é a vez e flashes de golpe
 if (typeof PartyHud !== 'undefined' && PartyHud.render) PartyHud.render();             // agora que Skills e Turns existem
 if (typeof BattleMood !== 'undefined') BattleMood.init();      // faixa, borda vermelha e som de batalha

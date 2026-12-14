@@ -4,6 +4,20 @@
  * (teleportar perto da saída, revelar mapa).
  */
 
+// A partida atual: a semente e até que mapa a equipe chegou. É o que um salvamento precisa guardar para jogar os mesmos mapas de novo.
+let runHighestMap = 1;
+function getRunInfo() {
+  const seed = Rng.gameSeed();
+  const maps = [];
+  for (let n = 1; n <= runHighestMap; n++) maps.push({ index: n, seed: Rng.mapSeed(seed, n) });
+  return { gameSeed: seed, currentMap: currentMapIndex, mapsReached: runHighestMap, maps };
+}
+// Começa uma partida nova. Com semente, joga os mesmos mapas de novo; sem, sorteia uma semente nova.
+function startRun(seed) {
+  Rng.newGameSeed(seed);
+  loadMap(1);
+}
+
 // opts.fromExit: a equipe veio pela porta de saída da masmorra anterior; chega junto à porta trancada, no corredor que leva à curva.
 function loadMap(mapIndex, opts) {
   currentMapIndex = mapIndex;
@@ -30,12 +44,9 @@ function loadMap(mapIndex, opts) {
   isMapBurning = false;
   syncEnchantedMapModalDOM();
 
-  // O mapa sai da semente da partida + o número do mapa: mesma semente, mesmo mapa (js/core/rng.js). O sorteio dos dados do jogo não muda.
-  if (mapIndex === 1) {                                         // a primeira masmorra não depende de partidas anteriores
-    lastCornerChoice = -1;
-    if (typeof LootRules !== 'undefined') LootRules.resetState();
-  }
-  const generated = Rng.withSeed(Rng.mapSeed(Rng.gameSeed(), currentMapIndex), () => generateProceduralDungeon(currentMapIndex));
+  // O mapa sai da semente da partida + o número do mapa: mesma semente, mesmo mapa (js/core/rng.js, generateDungeonForGame).
+  runHighestMap = mapIndex === 1 ? 1 : Math.max(runHighestMap, mapIndex);
+  const generated = generateDungeonForGame(currentMapIndex);
   dungeonMap = generated.grid;
   currentRooms = generated.rooms;
   if (typeof preloadFloorItemArt === 'function') preloadFloorItemArt();
@@ -74,8 +85,8 @@ function resetGame() {
     PartyState.touch();
   }
   if (typeof LootRules !== 'undefined') LootRules.resetState();   // nova partida: a memória dos tesouros recomeça
-  Rng.newGameSeed();                                              // e a semente da partida é nova
-  loadMap(1);
+  startRun();                                                     // e a semente da partida é nova
+  if (typeof SeedShare !== 'undefined') SeedShare.refresh();
   showToast(`Nova Masmorra gerada: ${currentTheme.name}!`, 'info');
 }
 

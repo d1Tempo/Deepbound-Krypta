@@ -59,7 +59,14 @@ const Rng = (function () {
     }
     return game;
   }
+  // O mapa pedido na URL (?map=3), só 1 a 99; senão 0. Serve para abrir direto o mapa de um problema (junto de ?seed=).
+  function urlMap() {
+    try {
+      if (typeof location !== 'undefined' && location.search) { const v = new URLSearchParams(location.search).get('map'); if (v !== null && /^\d{1,2}$/.test(v) && Number(v) >= 1) return Number(v); }
+    } catch (e) { /* sem URL */ }
+    return 0;
+  }
   function newGameSeed(n) { game = n === undefined ? freshSeed() : u32(n); return game; }
 
-  return { random, int, seed, unseed, isSeeded, withSeed, mapSeed, freshSeed, gameSeed, newGameSeed };
+  return { random, int, seed, unseed, isSeeded, withSeed, mapSeed, freshSeed, gameSeed, newGameSeed, urlMap };
 })();

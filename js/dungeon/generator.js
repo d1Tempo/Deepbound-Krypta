@@ -1692,3 +1692,24 @@ function generateProceduralDungeon(mapIndex) {
   lastGenerationAttempts = 41;
   return generateProceduralDungeonOnce(mapIndex);
 }
+
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// O mapa N de uma partida, reproduzível: sai da semente da partida (js/core/rng.js). Dois pedaços de estado atravessam os mapas (o canto
+// de partida, que não repete o do mapa anterior, e a memória dos tesouros), então, se os mapas anteriores ainda não foram gerados nesta
+// sequência (partida nova, pulo direto para o mapa 3, mesmo mapa de novo), eles são refeitos em silêncio antes: o resultado é sempre o mesmo.
+let dungeonChainSeed = null;     // semente da partida da última sequência
+let dungeonChainMap = 0;         // último mapa gerado nela
+function generateDungeonForGame(mapIndex) {
+  const seed = Rng.gameSeed();
+  const gen = n => Rng.withSeed(Rng.mapSeed(seed, n), () => generateProceduralDungeon(n));
+  if (mapIndex === 1 || dungeonChainSeed !== seed || dungeonChainMap !== mapIndex - 1) {
+    lastCornerChoice = -1;
+    if (typeof LootRules !== 'undefined') LootRules.resetState();
+    for (let n = 1; n < mapIndex; n++) gen(n);
+  }
+  const res = gen(mapIndex);
+  dungeonChainSeed = seed;
+  dungeonChainMap = mapIndex;
+  return res;
+}

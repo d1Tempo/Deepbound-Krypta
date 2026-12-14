@@ -1085,3 +1085,10 @@ body.player-gui .workspace {
 .trap-dart-r { right: -24%; transform: scaleX(-1); animation: dartFromRight 0.55s ease-in forwards; }
 @keyframes dartFromLeft { 0% { left: -24%; opacity: 1; } 100% { left: 46%; opacity: 1; } }
 @keyframes dartFromRight { 0% { right: -24%; opacity: 1; } 100% { right: 46%; opacity: 1; } }
+
+/* Etiqueta da semente: copia semente e mapa para mostrar à equipe de desenvolvimento (js/ui/seed-share.js) */
+header { position: relative; }
+.seed-chip { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-family: Consolas, 'Courier New', monospace; font-size: 0.78rem; letter-spacing: 0.03em;      /* números nítidos: a semente é para ser lida e copiada sem erro */
+  color: #c9b98a; background: rgba(12, 16, 24, 0.7); border: 1px solid rgba(233, 191, 79, 0.35); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+.seed-chip:hover { color: #fff0b0; border-color: rgba(233, 191, 79, 0.8); }
+@media (max-width: 900px) { .seed-chip { position: static; transform: none; } }
