@@ -535,7 +535,7 @@ A chance de o descanso ser interrompido por inimigos depende de onde a equipe es
 
 ## Habilidades de classe (ladino)
 
-Abaixo do painel de magias há o painel de **Habilidades** do personagem selecionado, com outro visual (pergaminho amarelado, ícone redondo e a etiqueta "sem custo"), para deixar claro que **não são magias** e não gastam Fadiga. Código em `js/party/skills.js`.
+Abaixo do painel de magias há o painel de **Habilidades** do personagem selecionado, com outro visual (pergaminho amarelado e ícone redondo), para deixar claro que **não são magias** e não gastam Fadiga. O ladino tem **Procurar passagens secretas** e **Abrir portas e passagens** (abre a porta fechada logo à frente — de Chave de Ferro, de alavanca local ou remota — ou a passagem secreta já achada, sem chave nem alavanca; nunca a porta da Chave de Ouro, nem porta de via única vista do lado errado, nem a de entrada/saída; não funciona em batalha). Código em `js/party/skills.js`.
 
 - **Procurar passagens secretas (Sylvar, ladino; pronta):** examina as paredes que a equipe vê, até 5 casas, e descobre as passagens secretas ainda fechadas. Não há sorteio: achar depende de estar perto e à vista. A passagem achada **cintila em dourado na parede** e ganha **um ponto dourado no minimapa**, mas continua emperrada: abre pela alavanca de sempre, escondida em outro beco. Não funciona durante a batalha.
 - **Armadilhas (próxima etapa):** achar e desarmar armadilhas virão depois, no mesmo painel.

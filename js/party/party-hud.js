@@ -453,7 +453,6 @@ const PartyHud = (function () {
       body.appendChild(el('span', 'party-skill-name', sk.name));
       body.appendChild(el('span', 'party-skill-desc', sk.description));
       card.appendChild(body);
-      card.appendChild(el('span', 'party-skill-free', I18n.t('skill.free')));
       card.addEventListener('click', ev => { if (ev && ev.stopPropagation) ev.stopPropagation(); Skills.use(index, sk.id); });
       skillPanel.appendChild(card);
     }

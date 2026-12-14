@@ -12,6 +12,8 @@ const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/
   'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/skills.js', 'render/magic-sight.js'];
 const source = `
 const toasts = []; function showToast(m, k) { toasts.push({ m, k }); }
+const DIRECTIONS = [{dx:0,dy:-1},{dx:1,dy:0},{dx:0,dy:1},{dx:-1,dy:0}]; const TILE_ENTRANCE_DOOR = 3, TILE_SPECIAL_DOOR = 4;
+function isAnyDoorCell(x, y) { return Boolean(doors[x + ',' + y]); } let anims = 0; function startDoorAnimation() { anims++; } function playDoorSound() {} function updateFogOfWar() {}
 const player = { x: 5, y: 5, dir: 0, steps: 0 };
 let doors = {}; let currentVisibleSet = new Set();
 function getDoor(x, y) { return doors[x + ',' + y]; }
@@ -20,7 +22,7 @@ let battle = false; const Turns = { isActive: () => battle };
 let updates = 0; function updateAll() { updates++; } function renderFirstPerson() {}
 const document = undefined;
 ${files.map(read).join('\n')}
-return { Skills, MagicSight, PartyState, I18n, toasts, player, doors: () => doors, setDoors: d => { doors = d; }, setVisible: s => { currentVisibleSet = s; }, setBattle: b => { battle = b; }, getUpdates: () => updates };`;
+return { getAnims: () => anims, Skills, MagicSight, PartyState, I18n, toasts, player, doors: () => doors, setDoors: d => { doors = d; }, setVisible: s => { currentVisibleSet = s; }, setBattle: b => { battle = b; }, getUpdates: () => updates };`;
 const G = new Function(source)();
 const { Skills, MagicSight, PartyState, I18n, toasts, player } = G;
 let passed = 0; const failures = [];
@@ -32,7 +34,7 @@ const door = (x, y, extra) => Object.assign({ x, y, isSecret: true, found: false
   await PartyState.init();
   const classes = [0, 1, 2, 3].map(i => PartyState.getMember(i).character.identity.class);
   eq('a equipe de teste: guerreiro, clérigo, ladino, mago', classes, ['fighter', 'cleric', 'rogue', 'wizard']);
-  eq('só o ladino tem habilidades de classe', [0, 1, 2, 3].map(i => Skills.forMember(PartyState.getMember(i)).map(s => s.id)), [[], [], ['search_secrets'], []]);
+  eq('só o ladino tem habilidades de classe', [0, 1, 2, 3].map(i => Skills.forMember(PartyState.getMember(i)).map(s => s.id)), [[], [], ['search_secrets', 'pick_lock'], []]);
   check('a habilidade tem nome e descrição de I18n', Skills.get('search_secrets').name === 'Procurar passagens secretas' && /passagens/.test(Skills.get('search_secrets').description));
 
   // passagem à vista e perto: achada, marcada, NÃO aberta
@@ -84,12 +86,33 @@ const door = (x, y, extra) => Object.assign({ x, y, isSecret: true, found: false
   G.setDoors({ '5,3': door(5, 3, { found: true, discoveredSecret: true }) });
   check('depois de aberta e descoberta, a marca some', !MagicSight.hasFound());
 
+  // pick_lock
+  const fp0 = PartyState.getMember(2).character.progress.fp;
+  const pick = () => Skills.use(2, 'pick_lock');
+  player.x = 5; player.y = 5; player.dir = 0; battleOff();
+  function battleOff() { G.setBattle(false); }
+  const d = (extra) => Object.assign({ x: 5, y: 4, type: 2, isSecret: false, open: false, unlocked: false, lockType: null, visualStyle: 'wood' }, extra || {});
+  G.setDoors({}); check('sem porta à frente: recusa', pick().ok === false);
+  G.setDoors({ '5,4': d({ lockType: 'iron', visualStyle: 'iron' }) });
+  check('abre a porta de Chave de Ferro sem chave', pick().ok === true && G.doors()['5,4'].open && G.doors()['5,4'].unlocked && G.getAnims() > 0);
+  check('porta já aberta: recusa', pick().ok === false);
+  G.setDoors({ '5,4': d({ isRemote: true }) }); check('abre porta de alavanca', pick().ok === true && G.doors()['5,4'].open);
+  G.setDoors({ '5,4': d({ lockType: 'gold' }) }); check('porta da Chave de Ouro: recusa', pick().reason === 'gold' && !G.doors()['5,4'].open);
+  G.setDoors({ '5,4': d({ isSecret: true, found: false }) }); check('passagem secreta não achada: recusa', pick().ok === false && !G.doors()['5,4'].open);
+  G.setDoors({ '5,4': d({ isSecret: true, found: true }) }); check('passagem secreta achada abre sem alavanca', pick().ok === true && G.doors()['5,4'].open && G.doors()['5,4'].discoveredSecret);
+  G.setDoors({ '5,4': d({ isOneWay: true, forwardDir: 2 }) }); check('via única do lado errado: recusa', pick().reason === 'oneway');
+  G.setDoors({ '5,4': d({ isOneWay: true, forwardDir: 0 }) }); check('via única do lado certo: abre', pick().ok === true);
+  G.setDoors({ '5,4': d({ type: 3 }) }); check('porta de entrada: recusa', pick().ok === false);
+  G.setDoors({ '5,4': d({ type: 4 }) }); check('porta de saída: recusa', pick().ok === false);
+  G.setDoors({ '5,4': d() }); G.setBattle(true); check('em batalha: recusa', pick().ok === false && !G.doors()['5,4'].open); G.setBattle(false);
+  check('abrir porta não gasta Fadiga', PartyState.getMember(2).character.progress.fp === fp0);
+
   // arquivos: minimapa, HUD, CSS, textos, ordem de carga
   check('minimapa marca a passagem achada com um ponto dourado', /door\.found/.test(read('render/minimap.js')));
   const hud = read('party/party-hud.js'), css = fs.readFileSync(path.join(base, 'css/party.css'), 'utf8');
-  check('HUD: painel de habilidades (outro layout, sem relação com as magias)', /renderSkillPanel/.test(hud) && /party-skill-card/.test(hud) && /party-skill-free/.test(hud) && !/Fadiga.*skill/.test(hud));
+  check('HUD: painel de habilidades (outro layout, sem relação com as magias)', /renderSkillPanel/.test(hud) && /party-skill-card/.test(hud) && !/Fadiga.*skill/.test(hud));
   check('CSS do painel de habilidades (pergaminho) existe e é diferente do das magias', /\.party-skill-panel\.visible/.test(css) && /\.party-skill-card/.test(css) && /\.party-skill-icon/.test(css));
-  for (const k of ['skill.panel.title', 'skill.free', 'skill.search_secrets', 'skill.search_secrets.desc', 'skill.search.found', 'skill.search.found.many', 'skill.search.none', 'skill.notNow']) check('texto ' + k, I18n.t(k) !== k);
+  for (const k of ['skill.panel.title', 'skill.pick_lock', 'skill.pick_lock.desc', 'skill.open.none', 'skill.open.already', 'skill.open.gold', 'skill.open.oneway', 'skill.open.lock', 'skill.open.door', 'skill.open.secret', 'skill.search_secrets', 'skill.search_secrets.desc', 'skill.search.found', 'skill.search.found.many', 'skill.search.none', 'skill.notNow']) check('texto ' + k, I18n.t(k) !== k);
   const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8');
   check('index.html carrega skills.js depois do party-hud e do magic-sight', html.indexOf('party/skills.js') > html.indexOf('party/party-hud.js') && html.indexOf('party/skills.js') > html.indexOf('render/magic-sight.js'));
   console.log(`  Testes das habilidades aprovados: ${passed} | falhas: ${failures.length}`);

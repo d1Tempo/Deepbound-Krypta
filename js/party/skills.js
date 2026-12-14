@@ -5,13 +5,17 @@
  *                   passagens secretas que ainda estão fechadas. A passagem descoberta fica MARCADA (cintila em dourado na parede e
  *                   aparece com um ponto no minimapa), mas continua emperrada: abre pela alavanca de sempre, escondida em outro beco.
  *                   Não funciona durante a batalha. Não há sorteio: achar depende só de estar perto e à vista.
+ *   pick_lock       Abrir portas e passagens: abre a porta fechada logo à frente (trancada com a Chave de Ferro, de alavanca local ou remota)
+ *                   ou a passagem secreta que o ladino já achou, sem chave e sem alavanca. NÃO abre a porta da Chave de Ouro, as portas de
+ *                   via única vistas do lado errado, nem a de entrada ou de saída da masmorra. Não gasta a chave. Não funciona em batalha.
  * (As armadilhas virão depois: "disarm"/"detect_traps".)
  * O nome e a descrição vêm de I18n (skill.<id>, skill.<id>.desc). Depende de PartyState, I18n, Turns (opcional) e do mapa (doors, currentVisibleSet).
  */
 const Skills = (function () {
   const RANGE = 5;
   const LIST = [
-    { id: 'search_secrets', icon: '🔍', classes: ['rogue'] }
+    { id: 'search_secrets', icon: '🔍', classes: ['rogue'] },
+    { id: 'pick_lock', icon: '🗝️', classes: ['rogue'] }
   ];
   const byId = {};
   for (const s of LIST) {
@@ -60,6 +64,39 @@ const Skills = (function () {
     return { ok: true, found: found.length };
   }
 
+  // A porta (ou passagem) fechada logo à frente da equipe, ou null.
+  function doorAhead() {
+    const d = DIRECTIONS[player.dir];
+    const x = player.x + d.dx, y = player.y + d.dy;
+    if (typeof isAnyDoorCell !== 'function' || !isAnyDoorCell(x, y)) return null;
+    return getDoor(x, y) || null;
+  }
+
+  function pickLock(memberIndex) {
+    const member = PartyState.getMember(memberIndex);
+    const name = firstName(member);
+    const door = doorAhead();
+    const say = (key, kind) => { toast(I18n.t(key, { name }), kind || 'info'); };
+    const secretUnknown = door && door.isSecret && !door.found && !door.discoveredSecret && !door.open;
+    if (!door || secretUnknown) { say('skill.open.none'); return { ok: false, reason: 'none' }; }
+    if (door.type === TILE_ENTRANCE_DOOR || door.type === TILE_SPECIAL_DOOR) { say('skill.open.none'); return { ok: false, reason: 'none' }; }
+    if (door.open) { say('skill.open.already'); return { ok: false, reason: 'already' }; }
+    if (door.lockType === 'gold') { say('skill.open.gold', 'warn'); return { ok: false, reason: 'gold' }; }
+    if (door.isOneWay) {
+      const f = DIRECTIONS[door.forwardDir];
+      if (player.x === door.x + f.dx && player.y === door.y + f.dy) { say('skill.open.oneway', 'warn'); return { ok: false, reason: 'oneway' }; }
+    }
+    door.unlocked = true;
+    door.open = true;
+    if (door.isSecret) door.discoveredSecret = true;
+    if (typeof playDoorSound === 'function') playDoorSound(door.visualStyle === 'iron' ? 'iron' : 'wood');
+    say(door.isSecret ? 'skill.open.secret' : (door.lockType === 'iron' ? 'skill.open.lock' : 'skill.open.door'), 'success');
+    if (typeof startDoorAnimation === 'function') startDoorAnimation();
+    if (typeof updateFogOfWar === 'function') updateFogOfWar();
+    if (typeof updateAll === 'function') updateAll();
+    return { ok: true, opened: door };
+  }
+
   // Usa a habilidade de um personagem. Devolve { ok, reason?, found? }.
   function use(memberIndex, id) {
     const member = PartyState.getMember(memberIndex);
@@ -67,8 +104,9 @@ const Skills = (function () {
     if (member.character.progress.hp <= 0) { toast(I18n.t('combat.fallen.cant', { name: member.character.identity.name }), 'info'); return { ok: false, reason: 'down' }; }
     if (typeof Turns !== 'undefined' && Turns.isActive()) { toast(I18n.t('skill.notNow'), 'warn'); return { ok: false, reason: 'battle' }; }
     if (id === 'search_secrets') return search(memberIndex);
+    if (id === 'pick_lock') return pickLock(memberIndex);
     return { ok: false, reason: 'unknown' };
   }
 
-  return { RANGE, has, get, all, forMember, nearbySecrets, use };
+  return { RANGE, has, get, all, forMember, nearbySecrets, doorAhead, use };
 })();
