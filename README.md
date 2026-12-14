@@ -502,7 +502,7 @@ Para ter backup online, crie um repositório no GitHub e siga as instruções qu
 ## Estado atual (em relação ao documento de design)
 
 Existe: geração procedural 36x36, portas, alavancas, portas secretas, chaves de ferro/ouro,
-Mapa Encantado, Fog of War com linha de visão, renderizador 3D com texturas, minimapa,
+Mapa Encantado (mostra só o que a equipe já viu, sem revelar nada), Fog of War com linha de visão, renderizador 3D com texturas, minimapa,
 bússola, inventário (20 slots), dobrões de ouro (sorteio por mapa, coleta por clique, pilha no
 inventário, limite de 99), ficha do personagem (raça, Vida, Fadiga, 6 habilidades).
 

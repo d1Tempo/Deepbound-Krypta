@@ -1,7 +1,7 @@
 /**
  * js/world/fog.js
  * Fog of War com linha de visão estrita (LOS): grade de exploração, células visíveis,
- * revelação do Mapa Encantado.
+ * O Mapa Encantado NÃO revela nada: só mostra o que a equipe já viu.
  */
 
 const FOG_UNSEEN = 0;
@@ -166,45 +166,4 @@ function updateFogOfWar() {
   }
   const pct = totalPassable > 0 ? Math.round((discoveredPassable / totalPassable) * 100) : 0;
   document.getElementById('exploreBadge').textContent = `Explorado: ${pct}%`;
-}
-
-function revealHalfDungeonFromEnchantedMap() {
-  // O Mapa Encantado já vem com metade (50%) da masmorra desvendada!
-  const passableCells = [];
-  for (let y = 0; y < MAP_SIZE; y++) {
-    for (let x = 0; x < MAP_SIZE; x++) {
-      if (!isSolidWall(x, y) && dungeonMap[y][x] !== TILE_ENTRANCE_DOOR && !isClosedSecretDoor(x, y)) {
-        passableCells.push({ x, y });
-      }
-    }
-  }
-
-  const targetRevealCount = Math.ceil(passableCells.length * 0.5);
-  let revealedCount = 0;
-  for (const c of passableCells) {
-    if (fogGrid[c.y][c.x] !== FOG_UNSEEN) {
-      revealedCount++;
-    }
-  }
-
-  // Prioriza desvendar células ainda ocultas para que o jogador ganhe de imediato metade do mapa revelado
-  for (const c of passableCells) {
-    if (revealedCount >= targetRevealCount && fogGrid[c.y][c.x] !== FOG_UNSEEN) continue;
-    if (fogGrid[c.y][c.x] === FOG_UNSEEN) {
-      fogGrid[c.y][c.x] = FOG_EXPLORED;
-      revealedCount++;
-    }
-    // Revela também as paredes adjacentes às áreas mapeadas (sem revelar passagens secretas fechadas)
-    for (const d of DIRECTIONS) {
-      const wx = c.x + d.dx;
-      const wy = c.y + d.dy;
-      if (wx < 0 || wx >= MAP_SIZE || wy < 0 || wy >= MAP_SIZE) continue;
-      if (fogGrid[wy][wx] === FOG_UNSEEN && (isSolidWall(wx, wy) || isAnyDoorCell(wx, wy))) {
-        fogGrid[wy][wx] = FOG_EXPLORED;
-      }
-    }
-    if (revealedCount >= Math.max(targetRevealCount, Math.min(passableCells.length, revealedCount))) {
-      if (revealedCount >= targetRevealCount) break;
-    }
-  }
 }

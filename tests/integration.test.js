@@ -17,7 +17,7 @@ const toasts = [];
 function showToast(msg, kind) { toasts.push({ msg, kind }); }
 const calls = { inventoryHud: 0, reveal: 0, fog: 0, loadMapArgs: [] };
 function updateInventoryHUD() { calls.inventoryHud++; }
-function revealHalfDungeonFromEnchantedMap() { calls.reveal++; }
+function revealHalfDungeonFromEnchantedMap() { calls.reveal++; }      // não deve mais ser chamada
 function updateFogOfWar() { calls.fog++; }
 function updateAll() {}
 function renderMinimap() {}
@@ -79,7 +79,8 @@ const door = (lock) => ({ type: 2, x: 5, y: 5, lockType: lock, unlocked: false, 
   const map = key('map', 'Mapa Encantado');
   const revealsBefore = calls.reveal;
   g.collectKeyByClick(map);
-  eq('Mapa vai para a bolsa do selecionado e revela metade da masmorra', [map.collected, ids(1).includes('enchanted_map'), player.hasEnchantedMap, calls.reveal - revealsBefore], [true, true, true, 1]);
+  eq('Mapa vai para a bolsa do selecionado e NÃO revela nada da masmorra', [map.collected, ids(1).includes('enchanted_map'), player.hasEnchantedMap, calls.reveal - revealsBefore], [true, true, true, 0]);
+  check('o aviso do Mapa não promete mais metade da masmorra', toasts.some(t => /Mapa Encantado/.test(t.msg)) && !toasts.some(t => /metade da masmorra/.test(t.msg)));
   g.collectKeyByClick(iron);
   eq('chave já pega não duplica', ids(1).filter(x => x === 'key_iron').length, 1);
   PartyState.select(3);

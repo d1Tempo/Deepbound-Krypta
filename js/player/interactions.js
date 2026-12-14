@@ -55,9 +55,7 @@ function collectKeyByClick(k) {
   } else if (k.type === 'gold') {
     showToast(`🔑 ${who} pegou a Chave de Ouro do chão e a guardou na bolsa.`, 'warn');
   } else if (k.type === 'map') {
-    revealHalfDungeonFromEnchantedMap();
-    updateFogOfWar();
-    showToast(`📜 ${who} pegou o Mapa Encantado (com metade da masmorra desvendada)! Clique nele na bolsa para abri-lo.`, 'portal');
+    showToast(`📜 ${who} pegou o Mapa Encantado! Ele registra o que a equipe já explorou. Clique nele na bolsa para abri-lo.`, 'portal');
   }
   updateInventoryHUD();
 }
