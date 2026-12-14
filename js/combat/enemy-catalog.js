@@ -28,7 +28,8 @@ const EnemyCatalog = (function () {
     { id: 'giant_spider', name: 'Aranha Gigante', ac: 14, hp: 26, attackBonus: 5, damage: '1d8', damageBonus: 3, dex: 16, coins: [4, 8], scale: 1.2, size: 4,
       figure: { w: 0.9, h: 0.62 }, poison: { dc: 11 }, vulnerable: ['fire'], resistant: [],
       idle:   { file: 'assets/enemies/giant_spider_idle.png',   frames: 10, fps: 8, loop: true },
-      attack: { file: 'assets/enemies/giant_spider_attack.png', frames: 10, fps: 15, loop: false, impact: 4 } }
+      attack: { file: 'assets/enemies/giant_spider_attack.png', frames: 10, fps: 15, loop: false, impact: 4 },
+      death:  { file: 'assets/enemies/giant_spider_death.png',  frames: 10, fps: 11, loop: false } }
   ];
   const byId = {};
   for (const e of LIST) {
