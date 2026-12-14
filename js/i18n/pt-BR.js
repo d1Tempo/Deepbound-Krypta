@@ -148,7 +148,7 @@ I18n.register('pt-BR', {
   "skill.disarm.alarm": '{name} abafou o gongo antes que soasse: a armadilha está desarmada.',
   "trap.dart.hit": 'Dardos saem da parede! {name} é atingido.',
   "trap.guillotine.hit": 'Uma lâmina despenca do teto, balançando, e fere quem vai à frente!',
-  "trap.alarm.woke": 'Um gongo ressoa pela masmorra! Algo acordou e vem na direção da equipe.',
+  "trap.alarm.woke": 'Um gongo ressoa pela masmorra! Algo acordou e logo virá na direção da equipe.',
   "trap.alarm.quiet": 'Um gongo ressoa pela masmorra, mas nada responde.',
   "skill.notNow": 'Não há tempo para isso no meio da batalha.',
   "turn.tag": 'SUA VEZ',

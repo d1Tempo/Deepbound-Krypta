@@ -120,14 +120,15 @@ const MagicSight = (function () {
   // As estrelinhas vermelhas de uma armadilha: nascem no chão, sobem balançando e somem no ar (fade out). Cada uma tem seu ciclo.
   function trapSparklesOf(a, now) {
     const list = [];
-    const n = Math.max(3, Math.round(7 * Math.min(1, 0.45 + a.scale)));
+    const n = Math.max(7, Math.round(16 * Math.min(1, 0.45 + a.scale)));
     for (let i = 0; i < n; i++) {
       const period = 1.7 + 1.1 * hash(a.mx, a.my, 7, i);
       const t = ((now / 1000) / period + hash(a.mx, a.my, 8, i)) % 1;       // 0 no chão, 1 lá em cima
       const sway = Math.sin(now / 1000 * 2.2 + i * 1.7) * 5 * a.scale;
-      const x = a.cx + (hash(a.mx, a.my, 9, i) - 0.5) * 78 * a.scale + sway;
-      const y = a.cy - t * 118 * a.scale;
-      const alpha = Math.pow(1 - t, 1.4) * Math.min(1, t * 9) * 0.95;
+      const x = a.cx + (hash(a.mx, a.my, 9, i) - 0.5) * 150 * a.scale + sway;                       // espalhadas pela largura da casa
+      const y = a.cy + (hash(a.mx, a.my, 11, i) - 0.5) * 34 * a.scale - t * 150 * a.scale;         // e pela profundidade do chão; sobem mais alto
+      const twinkle = 0.65 + 0.35 * Math.sin(now / 1000 * (6 + 5 * hash(a.mx, a.my, 12, i)) + i * 2.3);       // cintilar
+      const alpha = Math.pow(1 - t, 1.4) * Math.min(1, t * 9) * 0.95 * twinkle;
       const size = (6 + 7 * hash(a.mx, a.my, 10, i)) * Math.max(0.6, a.scale) * (1 - 0.45 * t);
       list.push({ x, y, size, alpha, t });
     }

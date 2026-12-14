@@ -1085,5 +1085,3 @@ body.player-gui .workspace {
 .trap-dart-r { right: -24%; transform: scaleX(-1); animation: dartFromRight 0.55s ease-in forwards; }
 @keyframes dartFromLeft { 0% { left: -24%; opacity: 1; } 100% { left: 46%; opacity: 1; } }
 @keyframes dartFromRight { 0% { right: -24%; opacity: 1; } 100% { right: 46%; opacity: 1; } }
-.trap-alarm-flash { position: absolute; inset: 0; box-shadow: inset 0 0 90px 30px rgba(230, 150, 30, 0.85); animation: trapAlarm 0.5s ease-in-out 3; }
-@keyframes trapAlarm { 0%, 100% { opacity: 0.1; } 50% { opacity: 1; } }

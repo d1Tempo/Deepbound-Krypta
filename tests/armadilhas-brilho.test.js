@@ -29,16 +29,17 @@ let anyUp = false, faded = true, inside = true;
 for (let now = 0; now < 6000; now += 137) {
   for (const s of MagicSight.trapSparklesOf(a, now)) {
     if (s.y < a.cy - 4) anyUp = true;
-    if (s.y > a.cy + 1 || s.alpha < 0 || s.alpha > 1) inside = false;
+    if (s.y > a.cy + 18 || s.alpha < 0 || s.alpha > 1) inside = false;
     if (s.t > 0.9 && s.alpha > 0.25) faded = false;           // perto do topo da subida, quase apagada
   }
 }
 check('as estrelinhas sobem do chão', anyUp);
-check('nunca abaixo do chão, brilho entre 0 e 1', inside);
+check('são muitas e espalhadas', MagicSight.trapSparklesOf(a, 500).length >= 14 && (() => { const xs = MagicSight.trapSparklesOf(a, 500).map(s => s.x); return Math.max(...xs) - Math.min(...xs) > 100; })());
+check('nunca muito abaixo do chão, brilho entre 0 e 1', inside);
 check('somem no ar (fade out) no fim da subida', faded);
 const pos = now => MagicSight.trapSparklesOf(a, now)[0];
 check('a mesma estrelinha sobe ao longo do ciclo', pos(300).y > pos(1000).y || pos(1000).y > pos(1700).y);
-check('longe, o efeito é menor', MagicSight.trapSparklesOf({ cx: 400, cy: 300, scale: 0.4, mx: 5, my: 7 }, 900).every(s => 300 - s.y <= 118 * 0.4 + 1));
+check('longe, o efeito é menor', MagicSight.trapSparklesOf({ cx: 400, cy: 300, scale: 0.4, mx: 5, my: 7 }, 900).every(s => 300 - s.y <= (150 + 17) * 0.4 + 1));
 
 // desenho: usa o contexto e conta estrelas
 let calls = 0; const ctx = new Proxy({}, { get: (t, k) => (k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => { if (k === 'fill') calls++; }), set: () => true });
