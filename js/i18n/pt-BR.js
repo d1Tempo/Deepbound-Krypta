@@ -206,6 +206,8 @@ I18n.register('pt-BR', {
   "combat.affinity.vulnerable": '{enemy} sofre muito com isso!',
   "combat.affinity.resistant": '{enemy} parece resistir a esse tipo de ataque.',
   "combat.fallen": '{name} caiu, desacordado!',
+  "combat.dead": '{name} morreu. Sua vaga na equipe ficou vazia.',
+  "combat.dead.lost": 'Os sobreviventes não têm espaço nas bolsas: parte do que {name} carregava ficou para trás.',
   "combat.fallen.tag": 'Caído',
   "combat.fallen.cant": '{name} está caído e não pode agir.',
   "combat.victory": 'A equipe venceu a batalha!',

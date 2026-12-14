@@ -256,7 +256,9 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   eq('remover a Helga (selecionada): a vaga fica livre e a seleção passa ao seguinte', [PartyState.removeMember(1), PartyState.getMember(1), PartyState.getSelectedIndex(), selEv], [true, null, 2, [2]]);
   eq('a interface mostra 3 personagens e uma vaga livre, mantendo as posições', [byClass(rootEl, 'party-slot').length, byClass(rootEl, 'party-slot-empty').length, byClass(rootEl, 'party-slot-empty')[0].textContent, byClass(rootEl, 'party-slot-empty')[0].attrs['data-index']], [4, 1, 'Vaga livre', '1']);
   eq('remover de novo a mesma vaga', PartyState.removeMember(1), false);
-  eq('arrastar ou trocar com a vaga livre não faz nada (por enquanto)', [PartyState.swap(0, 1), PartyState.swap(1, 2)], [false, false]);
+  eq('trocar duas vagas vazias, ou posição inválida, não faz nada', [PartyState.swap(1, 1), PartyState.swap(1, 9)], [false, false]);
+  eq('mover um personagem para a vaga vazia: ele vai para lá e a vaga dele fica livre; a seleção acompanha', [PartyState.swap(2, 1), PartyState.getMember(1) && PartyState.getMember(1).character.identity.name.split(' ')[0], PartyState.getMember(2), PartyState.getSelectedIndex()], [true, 'Sylvar', null, 1]);
+  eq('e a vaga volta para o lugar de antes', [PartyState.swap(1, 2), PartyState.getMember(1), PartyState.getMember(2).character.identity.name.split(' ')[0]], [true, null, 'Sylvar']);
   const elara = CharacterPresets.get('preset-patrulheiro-humano-f');
   eq('entrar um herói numa vaga: valida os dados e mostra o nome dele', [PartyState.replaceMember(1, elara).ok, byClass(rootEl, 'party-name').map(n => n.textContent.split(' ')[0]), byClass(rootEl, 'party-slot-empty').length], [true, ['Durgan', 'Elara', 'Sylvar', 'Aelindra'], 0]);
   const bad = CharacterPresets.get('preset-patrulheiro-humano-f'); bad.identity.class = 'astronauta';

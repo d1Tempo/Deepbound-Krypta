@@ -81,8 +81,16 @@ function resetGame() {
   PartyInventory.clearCoins();
   // nova partida: a equipe volta com Vida e Fadiga cheias (depois de uma derrota, todos estavam caídos)
   if (typeof PartyState !== 'undefined') {
-    for (const m of PartyState.getMembers()) if (m) { m.character.progress.hp = m.derived.maxHp; m.character.progress.fp = m.derived.maxFp; }
-    PartyState.touch();
+    const refill = () => {
+      for (const m of PartyState.getMembers()) if (m) { m.character.progress.hp = m.derived.maxHp; m.character.progress.fp = m.derived.maxFp; }
+      PartyState.touch();
+    };
+    if (typeof PartyDeath !== 'undefined') {
+      // quem morreu não volta sozinho: se a equipe perdeu gente, a nova partida recomeça com a equipe inicial completa
+      const lostSomeone = PartyDeath.list().length > 0 || PartyState.getMembers().some(m => !m);
+      PartyDeath.reset();
+      if (lostSomeone) PartyState.init().then(refill); else refill();
+    } else refill();
   }
   if (typeof LootRules !== 'undefined') LootRules.resetState();   // nova partida: a memória dos tesouros recomeça
   startRun();                                                     // e a semente da partida é nova

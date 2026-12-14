@@ -88,14 +88,14 @@ const PartyState = (function () {
     }
     return true;
   }
-  // Troca dois personagens de lugar na formação. A seleção acompanha o personagem. Não vale em batalha nem com a ficha aberta.
+  // Troca dois personagens de lugar na formação (ou muda um personagem para uma vaga vazia). A seleção acompanha o personagem. Não vale em batalha nem com a ficha aberta.
   function canSwap() {
     return status === 'ready' && !inBattle && sheetIndex === null;
   }
   function swap(a, b) {
     if (!canSwap()) return false;
     if (!Number.isInteger(a) || !Number.isInteger(b) || a === b) return false;
-    if (a < 0 || b < 0 || a >= SLOT_COUNT || b >= SLOT_COUNT || !members[a] || !members[b]) return false;
+    if (a < 0 || b < 0 || a >= SLOT_COUNT || b >= SLOT_COUNT || (!members[a] && !members[b])) return false;   // uma das duas pode ser vaga vazia
     const tmp = members[a];
     members[a] = members[b];
     members[b] = tmp;

@@ -212,7 +212,8 @@ const ambush = (watchIndex, outcome) => ({ ok: true, completed: false, watchesDo
   eq('a tela mostra "vigília 1 de 3" e não cita a Helga', [byClass(document.body.children[0], 'rest-progress')[0].textContent, RS.buildScript(rr).some(e => e.text.includes('Helga'))], ['Descanso · vigília 1 de 3', false]);
   const scriptTexts = RS.buildScript(rr).map(e => e.text);
   eq('frases de 3 vigílias (6) mais a final', [scriptTexts.length, scriptTexts[2]], [7, 'Sylvar Ventofino vigia enquanto a equipe dorme.']);
-  eq('a Fadiga se divide por 3 vigílias: o Durgan, de vigília na 1ª, recupera metade nela', PartyState.getMember(0).character.progress.fp, Math.min(15, [0, 1, 2].reduce((s, w) => s + Math.round(15 / 3 * (w === 0 ? 0.5 : 1)), 0)));
+  eq('cada vigília recupera sempre 1/4 da Fadiga: com 3 vigílias o Durgan (de vigília na 1ª, metade nela) recupera 75% - 12,5%', PartyState.getMember(0).character.progress.fp, Math.min(15, [0, 1, 2].reduce((s, w) => s + Math.round(15 / 4 * (w === 0 ? 0.5 : 1)), 0)));
+  eq('a imagem acompanha o tamanho da equipe (1, 2 e 3 pessoas têm a sua; 4 usa a de sempre)', [1, 2, 3, 4].map(n => RS.sceneImageFor(n)), ['assets/ui/rest_scene_1.png', 'assets/ui/rest_scene_2.png', 'assets/ui/rest_scene_3.png', 'assets/ui/rest_scene.png']);
   runAll(c);
   check('a Helga ausente não recebeu nada', PartyState.getMember(1) === null);
   const entering = CharacterPresets.get('preset-patrulheiro-humano-f');

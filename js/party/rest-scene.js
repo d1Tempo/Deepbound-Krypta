@@ -1,7 +1,7 @@
 /**
  * js/party/rest-scene.js
- * Tela do descanso: uma imagem fixa (três silhuetas dormindo enroladas em cobertas e uma, de capuz e casaco comprido, sentada
- * contra a parede fazendo a vigília) com frases sobre ela que se alternam: quem está de vigília e se o turno passou em segurança
+ * Tela do descanso: uma imagem fixa por tamanho da equipe (a de 4: três silhuetas dormindo enroladas em cobertas e uma, de capuz e casaco
+ * comprido, sentada contra a parede fazendo a vigília; as de 3, 2 e 1 pessoa estão em assets/ui/rest_scene_<n>.png) com frases sobre ela que se alternam: quem está de vigília e se o turno passou em segurança
  * ou teve ataque. Cada frase fica na tela o tempo de ser lida (como nas legendas de vídeo): um descanso completo dura cerca de 38 segundos.
  * A tela surge em fade in lento (os personagens adormecendo). Sem ataque, some em fade out lento. Com ataque, antes de sair
  * a tela é coberta por um clarão branco que cobre tudo e desaparece de repente, levando o jogador direto para a ação.
@@ -14,12 +14,15 @@ const RestScene = (function () {
   const READING = { base: 1.0, charsPerSecond: 18, min: 2.5 };
   // Fades, em segundos: entrada lenta (adormecer), saída lenta (sem ataque), clarão branco (com ataque) e a pausa até a 1ª frase.
   const FADE = { in: 3.0, out: 3.0, flash: 1.4, firstDelay: 1.5 };
-  const SCENE_IMAGE = 'assets/ui/rest_scene.png';
+  const SCENE_IMAGE = 'assets/ui/rest_scene.png';          // equipe completa (4 pessoas: 3 dormindo e 1 de vigília)
+  // Com menos gente a cena muda: assets/ui/rest_scene_<n>.png mostra n pessoas (n-1 dormindo e 1 de vigília). Sem o arquivo, usa a imagem de 4.
+  function sceneImageFor(n) { return n >= 1 && n <= 3 ? 'assets/ui/rest_scene_' + n + '.png' : SCENE_IMAGE; }
   let overlay = null;
   let flashEl = null;
   let progressEl = null;
   let captionEl = null;
   let playing = false;
+  let imageEl = null;
 
   function readingSeconds(text) {
     return Math.max(READING.min, READING.base + text.length / READING.charsPerSecond);
@@ -75,6 +78,7 @@ const RestScene = (function () {
     img.alt = I18n.t('rest.imageAlt');
     img.setAttribute('draggable', 'false');
     img.src = SCENE_IMAGE;
+    imageEl = img;
     const text = el(doc, 'div', 'rest-text');
     progressEl = el(doc, 'div', 'rest-progress');
     captionEl = el(doc, 'div', 'rest-caption');
@@ -103,6 +107,12 @@ const RestScene = (function () {
     const script = buildScript(result);
     playing = true;
     ensureOverlay(doc);
+    // a imagem acompanha quantas pessoas estão na equipe (se o arquivo da cena ainda não existir, volta para a imagem de 4)
+    if (imageEl) {
+      const wanted = sceneImageFor(result.watcherNames.length);
+      imageEl.onerror = () => { imageEl.onerror = null; imageEl.src = SCENE_IMAGE; };
+      imageEl.src = wanted;
+    }
     // Começa invisível (e sem clarão) e vai escurecendo devagar, como quem adormece.
     flashEl.style.transition = 'none';
     flashEl.style.opacity = '0';
@@ -161,5 +171,5 @@ const RestScene = (function () {
     return true;
   }
 
-  return { READING, FADE, SCENE_IMAGE, readingSeconds, buildScript, totalSeconds, durationSeconds, play, isPlaying: () => playing };
+  return { READING, FADE, SCENE_IMAGE, sceneImageFor, readingSeconds, buildScript, totalSeconds, durationSeconds, play, isPlaying: () => playing };
 })();

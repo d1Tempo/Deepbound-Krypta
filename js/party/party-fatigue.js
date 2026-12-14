@@ -23,7 +23,7 @@ const PartyFatigue = (function () {
   // no fim de um beco sem saída, raríssimo (só há uma entrada e a equipe está escondida). Com 4 vigílias: ~28%, ~13% e ~5% por descanso.
   const AMBUSH_CHANCE = { room: 0.08, corridor: 0.035, dead_end: 0.0125 };
   const DC_BY_PLACE = { room: 0, corridor: -1, dead_end: -3 };
-  const REST = { ambushChance: 0.08, watcherFactor: 0.5, hpFraction: 0.10, baseDc: 12, alertMargin: 5 };
+  const REST = { slots: 4, ambushChance: 0.08, watcherFactor: 0.5, hpFraction: 0.10, baseDc: 12, alertMargin: 5 };
 
   const counters = new WeakMap();   // por personagem: restos fracionários de passos (sobrevivem à troca de lugar)
   function counterOf(character) {
@@ -136,7 +136,8 @@ const PartyFatigue = (function () {
     const place = o.location || (typeof player !== 'undefined' && player ? locationKind(player.x, player.y) : 'room');
     const chance = o.ambushChance !== undefined ? o.ambushChance : AMBUSH_CHANCE[place];
 
-    // Uma vigília por personagem presente, na ordem da formação. Cada vigília recupera 1/n da Fadiga máxima de cada um (25% com 4).
+    // Uma vigília por personagem presente, na ordem da formação. Cada vigília recupera sempre 1/4 da Fadiga máxima de cada um (REST.slots):
+    // com menos gente há menos vigílias, e portanto menos descanso para todos (3 vivos = 75%, 2 = 50%, 1 = 25% do que 4 recuperam).
     for (let w = 0; w < n; w++) {
       const watcher = present[w];
       if (rng() < chance) {
@@ -152,7 +153,7 @@ const PartyFatigue = (function () {
       }
       present.forEach(({ m, i }) => {
         const prog = m.character.progress;
-        const share = (1 / n) * (i === watcher.i ? REST.watcherFactor : 1);
+        const share = (1 / REST.slots) * (i === watcher.i ? REST.watcherFactor : 1);
         const gain = Math.min(m.derived.maxFp - prog.fp, Math.round(m.derived.maxFp * share));
         prog.fp += gain;
         recovered[i].fp += gain;
@@ -162,7 +163,7 @@ const PartyFatigue = (function () {
     if (!ambush) {
       present.forEach(({ m, i }) => {
         const prog = m.character.progress;
-        const gain = prog.poison ? 0 : Math.min(m.derived.maxHp - prog.hp, Math.max(1, Math.round(m.derived.maxHp * REST.hpFraction)));   // envenenado não recupera Vida
+        const gain = prog.poison ? 0 : Math.min(m.derived.maxHp - prog.hp, Math.max(1, Math.round(m.derived.maxHp * REST.hpFraction * (n / REST.slots))));   // envenenado não recupera Vida
         prog.hp += gain;
         recovered[i].hp += gain;
       });

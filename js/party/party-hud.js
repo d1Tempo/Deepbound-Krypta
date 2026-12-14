@@ -237,10 +237,10 @@ const PartyHud = (function () {
   function doSwap(a, b) {
     const ma = PartyState.getMember(a);
     const mb = PartyState.getMember(b);
-    if (!ma || !mb) return false;
-    const names = ma.character.identity.name + ' e ' + mb.character.identity.name;
+    if (!ma && !mb) return false;
+    const names = ma && mb ? ma.character.identity.name + ' e ' + mb.character.identity.name + ' trocaram de lugar.' : (ma || mb).character.identity.name + ' mudou de lugar.';
     if (!PartyState.swap(a, b)) return false;
-    toast(names + ' trocaram de lugar.', 'info');
+    toast(names, 'info');
     return true;
   }
   function refuseSwapMessage() {
@@ -268,7 +268,7 @@ const PartyHud = (function () {
     }
     swapFrom = index;
     updateSwapMarks();
-    toast('Troca de lugar: clique no ⇄ ou no rosto de outro personagem. Esc ou o mesmo ⇄ cancela.', 'info');
+    toast('Troca de lugar: clique no ⇄ ou no rosto de outro personagem, ou numa vaga vazia. Esc ou o mesmo ⇄ cancela.', 'info');
   }
 
   function onPointerUp(ev) {
@@ -287,6 +287,8 @@ const PartyHud = (function () {
   function buildEmptySlot(index) {
     const slot = el('div', 'party-slot party-slot-empty', I18n.t('party.emptySlot'));
     slot.setAttribute('data-index', String(index));
+    // Com uma troca em andamento (⇄), clicar na vaga vazia leva o personagem escolhido para lá.
+    slot.addEventListener('click', () => { if (swapFrom !== null) chooseSwapTarget(index); });
     return slot;
   }
 
