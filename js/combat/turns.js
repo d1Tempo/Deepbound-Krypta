@@ -5,7 +5,8 @@
  *    a contagem para quando a aba do navegador fica oculta). Esgotado o tempo, a vez é perdida.
  *  - Turno do inimigo: automático. O inimigo ao alcance ataca um personagem (a FRENTE da equipe primeiro; a retaguarda só quando a frente
  *    caiu); o que está longe avança uma casa; o da fileira de trás espera (avança quando a da frente cai).
- *  - Quem chega a 0 de Vida MORRE (PartyDeath): sai da equipe e deixa a vaga vazia. O último da equipe fica CAÍDO, e então é a derrota. Sem inimigos = vitória (moedas nos corpos).
+ *  - Quem chega a 0 de Vida fica CAÍDO: não age, e os inimigos o ignoram, mas continua no slot durante a batalha. Ao fim da luta (vitória
+ *    ou fuga) quem estava caído MORRE de vez (DeathScene/PartyDeath): sai da equipe e a vaga fica vazia. Todos caídos = derrota. Sem inimigos = vitória (moedas nos corpos).
  *  - A matemática fica oculta: só aparecem "acertou/errou" e a gravidade do ferimento.
  * O combate começa quando um inimigo fica ao lado da equipe (check) ou quando a equipe ataca primeiro (Combat.attack chama start com o atacante).
  * Depende de PartyState, PartyInventory, CombatRules, Enemies, EnemyCatalog, I18n e, se existirem, showToast, player, dungeonMap.
@@ -266,11 +267,7 @@ const Turns = (function () {
     toast(I18n.t(crit ? 'enemy.hit.crit' : 'enemy.hit', p) + ' ' + I18n.t('enemy.wound.' + sev, p), 'danger');
     for (const fn of hitListeners) fn(index, true);
     if (typeof Sfx !== 'undefined') { if (crit) Sfx.play('impact_crit'); if (prog.hp === 0) Sfx.play('party_fall'); }
-    if (prog.hp === 0) {
-      // Morre de vez e deixa a vaga vazia. O último da equipe não sai: ele "cai", e isso é a derrota.
-      const dead = typeof PartyDeath !== 'undefined' ? PartyDeath.kill(index) : { ok: false };
-      if (!dead.ok) toast(I18n.t('combat.fallen', p), 'danger');
-    }
+    if (prog.hp === 0) toast(I18n.t('combat.fallen', p), 'danger');     // cai (fica no slot, escurecido); morre de vez no fim da batalha (DeathScene)
   }
   function act(now) {
     acted = true;

@@ -1,7 +1,7 @@
 /**
  * js/party/party-death.js
- * Morte de personagem. Quem chega a 0 de Vida em combate (golpe de inimigo ou veneno) MORRE DE VEZ: sai da equipe e a vaga fica VAZIA
- * no painel. A vaga pode ser ocupada por outro membro (arrastar o rosto, ou o ⇄, até a vaga) ou, no futuro, por um personagem que apareça.
+ * Morte de personagem. Quem chega a 0 de Vida em combate (golpe de inimigo ou veneno) fica caído até o fim da luta; então MORRE DE VEZ
+ * (DeathScene chama kill): sai da equipe e a vaga fica VAZIA no painel. A vaga pode ser ocupada por outro membro (arrastar o rosto, ou o ⇄, até a vaga) ou, no futuro, por um personagem que apareça.
  * O que o morto levava (bolsa, mãos e peças vestidas) passa para os sobreviventes, na ordem de entrega de PartyInventory.receive
  * (chaves, Mapa e moedas incluídos: a masmorra nunca fica sem solução por causa de uma morte). O que não couber em nenhuma bolsa se perde.
  * O ÚLTIMO personagem da equipe não "sai": a vida dele em 0 é a derrota (Turns.allDown), e o jogo recomeça.
@@ -41,15 +41,23 @@ const PartyDeath = (function () {
     }
     fallen.push({ name: id.name, class: id.class, level: id.level, gender: id.gender, portrait: id.portrait, mapIndex: typeof currentMapIndex !== 'undefined' ? currentMapIndex : 1, lost });
     if (typeof Sfx !== 'undefined') Sfx.play('party_fall');
-    if (!o.silent) {
-      toast(I18n.tg('combat.dead', id.gender, { name: id.name }), 'danger');
+    if (!o.silent) toast(I18n.tg('combat.dead', id.gender, { name: id.name }), 'danger');
+    {
       if (lost > 0) toast(I18n.t('combat.dead.lost', { name: id.name }), 'warn');
     }
     return { ok: true, name: id.name, passed, lost };
   }
 
+  // Quem está caído (Vida em 0) na equipe agora: { index, name, gender, portrait, class }.
+  function downed() {
+    const out = [];
+    PartyState.getMembers().forEach((m, index) => {
+      if (m && m.character.progress.hp <= 0) { const id = m.character.identity; out.push({ index, name: id.name, gender: id.gender, portrait: id.portrait, class: id.class }); }
+    });
+    return out;
+  }
   function list() { return fallen.slice(); }
   function reset() { fallen = []; }
 
-  return { kill, list, reset, belongings };
+  return { kill, downed, list, reset, belongings };
 })();

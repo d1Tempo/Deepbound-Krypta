@@ -233,6 +233,24 @@ const ambush = (watchIndex, outcome) => ({ ok: true, completed: false, watchesDo
   femaleAmbush.ambush = Object.assign({}, femaleAmbush.ambush, { gender: 'female' });
   eq('o aviso do ataque concorda com o gênero (a vigia é mulher)', PF.describeRest(femaleAmbush).msg.startsWith('⚔️ Aelindra Lúmen, de vigília, só notou os inimigos tarde demais'), true);
 
+  // --- Dormir sozinho: mais chance de emboscada, sempre pego de surpresa, mas a noite em paz recupera muito mais
+  await PartyState.init();
+  for (const i of [3, 2, 1]) PartyState.removeMember(i);
+  {
+    const d = PartyState.getMember(0);
+    d.character.progress.fp = 0; d.character.progress.hp = 1;
+    const calm = PF.rest({ rng: seq(), location: 'room' });
+    eq('sozinho e sem ataque: recupera a Fadiga toda e uma fatia grande da Vida (30%)', [calm.solo, calm.completed, d.character.progress.fp === d.derived.maxFp, d.character.progress.hp - 1 === Math.min(d.derived.maxHp - 1, Math.max(1, Math.round(d.derived.maxHp * PF.SOLO.hpFraction)))], [true, true, true, true]);
+    const fp4 = Math.round(d.derived.maxFp * 0.25 * 0.5);
+    check('muito mais do que o que o mesmo personagem recuperaria numa vigília em grupo (1/4, metade para quem vigia)', d.derived.maxFp > fp4 * 4);
+    check('a chance de emboscada de quem dorme sozinho passa a de um grupo de 4 (≈28% no salão)', 1 - Math.pow(1 - 0.08, 4) < PF.SOLO.ambushChance.room && PF.SOLO.ambushChance.corridor > 1 - Math.pow(1 - 0.035, 4) && PF.SOLO.ambushChance.dead_end > 1 - Math.pow(1 - 0.0125, 4));
+    d.character.progress.fp = 0; d.character.progress.hp = 1;
+    const hit = PF.rest({ rng: seq(0, 0.99, 0.99), location: 'room' });
+    eq('sozinho e atacado: sempre pego de surpresa, mesmo com o dado mais alto, e nada se recupera', [hit.ambush && hit.ambush.outcome, d.character.progress.fp, d.character.progress.hp], ['surprised', 0, 1]);
+    check('o fim em paz de quem dorme sozinho tem o texto da ótima noite de sono (tela e aviso)', RS.buildScript(calm).slice(-1)[0].text === I18n.t('rest.done.solo', { name: 'Durgan Pedraforte' }) && /ótima noite de sono/.test(PF.describeRest(calm).msg) && !/\d/.test(PF.describeRest(calm).msg));
+    check('em grupo o fim é o de sempre', RS.buildScript(full).slice(-1)[0].text === I18n.t('rest.done'));
+  }
+
   // --- Idiomas: a tela lê o texto do idioma atual
   I18n.register('en', { 'rest.watch': '{name} keeps watch while the team sleeps.', 'rest.safe': '{name}\'s watch passed safely.' });
   I18n.setLanguage('en');

@@ -23,6 +23,9 @@ const PartyFatigue = (function () {
   // no fim de um beco sem saída, raríssimo (só há uma entrada e a equipe está escondida). Com 4 vigílias: ~28%, ~13% e ~5% por descanso.
   const AMBUSH_CHANCE = { room: 0.08, corridor: 0.035, dead_end: 0.0125 };
   const DC_BY_PLACE = { room: 0, corridor: -1, dead_end: -3 };
+  // Dormir SOZINHO (equipe de 1): a vigília é uma só e é de quem dorme, então a emboscada é mais provável, ele é sempre pego de surpresa,
+  // mas, se a noite passar em paz, recupera muito mais (Fadiga toda e uma fatia maior da Vida). Valores em proposta.
+  const SOLO = { ambushChance: { room: 0.40, corridor: 0.18, dead_end: 0.07 }, fpFraction: 1, hpFraction: 0.30 };
   const REST = { slots: 4, ambushChance: 0.08, watcherFactor: 0.5, hpFraction: 0.10, baseDc: 12, alertMargin: 5 };
 
   const counters = new WeakMap();   // por personagem: restos fracionários de passos (sobrevivem à troca de lugar)
@@ -134,7 +137,8 @@ const PartyFatigue = (function () {
     let watchesDone = 0;
     let ambush = null;
     const place = o.location || (typeof player !== 'undefined' && player ? locationKind(player.x, player.y) : 'room');
-    const chance = o.ambushChance !== undefined ? o.ambushChance : AMBUSH_CHANCE[place];
+    const solo = n === 1;
+    const chance = o.ambushChance !== undefined ? o.ambushChance : (solo ? SOLO.ambushChance[place] : AMBUSH_CHANCE[place]);
 
     // Uma vigília por personagem presente, na ordem da formação. Cada vigília recupera sempre 1/4 da Fadiga máxima de cada um (REST.slots):
     // com menos gente há menos vigílias, e portanto menos descanso para todos (3 vivos = 75%, 2 = 50%, 1 = 25% do que 4 recuperam).
@@ -146,13 +150,14 @@ const PartyFatigue = (function () {
         const roll = 1 + Math.floor(rng() * 20);
         const total = roll + d.abilities.int.mod + d.abilities.wis.mod + proficiency;
         const dc = REST.baseDc + (mapIndex - 1) + (DC_BY_PLACE[place] || 0);     // num beco ou corredor é mais fácil perceber quem se aproxima
-        const outcome = total >= dc + REST.alertMargin ? 'alert' : (total >= dc ? 'normal' : 'surprised');
+        const outcome = solo ? 'surprised' : (total >= dc + REST.alertMargin ? 'alert' : (total >= dc ? 'normal' : 'surprised'));   // sozinho, não há quem acorde a tempo
         // roll, total e dc ficam nos dados (para testes e para o futuro combate), mas NUNCA são mostrados ao jogador
         ambush = { place, watchIndex: w, watcherIndex: watcher.i, watcherName: nameOf(watcher.m), gender: watcher.m.character.identity.gender, roll, total, dc, outcome };
         break;
       }
       present.forEach(({ m, i }) => {
         const prog = m.character.progress;
+        if (solo) return;     // sozinho: a noite inteira é uma vigília só; o que se recupera é dado no fim, se ninguém atacar
         const share = (1 / REST.slots) * (i === watcher.i ? REST.watcherFactor : 1);
         const gain = Math.min(m.derived.maxFp - prog.fp, Math.round(m.derived.maxFp * share));
         prog.fp += gain;
@@ -163,13 +168,18 @@ const PartyFatigue = (function () {
     if (!ambush) {
       present.forEach(({ m, i }) => {
         const prog = m.character.progress;
-        const gain = prog.poison ? 0 : Math.min(m.derived.maxHp - prog.hp, Math.max(1, Math.round(m.derived.maxHp * REST.hpFraction * (n / REST.slots))));   // envenenado não recupera Vida
+        if (solo) {
+          const fpGain = Math.min(m.derived.maxFp - prog.fp, Math.round(m.derived.maxFp * SOLO.fpFraction));
+          prog.fp += fpGain; recovered[i].fp += fpGain;
+        }
+        const hpShare = solo ? SOLO.hpFraction : REST.hpFraction * (n / REST.slots);
+        const gain = prog.poison ? 0 : Math.min(m.derived.maxHp - prog.hp, Math.max(1, Math.round(m.derived.maxHp * hpShare)));   // envenenado não recupera Vida
         prog.hp += gain;
         recovered[i].hp += gain;
       });
     }
     PartyState.touch();
-    return { ok: true, completed: !ambush, watchesDone, watchCount: n, ambush, recovered, watcherNames: present.map(p => nameOf(p.m)), poisoned: present.filter(p => p.m.character.progress.poison).map(p => nameOf(p.m)) };
+    return { ok: true, completed: !ambush, solo, watchesDone, watchCount: n, ambush, recovered, watcherNames: present.map(p => nameOf(p.m)), poisoned: present.filter(p => p.m.character.progress.poison).map(p => nameOf(p.m)) };
   }
 
   let lastAmbush = null;   // o futuro combate lê aqui quem começa atacando
@@ -183,6 +193,7 @@ const PartyFatigue = (function () {
       return { msg: I18n.tg('rest.toast.' + a.outcome, a.gender, { name: a.watcherName }), kind: kinds[a.outcome] };
     }
     if (result.poisoned && result.poisoned.length) return { msg: I18n.t('rest.done') + ' ' + I18n.t('rest.poisoned', { names: result.poisoned.join(', ') }), kind: 'warn' };
+    if (result.solo) return { msg: I18n.t('rest.done.solo', { name: result.watcherNames[0] }), kind: 'success' };
     return { msg: I18n.t('rest.done'), kind: 'success' };
   }
 
@@ -248,7 +259,7 @@ const PartyFatigue = (function () {
     }
   }
 
-  return { AMBUSH_CHANCE, DC_BY_PLACE, locationKind, FATIGUE, REST, stepsPerFp, onSteps, attackCost, spendForAction, canRest, rest, startRest, describeRest, watchSteps, init, getLastAmbush: () => lastAmbush };
+  return { AMBUSH_CHANCE, SOLO, DC_BY_PLACE, locationKind, FATIGUE, REST, stepsPerFp, onSteps, attackCost, spendForAction, canRest, rest, startRest, describeRest, watchSteps, init, getLastAmbush: () => lastAmbush };
 })();
 
 if (typeof document !== 'undefined' && document.getElementById && document.getElementById('partyPanel')) {

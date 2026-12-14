@@ -56,12 +56,8 @@ const Poison = (function () {
     PartyState.touch();
     if (typeof Sfx !== 'undefined') Sfx.play('poison_tick');
     toast(I18n.t('poison.hurt', { name: nameOf(m) }), 'danger');
-    const down = prog.hp === 0;
-    if (down) {
-      const dead = typeof PartyDeath !== 'undefined' ? PartyDeath.kill(index) : { ok: false };
-      if (!dead.ok) toast(I18n.t('combat.fallen', { name: nameOf(m) }), 'danger');
-    }
-    return { hurt: true, down };
+    if (prog.hp === 0) toast(I18n.t('combat.fallen', { name: nameOf(m) }), 'danger');
+    return { hurt: true, down: prog.hp === 0 };
   }
 
   // Passos andados fora de combate: 1 de Vida a cada STEPS_PER_HP, sem passar de 1.

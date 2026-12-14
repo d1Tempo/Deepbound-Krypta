@@ -8,11 +8,19 @@ const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..', 'js');
 const files = ['core/rng.js', 'i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
-  'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/party-death.js', 'party/poison.js'];
-const source = 'const player = { keys: { iron: false, gold: false }, hasEnchantedMap: false, coins: 0, steps: 0 };\nconst toasts = []; function showToast(m, k) { toasts.push({ m, k }); }\n' +
+  'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/party-death.js', 'party/death-scene.js', 'party/poison.js'];
+const preamble = `
+class El { constructor(tag) { this.tagName = tag; this.children = []; this.className = ''; this._t = ''; this.attrs = {}; this.style = {}; }
+  set textContent(v) { this._t = String(v); this.children = []; } get textContent() { return this._t + this.children.map(c => c.textContent).join(''); }
+  appendChild(c) { this.children.push(c); return c; } setAttribute(k, v) { this.attrs[k] = String(v); } get offsetWidth() { return 1; }
+  find(pred, out = []) { if (pred(this)) out.push(this); this.children.forEach(c => c.find(pred, out)); return out; } }
+const docL = [];
+const document = { body: new El('body'), createElement: t => new El(t), getElementById: () => null, addEventListener(t, f, c) { docL.push({ t, f, c: Boolean(c) }); }, removeEventListener(t, f, c) { const i = docL.findIndex(l => l.t === t && l.f === f); if (i >= 0) docL.splice(i, 1); } };
+`;
+const source = preamble + 'const player = { keys: { iron: false, gold: false }, hasEnchantedMap: false, coins: 0, steps: 0 };\nconst toasts = []; function showToast(m, k) { toasts.push({ m, k }); }\n' +
   files.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n') +
-  '\nreturn { player, toasts, PartyState, PartyInventory, PartyDeath, Poison, I18n };';
-const { PartyState, PartyInventory: PI, PartyDeath, Poison, toasts, I18n } = new Function(source)();
+  '\nreturn { player, toasts, PartyState, PartyInventory, PartyDeath, DeathScene, Poison, I18n, document, docL };';
+const { PartyState, PartyInventory: PI, PartyDeath, DeathScene, Poison, toasts, I18n, document, docL } = new Function(source)();
 let passed = 0; const failures = [];
 function check(name, cond, detail) { if (cond) passed++; else failures.push(name + (detail !== undefined ? ' -> ' + detail : '')); }
 const eq = (name, a, b) => check(name, JSON.stringify(a) === JSON.stringify(b), 'obtido ' + JSON.stringify(a) + ', esperado ' + JSON.stringify(b));
@@ -51,22 +59,45 @@ const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id)
   PartyState.removeMember(3); PartyState.removeMember(2); PartyState.removeMember(1);
   eq('com um só personagem, a morte dele não o tira da equipe', [PartyDeath.kill(0).reason, first(0)], ['last', 'Durgan']);
 
-  // veneno em combate mata (a mensagem e a saída da equipe), e o último segue só caído
+  // O veneno em combate só derruba (a morte vem no fim da batalha); o morto continua no slot durante a luta
   await PartyState.init(); PartyDeath.reset();
   prog(1).hp = 1; Poison.apply(1);
   const t = Poison.combatTick(1);
-  eq('o veneno derruba e mata: a Helga sai da equipe', [t.down, PartyState.getMember(1), PartyDeath.list().map(x => x.name.split(' ')[0])], [true, null, ['Helga']]);
+  eq('o veneno derruba a Helga, que continua no slot (caída), sem sair da equipe', [t.down, first(1), PartyDeath.list().length], [true, 'Helga', 0]);
+  eq('quem está caído é listado como prestes a morrer', PartyDeath.downed().map(d => [d.index, d.name.split(' ')[0]]), [[1, 'Helga']]);
 
-  // dois mortos seguidos e as vagas
-  PartyDeath.kill(0);
-  eq('2 vagas vazias, 2 vivos', [PartyState.getMembers().filter(Boolean).length, PartyState.getMembers().map(m => m ? 1 : 0)], [2, [0, 0, 1, 1]]);
+  // Tela da morte: sem tela (sem document) só resolve as mortes; com tela, a morte acontece com a tela cheia, e depois ela se dissolve
+  let done = 0;
+  check('sem lista de caídos, nada acontece', DeathScene.play([], { onDone: () => done++ }) === false && done === 1);
+  const tick = [];
+  const sched = (fn, ms) => tick.push({ fn, ms });
+  prog(0).hp = 0;
+  const downed = PartyDeath.downed();
+  eq('a derrota não tem tela de morte', [DeathScene.onBattleEnd('defeat'), PartyDeath.list().length], [false, 0]);
+  DeathScene.play(downed, { document, schedule: sched, onDone: () => done++ });
+  const ov = document.body.children[0];
+  eq('a tela abre com o título no plural, os dois retratos e os nomes', [ov.className, ov.children[0].textContent, ov.children[1].children.length, ov.children[1].textContent.includes('Durgan Pedraforte') && ov.children[1].textContent.includes('Helga Forjaluz')], ['death-overlay visible', 'A equipe perdeu companheiros', 2, true]);
+  eq('enquanto a tela enche, os dois ainda estão no slot (e o teclado fica bloqueado)', [first(0), first(1), docL.filter(l => l.c).length], ['Durgan', 'Helga', 2]);
+  tick.shift().fn();           // tela cheia: os caídos morrem
+  eq('com a tela cheia, os dois morrem e as vagas ficam vazias', [PartyState.getMember(0), PartyState.getMember(1), PartyDeath.list().map(x => x.name.split(' ')[0])], [null, null, ['Helga', 'Durgan']]);
+  eq('a tela segue aberta por um tempo para ler', [ov.className, tick[0].ms], ['death-overlay visible', DeathScene.FADE.hold * 1000]);
+  tick.shift().fn(); tick.shift().fn();
+  eq('depois a tela se dissolve, o teclado volta e o jogo segue', [ov.className, docL.filter(l => l.c).length, done, DeathScene.isPlaying()], ['death-overlay', 0, 2, false]);
+  eq('as vagas vazias aceitam outro membro depois da batalha', [PartyState.swap(3, 0), first(0), PartyState.getMember(3)], [true, 'Aelindra', null]);
+
+  // um só morto: título com o nome
+  await PartyState.init(); PartyDeath.reset(); prog(2).hp = 0;
+  eq('um morto: título com o nome', DeathScene.textsFor(PartyDeath.downed()).title, 'Sylvar Ventofino morreu');
+  // o último da equipe não morre (derrota)
+  PartyState.removeMember(3); PartyState.removeMember(2); PartyState.removeMember(1); prog(0).hp = 0;
+  eq('o último da equipe segue no slot', [DeathScene.onBattleEnd('victory'), first(0)], [false, 'Durgan']);
 
   // arquivos: Turns usa PartyDeath, HUD, index.html e textos
   const turns = fs.readFileSync(path.join(root, 'combat/turns.js'), 'utf8');
-  check('Turns mata o personagem que chega a 0 de Vida', /PartyDeath\.kill\(index\)/.test(turns));
+  check('Turns só derruba (a morte vem no fim da batalha, em DeathScene)', !/PartyDeath\.kill/.test(turns) && /Turns\.onEnd/.test(fs.readFileSync(path.join(root, 'party/death-scene.js'), 'utf8')));
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  check('index.html carrega party-death.js antes do combate', html.indexOf('party/party-death.js') > 0 && html.indexOf('party/party-death.js') < html.indexOf('combat/turns.js'));
-  check('textos da morte existem', ['combat.dead', 'combat.dead.lost'].every(k => I18n.t(k, { name: 'X' }) !== k));
+  check('index.html carrega party-death.js antes do combate', html.indexOf('party/party-death.js') > 0 && html.indexOf('party/party-death.js') < html.indexOf('party/death-scene.js') && html.indexOf('combat/turns.js') < html.indexOf('party/death-scene.js'));
+  check('textos da morte existem', ['combat.dead', 'combat.dead.lost', 'death.title.many', 'death.sub.one', 'death.sub.many'].every(k => I18n.t(k, { name: 'X' }) !== k));
   console.log('  Testes da morte aprovados: ' + passed + ' | falhas: ' + failures.length);
   if (failures.length) { console.log('  FALHAS:'); for (const f of failures) console.log('   - ' + f); process.exit(1); }
   process.exit(0);

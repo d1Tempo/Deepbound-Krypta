@@ -220,7 +220,7 @@ const initPartyFirst = (nFoes) => queue(...Array(4).fill(nat(20)), ...Array(nFoe
   Turns.setRng(queue(nat(1), nat(20))); Turns.start();
   Turns.setRng(queue(0.1, nat(20), 0.5, 0.5));
   run(Turns.ENEMY_WAIT_MS + 1400);
-  check('o último de pé cai: Vida 0, aviso, e a batalha termina em derrota', prog(3).hp === 0 && toasts.some(t => /caiu, desacordado/.test(t.m)) && ended.length === 1 && ended[0][0] === 'defeat' && !Turns.isActive(), JSON.stringify(ended) + allText());
+  check('o último de pé cai: Vida 0, aviso, e a batalha termina em derrota', prog(3).hp === 0 && toasts.some(t => /caiu, à beira da morte/.test(t.m)) && ended.length === 1 && ended[0][0] === 'defeat' && !Turns.isActive(), JSON.stringify(ended) + allText());
   r = Combat.attack(0, null);
   check('caído não ataca', r.ok === false && r.reason === 'down' && /caído/.test(last()), last());
 

@@ -807,6 +807,43 @@ body.player-gui .workspace {
 .rest-tone-warn { color: #ffa657; }
 .rest-tone-danger { color: #ff7b72; }
 
+/* Tela da morte (fim da batalha): retratos em preto e branco, nome e aviso, em fade in e fade out */
+.death-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(2, 3, 6, 0.97);
+}
+.death-overlay.visible { display: flex; }
+.death-title {
+  font-family: 'Uncial Antiqua', 'IM Fell English', Georgia, serif;
+  font-size: clamp(1.6rem, 5vw, 2.6rem);
+  color: #c9d1d9;
+  text-shadow: 0 2px 8px #000;
+}
+.death-list { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; }
+.death-card { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.death-portrait {
+  width: 132px;
+  height: 132px;
+  object-fit: cover;
+  image-rendering: pixelated;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  filter: grayscale(1) brightness(0.8);
+  -webkit-user-drag: none;
+  user-select: none;
+}
+.death-name { font-family: 'IM Fell English', Georgia, serif; font-size: 1.2rem; color: #8b949e; }
+.death-sub { max-width: 34em; font-family: 'IM Fell English', Georgia, serif; font-size: 1.15rem; color: #8b949e; }
+
 /* Vaga livre na equipe */
 .party-slot-empty {
   display: flex;

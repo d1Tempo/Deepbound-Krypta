@@ -48,7 +48,7 @@ const RestScene = (function () {
       const tone = a.outcome === 'alert' ? 'good' : (a.outcome === 'normal' ? 'warn' : 'danger');
       script.push(line(I18n.t('rest.outcome.' + a.outcome, { name: a.watcherName }), tone, a.watchIndex + 1));
     } else {
-      script.push(line(I18n.t('rest.done'), 'done', total));
+      script.push(line(total === 1 ? I18n.t('rest.done.solo', { name: names[0] }) : I18n.t('rest.done'), 'done', total));
     }
     return script;
   }
