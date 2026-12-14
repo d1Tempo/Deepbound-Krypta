@@ -181,7 +181,8 @@ eq('todo item é alcançável a partir da partida', unreachable, 0);
 eq('campos dos itens do chão válidos (lugar, tipo, chão, não coletado, suprimento ou tesouro)', badFields, 0);
 const supplyTotal = supplyShare.room + supplyShare.dead_end + supplyShare.secret;
 check('as rações ficam mais nas salas (cerca de 60%)', supplyShare.room / supplyTotal > 0.5 && supplyShare.room / supplyTotal < 0.7, (supplyShare.room / supplyTotal).toFixed(2));
-check('os itens são sorteados de novo a cada mapa (não acumulam)', (g.gen(2), g.items.length <= 8));
+let maxItems = 0; for (let i = 0; i < 300; i++) { g.gen(2); maxItems = Math.max(maxItems, g.items.length); }
+check('os itens são sorteados de novo a cada mapa (não acumulam)', maxItems > 0 && maxItems <= 14, maxItems);
 const withoutLoot = noLoot.gen(1);
 eq('sem as regras de itens carregadas, o gerador funciona e não coloca item nenhum', [Array.isArray(withoutLoot.grid), noLoot.items.length], [true, 0]);
 check('nomes dos itens do mapa existem no idioma', (g.gen(4), g.items.every(it => ItemCatalog.resolve(it.ref).name.length > 0)));
