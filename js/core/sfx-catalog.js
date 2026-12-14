@@ -41,7 +41,7 @@ const SFX_CATALOG = {
   trap_guillotine: { stem: 'traps/guillotine', variants: 2, volume: 0.9, pitch: 0.03, desc: 'A lâmina de pêndulo despenca do teto (armadilha)', prompt: 'heavy swinging blade whoosh, chains rattling, then a metallic slash and clang, short' },
   trap_alarm:      { stem: 'traps/alarm',      variants: 1, volume: 0.9, pitch: 0,    desc: 'O gongo de alarme ressoa (armadilha)', prompt: 'a large bronze gong struck hard in a stone dungeon, long echoing reverb' },
   trap_disarm:     { stem: 'traps/disarm',     variants: 2, volume: 0.7, pitch: 0.04, desc: 'O ladino desarma uma armadilha', prompt: 'delicate lockpick tools clicking and a small mechanism releasing, short' },
-  poison_tick:   { stem: 'party/poison_tick', variants: 2, volume: 0.6, pitch: 0.04, desc: 'O veneno dói (a cada perda de Vida)', prompt: 'sickly pulse, throbbing heartbeat with a faint gurgle, short' },
+  poison_tick:   { stem: 'party/poison_tick', variants: 3, volume: 0.8, pitch: 0.05, desc: 'Grito rápido de dor a cada Vida perdida por veneno (junto do flash verde no cartão)', prompt: 'very short sharp cry of pain, a quick pained gasp and yelp of a person, brief, dry' },
   poison_cured:  { stem: 'party/poison_cured', variants: 1, volume: 0.8, pitch: 0, desc: 'O veneno cessa', prompt: 'relieving magical purification chime and exhale' },
   // --- magias ----------------------------------------------------------------------------------------------------------------
   spell_arcane:    { stem: 'magic/arcane',    variants: 2, volume: 0.85, pitch: 0.04, desc: 'Dardo Mágico (energia arcana)', prompt: 'magic missile darts of arcane energy zapping, short' },

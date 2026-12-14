@@ -1013,6 +1013,8 @@ body.player-gui .workspace {
 .party-skill-desc { font-size: 0.72rem; line-height: 1.25; color: #b3a275; }
 
 /* Veneno (Etapa 5): cartão esverdeado e a caveira no canto */
-.party-slot.poisoned { box-shadow: inset 0 0 0 1px #4fae4a, 0 0 8px rgba(80, 200, 80, 0.35); }
+.party-slot.poisoned { background: #13381e; box-shadow: inset 0 0 0 1px #4fae4a, 0 0 8px rgba(80, 200, 80, 0.35); }   /* fundo verde-escuro: envenenado até se curar */
+.party-slot.poisoned.poison-flash { animation: poisonFlash 0.55s ease-out; }                                   /* a cada Vida perdida: clarão verde que volta ao verde-escuro */
+@keyframes poisonFlash { 0% { background: #52e06a; box-shadow: inset 0 0 0 1px #b6ffb0, 0 0 16px rgba(120, 255, 130, 0.85); } 100% { background: #13381e; box-shadow: inset 0 0 0 1px #4fae4a, 0 0 8px rgba(80, 200, 80, 0.35); } }
 .party-poison-tag { position: absolute; left: 5px; bottom: 5px; z-index: 6; padding: 0 4px; border-radius: 4px; background: rgba(10, 40, 12, 0.85);
   border: 1px solid #4fae4a; color: #9bf08f; font-size: 0.8rem; line-height: 1.3; pointer-events: none; }

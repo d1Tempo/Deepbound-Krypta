@@ -498,11 +498,22 @@ const PartyHud = (function () {
     if (typeof setTimeout === 'function') setTimeout(() => setClass(node, cls, false), 450);
   }
 
+  // O personagem perdeu 1 de Vida por veneno: o cartão dele dá um flash verde rápido (junto do grito de dor).
+  function flashPoison(memberIndex) {
+    const node = slotNodes().find(n => n.getAttribute('data-index') === String(memberIndex));
+    if (!node) return;
+    setClass(node, 'poison-flash', false);
+    void node.offsetWidth;                           // reinicia a animação se o veneno doer duas vezes seguidas
+    setClass(node, 'poison-flash', true);
+    if (typeof setTimeout === 'function') setTimeout(() => setClass(node, 'poison-flash', false), 600);
+  }
+
   // O HUD carrega antes de Turns: por isso a ligação com os turnos é refeita depois (main.js), uma só vez.
   let turnsBound = false;
   function bindTurns() {
     if (turnsBound || !root || typeof Turns === 'undefined') return false;
     turnsBound = true;
+    if (typeof Poison !== 'undefined' && Poison.onTick) Poison.onTick(flashPoison);
     Turns.onChange(updateTurnMarks); Turns.onHit(flashSlot);
     updateTurnMarks();
     return true;

@@ -5,11 +5,16 @@
  *  - fora de combate: 1 de Vida a cada STEPS_PER_HP passos da equipe (nunca abaixo de 1: o veneno enfraquece, não mata fora da luta);
  *  - envenenado, o personagem não recupera Vida ao descansar (a Fadiga recupera).
  * Só cessa com a Poção contra Veneno (potion_antidote) ou com magia de cura de um CLÉRIGO (a magia dele ou um pergaminho que ele lê).
+ * A cada perda de Vida por veneno: grito curto de dor (som 'poison_tick') e o cartão do personagem pisca em verde (Poison.onTick, ligado pelo PartyHud);
+ * o cartão fica verde-escuro enquanto ele está envenenado.
  * A matemática (teste de resistência, CD) fica oculta: o jogador só vê "foi envenenado" ou "resistiu ao veneno".
  */
 const Poison = (function () {
   const STEPS_PER_HP = 12;
   const counters = {};        // passos acumulados por personagem (pelo nome)
+  const tickListeners = [];   // quem quer saber a cada perda de Vida por veneno (o cartão do personagem pisca em verde)
+  function onTick(fn) { tickListeners.push(fn); }
+  function notifyTick(index) { tickListeners.forEach(fn => { try { fn(index); } catch (e) { /* um ouvinte com defeito não derruba o jogo */ } }); }
 
   function toast(msg, kind) { if (typeof showToast === 'function') showToast(msg, kind || 'info'); }
   function nameOf(m) { return m.character.identity.name; }
@@ -57,14 +62,15 @@ const Poison = (function () {
     if (typeof Sfx !== 'undefined') Sfx.play('poison_tick');
     toast(I18n.t('poison.hurt', { name: nameOf(m) }), 'danger');
     if (prog.hp === 0) toast(I18n.t('combat.fallen', { name: nameOf(m) }), 'danger');
+    notifyTick(index);
     return { hurt: true, down: prog.hp === 0 };
   }
 
   // Passos andados fora de combate: 1 de Vida a cada STEPS_PER_HP, sem passar de 1.
   function onSteps(n) {
     if (!(n > 0) || PartyState.getStatus() !== 'ready') return;
-    let changed = false;
-    PartyState.getMembers().forEach(m => {
+    let changed = false; const pending = [];
+    PartyState.getMembers().forEach((m, index) => {
       if (!m || !m.character.progress.poison) return;
       const prog = m.character.progress, key = nameOf(m);
       counters[key] = (counters[key] || 0) + n;
@@ -75,9 +81,11 @@ const Poison = (function () {
       }
       if (lost && typeof Sfx !== 'undefined') Sfx.play('poison_tick');
       if (lost) toast(I18n.t('poison.hurt', { name: nameOf(m) }), 'danger');
+      if (lost) pending.push(index);
     });
     if (changed) PartyState.touch();
+    pending.forEach(notifyTick);      // depois de redesenhar a equipe, para o flash cair no cartão novo
   }
 
-  return { STEPS_PER_HP, is, any, names, apply, cure, resists, combatTick, onSteps };
+  return { STEPS_PER_HP, is, any, names, apply, cure, resists, combatTick, onSteps, onTick };
 })();
