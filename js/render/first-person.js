@@ -181,11 +181,11 @@ function renderFirstPerson() {
         }
       }
 
-      // Armadilha achada pelo ladino (ou já inerte): uma placa no chão da casa
-      if (typeof Traps !== 'undefined' && rz >= 0) {
+      // Armadilha achada pelo ladino e ainda armada: estrelinhas vermelhas sobem do chão. Ao ser desarmada, estrelinhas brancas por
+      // um instante e some tudo. Armadilha inerte (disparada ou desarmada) não deixa marca no chão; só o minimapa a mostra.
+      if (typeof Traps !== 'undefined' && typeof MagicSight !== 'undefined' && rz >= 0) {
         const tr = Traps.at(mx, my);
-        if (tr && tr.state !== 'armed') drawTrapMarkIn3D(rx, rz, tr, W, H);     // inerte: placa cinza apagada
-        else if (tr && tr.found && typeof MagicSight !== 'undefined') {            // achada e armada: estrelinhas vermelhas sobem do chão
+        if (tr && ((tr.state === 'armed' && tr.found) || MagicSight.burstAge(mx, my) !== null)) {
           const c = projectPoint(rx, 0.5, rz + 0.5, W, H);
           MagicSight.addTrapAnchor(c.sx, c.sy, distFactorOf(rz), mx, my);
         }

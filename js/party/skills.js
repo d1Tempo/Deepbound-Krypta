@@ -123,6 +123,7 @@ const Skills = (function () {
     if (!t || (t.state === 'armed' && !t.found)) { toast(I18n.t('skill.disarm.none', { name }), 'info'); return { ok: false, reason: 'none' }; }
     if (t.state !== 'armed') { toast(I18n.t('skill.disarm.inert'), 'info'); return { ok: false, reason: 'inert' }; }
     Traps.disarm(t);
+    if (typeof MagicSight !== 'undefined' && MagicSight.burst) MagicSight.burst(t.x, t.y);     // estrelinhas brancas, e depois tudo some
     if (typeof MagicSight !== 'undefined' && MagicSight.refresh) MagicSight.refresh();
     toast(I18n.t('skill.disarm.' + t.type, { name }), 'success');
     if (typeof updateAll === 'function') updateAll();

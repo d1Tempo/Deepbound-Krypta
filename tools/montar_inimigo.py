@@ -22,7 +22,7 @@ def remove_bg(im):
     a[diff < 40, 3] = 0
     return Image.fromarray(a)
 
-def build(grid_path, out_path, size, base=None):
+def build(grid_path, out_path, size, base=None, centro=None):
     im = remove_bg(Image.open(grid_path))
     W, H = im.size; cw, ch = W // COLS, H // ROWS
     sheet = Image.new('RGBA', (size * COLS * ROWS, size), (0, 0, 0, 0))
@@ -37,7 +37,10 @@ def build(grid_path, out_path, size, base=None):
         a[..., 3] = np.where(a[..., 3] >= 110, 255, 0)  # bordas nítidas (pixel art, sem meio-transparente)
         fr = Image.fromarray(a)
         if base is not None and (a[..., 3] > 0).any():     # alinha a parte mais baixa do quadro à linha de base do "parado" (sem pulo ao trocar de animação)
-            baixo = int(np.where((a[..., 3] > 0).any(1))[0].max()); fr = fr.transform(fr.size, Image.AFFINE, (1, 0, 0, 0, 1, baixo - base), Image.NEAREST)
+            baixo = int(np.where((a[..., 3] > 0).any(1))[0].max()); dx = 0
+            if centro is not None:                          # o corpo volta aos poucos ao centro do "parado": cai no lugar, sem dar passo para o lado
+                massa = float(np.where(a[..., 3] > 0)[1].mean()); dx = int(round((centro - massa) * min(1.0, i / 4.0)))
+            fr = fr.transform(fr.size, Image.AFFINE, (1, 0, -dx, 0, 1, baixo - base), Image.NEAREST)
         sheet.alpha_composite(fr, (i * size, 0))
     sheet.save(out_path)
     return sheet.size
@@ -55,10 +58,11 @@ if __name__ == '__main__':
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'enemies')
     for k, suf in (('parado', 'idle'), ('ataque', 'attack'), ('morte', 'death')):
         if k not in grids: continue
-        base = None
+        base = centro = None
         idle = os.path.join(out, name + '_idle.png')
         if k == 'morte' and os.path.exists(idle):          # a morte usa a linha de base do "parado"
             ia = np.array(Image.open(idle).convert('RGBA')); size_i = ia.shape[0]
             bots = [int(np.where(ia[:, j * size_i:(j + 1) * size_i, 3].max(1) > 0)[0].max()) for j in range(ia.shape[1] // size_i)]
             base = int(np.median(bots))
-        print(name, k, build(grids[k], os.path.join(out, name + '_' + suf + '.png'), size, base))
+            centro = float(np.mean([np.where(ia[:, j * size_i:(j + 1) * size_i, 3] > 0)[1].mean() for j in range(ia.shape[1] // size_i)]))
+        print(name, k, build(grids[k], os.path.join(out, name + '_' + suf + '.png'), size, base, centro))

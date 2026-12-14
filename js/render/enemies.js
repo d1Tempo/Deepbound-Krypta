@@ -60,11 +60,14 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
   const euclid = Math.sqrt((rz + pos.dz) * (rz + pos.dz) + (rx + pos.dx) * (rx + pos.dx) * 0.45);
   const shade = Math.max(0.2, Math.min(1, 1.08 - euclid * 0.11));
 
-  // sombra no chão
+  // sombra no chão (quem está caindo deitado: a sombra se alarga e fica um pouco mais escura, para o corpo não parecer flutuar)
+  const dyingNow = Enemies.dyingProgress(enemy);
+  const lying = dyingNow !== null && Enemies.deathFrameOf(enemy) !== null;
+  const lie = lying ? Math.min(1, Enemies.deathFrameOf(enemy) / 5) : 0;
   fpCtx.save();
-  fpCtx.fillStyle = 'rgba(0, 0, 0, ' + (0.42 * shade).toFixed(3) + ')';
+  fpCtx.fillStyle = 'rgba(0, 0, 0, ' + ((0.42 + 0.2 * lie) * shade).toFixed(3) + ')';
   fpCtx.beginPath();
-  fpCtx.ellipse(r.cx, r.footY, r.frameW * 0.30 * (type.figure.w / 0.46), r.frameW * 0.075 * (type.figure.w / 0.46), 0, 0, Math.PI * 2);
+  fpCtx.ellipse(r.cx, r.footY - r.frameH * 0.07 * lie, r.frameW * 0.30 * (1 + 0.6 * lie) * (type.figure.w / 0.46), r.frameW * 0.075 * (1 + 1.3 * lie) * (type.figure.w / 0.46), 0, 0, Math.PI * 2);
   fpCtx.fill();
   fpCtx.restore();
 

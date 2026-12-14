@@ -17,6 +17,8 @@ const MagicSight = (function () {
   let startedAt = null;            // valor de player.steps quando a visão começou
   let anchors = [];
   let trapAnchors = [];
+  const bursts = {};               // armadilhas recém-desarmadas: "x,y" -> instante em que o ladino a desarmou
+  const BURST_MS = 1300;           // quanto tempo duram as estrelinhas brancas da armadilha desarmada
   let overlay = null;
   let ctx = null;
   let timer = null;
@@ -56,7 +58,21 @@ const MagicSight = (function () {
   }
   // Armadilhas achadas pelo ladino e ainda armadas: estrelinhas vermelhas sobem do chão da casa (js/dungeon/traps.js).
   function hasTrapSparkles() {
-    return typeof Traps !== 'undefined' && Traps.all().some(t => t.found && t.state === 'armed');
+    return (typeof Traps !== 'undefined' && Traps.all().some(t => t.found && t.state === 'armed')) || anyBurst();
+  }
+  // Estrelinhas brancas de uma armadilha que acabou de ser desarmada: sobem, brilham e somem (depois disso a camada se limpa sozinha).
+  function burstAge(x, y) {
+    const at = bursts[x + ',' + y];
+    if (at === undefined) return null;
+    const age = clock() - at;
+    if (age >= BURST_MS) { delete bursts[x + ',' + y]; return null; }
+    return Math.max(0, age);
+  }
+  function anyBurst() { for (const k in bursts) { const [x, y] = k.split(',').map(Number); if (burstAge(x, y) !== null) return true; } return false; }
+  function burst(x, y) {
+    bursts[x + ',' + y] = clock();
+    if (typeof renderFirstPerson === 'function') renderFirstPerson();     // registra a âncora da casa para a camada
+    start();
   }
   // Liga ou desliga o cintilar das passagens achadas.
   function refresh() {
@@ -76,6 +92,8 @@ const MagicSight = (function () {
   function stop() {
     startedAt = null;
     anchors = [];
+    trapAnchors = [];
+    for (const k in bursts) delete bursts[k];
     if (timer !== null) { clearInterval(timer); timer = null; }
     paint();
   }
@@ -134,12 +152,39 @@ const MagicSight = (function () {
     }
     return list;
   }
+  // As estrelinhas brancas do desarme: saem do chão da casa em todas as direções e somem no ar (age: ms desde o desarme).
+  function burstSparklesOf(a, age) {
+    const list = [];
+    const n = Math.max(8, Math.round(22 * Math.min(1, 0.45 + a.scale)));
+    const t = Math.min(1, age / BURST_MS);
+    for (let i = 0; i < n; i++) {
+      const ang = hash(a.mx, a.my, 21, i) * Math.PI * 2, reach = 0.35 + 0.65 * hash(a.mx, a.my, 22, i);
+      const x = a.cx + Math.cos(ang) * 80 * reach * a.scale * (0.25 + t);
+      const y = a.cy - 10 * a.scale + Math.sin(ang) * 18 * reach * a.scale - t * (60 + 90 * hash(a.mx, a.my, 23, i)) * a.scale;
+      const twinkle = 0.6 + 0.4 * Math.sin(age / 1000 * (9 + 6 * hash(a.mx, a.my, 24, i)) + i * 2.1);
+      const alpha = Math.pow(1 - t, 1.2) * Math.min(1, t * 12 + 0.25) * twinkle;
+      const size = (6 + 8 * hash(a.mx, a.my, 25, i)) * Math.max(0.6, a.scale) * (1 - 0.4 * t);
+      list.push({ x, y, size, alpha });
+    }
+    return list;
+  }
   function drawTraps(c, now) {
     let drawn = 0;
     for (const a of trapAnchors) {
-      for (const s of trapSparklesOf(a, now)) {
+      const armed = typeof Traps !== 'undefined' && Traps.armedAt(a.mx, a.my);      // só desenha o que ainda vale: nada de estrelinhas paradas na tela
+      if (armed && armed.found) {
+        for (const s of trapSparklesOf(a, now)) {
+          if (s.alpha < 0.04) continue;
+          star(c, s.x, s.y, s.size, s.alpha, 'red');
+          drawn++;
+        }
+        continue;
+      }
+      const age = burstAge(a.mx, a.my);
+      if (age === null) continue;
+      for (const s of burstSparklesOf(a, age)) {
         if (s.alpha < 0.04) continue;
-        star(c, s.x, s.y, s.size, s.alpha, 'red');
+        star(c, s.x, s.y, s.size, s.alpha, 'white');
         drawn++;
       }
     }
@@ -148,14 +193,15 @@ const MagicSight = (function () {
 
   function star(c, x, y, size, alpha, gold) {
     // brilho suave e uma estrela de 4 pontas: lilás com o centro branco (visão mágica) ou dourada (passagem achada pelo ladino)
-    const red = gold === 'red';
+    const red = gold === 'red', white = gold === 'white';
     const g = c.createRadialGradient(x, y, 0, x, y, size * 2.2);
+    if (white) { g.addColorStop(0, 'rgba(255, 255, 255, ' + (0.55 * alpha).toFixed(3) + ')'); g.addColorStop(1, 'rgba(200, 220, 255, 0)'); } else
     if (red) { g.addColorStop(0, 'rgba(255, 70, 60, ' + (0.6 * alpha).toFixed(3) + ')'); g.addColorStop(1, 'rgba(190, 20, 20, 0)'); } else
     g.addColorStop(0, gold ? 'rgba(255, 232, 160, ' + (0.55 * alpha).toFixed(3) + ')' : 'rgba(235, 215, 255, ' + (0.55 * alpha).toFixed(3) + ')');
-    if (!red) g.addColorStop(1, gold ? 'rgba(220, 160, 40, 0)' : 'rgba(160, 100, 255, 0)');
+    if (!red && !white) g.addColorStop(1, gold ? 'rgba(220, 160, 40, 0)' : 'rgba(160, 100, 255, 0)');
     c.fillStyle = g;
     c.beginPath(); c.arc(x, y, size * 2.2, 0, Math.PI * 2); c.fill();
-    c.fillStyle = red ? 'rgba(255, 150, 130, ' + alpha.toFixed(3) + ')' : (gold ? 'rgba(255, 246, 214, ' + alpha.toFixed(3) + ')' : 'rgba(248, 238, 255, ' + alpha.toFixed(3) + ')');
+    c.fillStyle = white ? 'rgba(255, 255, 255, ' + alpha.toFixed(3) + ')' : red ? 'rgba(255, 150, 130, ' + alpha.toFixed(3) + ')' : (gold ? 'rgba(255, 246, 214, ' + alpha.toFixed(3) + ')' : 'rgba(248, 238, 255, ' + alpha.toFixed(3) + ')');
     c.beginPath();
     c.moveTo(x, y - size); c.lineTo(x + size * 0.22, y - size * 0.22); c.lineTo(x + size, y); c.lineTo(x + size * 0.22, y + size * 0.22);
     c.lineTo(x, y + size); c.lineTo(x - size * 0.22, y + size * 0.22); c.lineTo(x - size, y); c.lineTo(x - size * 0.22, y - size * 0.22);
@@ -229,6 +275,6 @@ const MagicSight = (function () {
     paint();
   }
 
-  return { DURATION_STEPS, FADE_STEPS, cast, stop, isActive, strength, stepsUsed, hiddenDoors, isHiddenCell, isFoundCell, hasFound, hasTrapSparkles, refresh, beginFrame, addAnchor, addTrapAnchor, trapSparklesOf, drawTraps, anchorCount, sparklesOf, drawOn, paint,
+  return { DURATION_STEPS, FADE_STEPS, cast, stop, isActive, strength, stepsUsed, hiddenDoors, isHiddenCell, isFoundCell, hasFound, hasTrapSparkles, refresh, beginFrame, addAnchor, addTrapAnchor, trapSparklesOf, burst, burstAge, burstSparklesOf, BURST_MS, drawTraps, anchorCount, sparklesOf, drawOn, paint,
     setClock: fn => { clock = fn; } };
 })();
