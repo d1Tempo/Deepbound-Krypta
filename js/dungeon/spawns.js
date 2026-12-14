@@ -13,7 +13,7 @@ const EnemySpawns = (function () {
   const AWAKE_CHANCE = 0.35;
   const MIN_DOOR_DIST = 2;
   const SPIDER_MIN_MAP = 3;     // a aranha gigante ocupa a casa inteira: sozinha, num salão, a partir do mapa 3
-  const SPIDER_CHANCE = 0.5;    // chance de cada grupo de salão ser a aranha (no máximo maxSpiders por mapa)
+  const SPIDER_CHANCE = 0.2;    // chance de cada grupo de salão ser a aranha (no máximo maxSpiders por mapa)
   function maxSpiders(mapIndex) { return mapIndex >= 6 ? 2 : (mapIndex >= SPIDER_MIN_MAP ? 1 : 0); }
 
   function groupsForMap(mapIndex) { return Math.min(6, 1 + mapIndex); }         // mapa 1: 2 grupos nos salões; mapa 2: 3...
