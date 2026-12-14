@@ -157,6 +157,10 @@ check('o mesmo instante se desenha sempre igual (sem sorteio a cada quadro)', JS
   eq('vento com arte: 6º quadro, 4x centrado', [wc[1], wc[7], wc[8]], [700, 560, 600]);
   check('o arquivo do vento existe e tem 10 quadros de 140x150', (() => { const i = png(path.join(base, CombatFx.SHEETS.wind.file)); return i && i.w === 1400 && i.h === 150; })());
   CombatFx.setSheetState('wind', 'error');
+  CombatFx.setSheetState('venom', 'ready'); CombatFx.drawOn(spy, 800, 600, { kind: 'venom', start: 0, from: 'enemy', seed: 1 }, 950); const vc = calls.pop();
+  eq('veneno com arte: 10º quadro, 4x centrado', [vc[1], vc[7], vc[8]], [1260, 560, 600]);
+  check('o arquivo do veneno existe e tem 10 quadros de 140x150', (() => { const i = png(path.join(base, CombatFx.SHEETS.venom.file)); return i && i.w === 1400 && i.h === 150; })());
+  CombatFx.setSheetState('venom', 'error');
 }
 eq('efeito desconhecido: não toca', CombatFx.play('raio-laser'), null);
 // play + stop

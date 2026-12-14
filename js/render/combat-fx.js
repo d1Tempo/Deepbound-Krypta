@@ -19,6 +19,7 @@ const CombatFx = (function () {
   // atacado pelo inimigo (cruza a tela) e atacando (menor, centrado no ponto do inimigo, espelhado na diagonal oposta).
   const SHEETS = {
     blood: { file: 'assets/fx/blood.png', w: 140, h: 150, frames: 10, scale: { enemy: 4, party: 3 } },
+    venom: { file: 'assets/fx/venom.png', w: 140, h: 150, frames: 10, scale: { enemy: 4, party: 3 } },
     wind:  { file: 'assets/fx/wind.png',  w: 140, h: 150, frames: 10, scale: { enemy: 4, party: 3 } },
   };
   const sheets = {};               // kind -> { state: 'loading' | 'ready' | 'error', img }
