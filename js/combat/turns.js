@@ -54,12 +54,25 @@ const Turns = (function () {
   function engageable() { return typeof Enemies === 'undefined' ? [] : Enemies.all().filter(e => adjacent(e) || inLine(e)); }
   // Os inimigos da luta em andamento (fora dela, os que entrariam nela).
   function foes() { return active ? Enemies.all().filter(e => e.engaged) : engageable(); }
-  function inFight() { return active || engageable().length > 0; }
+  // Inimigos à vista: na direção para onde a equipe olha, em linha reta, até SIGHT_RANGE casas, sem parede nem porta fechada no meio.
+  const SIGHT_RANGE = 12;
+  function visibleAhead() {
+    if (typeof Enemies === 'undefined' || typeof player === 'undefined' || typeof DIRECTIONS === 'undefined') return [];
+    const d = DIRECTIONS[player.dir];
+    const out = [];
+    for (let i = 1; i <= SIGHT_RANGE; i++) {
+      const x = player.x + d.dx * i, y = player.y + d.dy * i;
+      if (typeof isOpaqueForVision === 'function' && isOpaqueForVision(x, y)) break;
+      for (const e of Enemies.all()) if (e.x === x && e.y === y) out.push(e);
+    }
+    return out;
+  }
+  function inFight() { return active || engageable().length > 0 || visibleAhead().length > 0; }
   let wasEngageable = false;
   // Há inimigo ao lado da equipe? Então a luta começa.
   function check() {
     if (active || typeof Enemies === 'undefined') return false;
-    const eng = engageable().length > 0;
+    const eng = engageable().length > 0 || visibleAhead().length > 0;
     if (eng !== wasEngageable) { wasEngageable = eng; notify(); }      // o cartão da equipe mostra ou esconde o ⚔
     if (!Enemies.all().some(adjacent)) return false;
     return start();
@@ -339,7 +352,7 @@ const Turns = (function () {
   }
 
   return {
-    TURN_MS, ENEMY_WAIT_MS, start, check, stop, flee, stepToward, adjacent, isActive, inFight, engageable, foes, ENGAGE_RANGE, activeIndex, canAct, actionDone, pass, tick, remaining, setTimeLimit,
+    TURN_MS, ENEMY_WAIT_MS, start, check, stop, flee, stepToward, adjacent, isActive, inFight, engageable, visibleAhead, foes, ENGAGE_RANGE, activeIndex, canAct, actionDone, pass, tick, remaining, setTimeLimit,
     phase: () => phase, order: () => order.slice(), current: () => current,
     onChange: fn => listeners.push(fn), onTick: fn => tickListeners.push(fn), onHit: fn => hitListeners.push(fn), onEnd: fn => endListeners.push(fn),
     setClock: fn => { clock = fn; }, setRng: fn => { rng = fn; }

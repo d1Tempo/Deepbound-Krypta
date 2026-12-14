@@ -82,6 +82,17 @@ const kill = e => Enemies.damage(e, 999);
   Turns.stop();
   check('stop() desmarca todos', !front.engaged && !adj.engaged);
 
+  // ---------- O ⚔ e o ✦ aparecem com inimigo à vista, onde estiver à frente
+  await fresh();
+  Enemies.create('goblin', 5, 3);                                    // a 7 casas, à frente
+  check('inimigo à vista (7 casas à frente) conta como "em luta" para os botões, sem entrar na batalha', Turns.inFight() && Turns.engageable().length === 0 && !Turns.isActive());
+  wallCells.add('5,6');
+  check('parede no meio: não está à vista', !Turns.inFight());
+  wallCells.clear();
+  player.dir = 2;
+  check('de costas para ele, não vê', !Turns.inFight());
+  player.dir = 0;
+
   // ---------- Fugir leva só os da luta; os outros não perseguem
   await fresh();
   const a = Enemies.create('goblin', 5, 9); const far2 = Enemies.create('goblin', 20, 20);

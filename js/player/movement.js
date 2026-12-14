@@ -137,6 +137,7 @@ function moveStrafe(sideSign) {
 
 function rotatePlayer(turnSign) {
   player.dir = (player.dir + turnSign + 4) % 4;
+  if (typeof Turns !== 'undefined') Turns.check();      // virar para um inimigo mostra o ⚔ e o ✦ (ou começa a luta, se ele está ao lado)
   updateFogOfWar();
   updateAll();
 }
