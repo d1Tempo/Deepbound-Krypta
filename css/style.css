@@ -36,7 +36,10 @@ body {
   align-items: center;
   padding: 12px 14px;
   user-select: none;
+  -webkit-user-select: none;       /* Safari ainda exige o prefixo: sem ele, clicar numa imagem a deixa "selecionada" (véu claro) */
+  -webkit-touch-callout: none;
 }
+img { -webkit-user-drag: none; user-drag: none; }
 
 header {
   width: 100%;
