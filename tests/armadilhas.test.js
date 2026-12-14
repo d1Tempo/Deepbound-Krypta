@@ -112,19 +112,9 @@ const mk = (type, x, y, extra) => Object.assign({ id: 1, type, x, y, dir: 0, roo
   // alarme
   G.enemies.push({ hp: 5, x: 5, y: 12, awake: false, chasing: false }, { hp: 5, x: 5, y: 30, awake: false, chasing: false }, { hp: 0, x: 1, y: 1, awake: false });
   Traps.load([mk('alarm', 5, 4)]);
-  const deferred = [];
-  const r3 = Traps.onEnter(5, 4, { rng, defer: (fn, ms) => { deferred.push({ fn, ms }); return null; } });
-  check('alarme: acorda todos os vivos já ao soar', G.enemies[0].awake && G.enemies[1].awake && !G.enemies[2].awake && r3.woke === 1);
-  check('alarme: os inimigos NÃO chegam na hora (esperam alguns segundos)', !G.enemies[0].chasing && G.chased.length === 0 && deferred.length === 1 && deferred[0].ms >= 3000 && deferred[0].ms <= 10000, JSON.stringify(deferred.map(d => d.ms)));
-  deferred[0].fn();
-  check('alarme: passado o tempo, os próximos vêm atrás da equipe (os longe, não)', G.enemies[0].chasing && !G.enemies[1].chasing && G.chased.length === 1);
-  G.chased.length = 0; G.enemies[0].chasing = false;
-  Traps.load([mk('alarm', 5, 4)]);
-  const d2 = []; Traps.onEnter(5, 4, { rng, defer: (fn, ms) => { d2.push(fn); return null; } });
-  G.enemies[0].hp = 0; d2[0]();
-  check('alarme: quem morreu na espera não vem', G.chased.length === 0 && !G.enemies[0].chasing); G.enemies[0].hp = 5;
-  Traps.load([mk('alarm', 5, 4)]); const d3 = []; Traps.onEnter(5, 4, { rng, defer: (fn, ms) => { d3.push(fn); return 99; } });
-  check('alarme: sem inimigos por perto não há perseguição agendada', true);
+  const r3 = Traps.onEnter(5, 4, { rng });
+  check('alarme: acorda todos os vivos e manda perseguir os que estão perto (os longe, não)', G.enemies[0].awake && G.enemies[1].awake && !G.enemies[2].awake && G.enemies[0].chasing && !G.enemies[1].chasing && r3.woke === 1 && G.chased.length === 1);
+  check('alarme: sem espera extra (a demora é só o deslocamento)', !/setTimeout\(fn, ms\)|ALARM_DELAY/.test(read('dungeon/traps.js')));
   check('o alarme é só sonoro: sem efeito de tela', !/trap-alarm-flash/.test(read('dungeon/traps.js')) && !/trap-alarm-flash/.test(fs.readFileSync(path.join(__dirname, '..', 'css/style.css'), 'utf8')));
 
   // não dispara durante a batalha

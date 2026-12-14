@@ -545,7 +545,7 @@ Abaixo do painel de magias há o painel de **Habilidades** do personagem selecio
 Código em `js/dungeon/traps.js` (módulo `Traps`, planejado no fim do gerador e carregado por `loadMap`). Três tipos nesta primeira versão:
 - **Dardos envenenados:** ferem um personagem sorteado (pouca Vida) e podem envenená-lo (teste de resistência oculto; o `Poison` existente cuida do resto).
 - **Guilhotina:** uma lâmina de pêndulo cai do teto e fere a **frente** da equipe (posições 0 e 1); a retaguarda não é atingida. Não aparece no mapa 1.
-- **Alarme:** só sonoro (sem efeito na tela). Um gongo acorda todos os inimigos do mapa e, **5 segundos depois**, os que estão a até 24 casas começam a vir atrás da equipe (`Pursuit.add`). Trocar de mapa cancela a espera.
+- **Alarme:** só sonoro (sem efeito na tela). Um gongo acorda todos os inimigos do mapa e os que estão a até 24 casas saem atrás da equipe na hora (`Pursuit.add`); a demora para chegar é só o deslocamento deles, uma casa por vez, sem espera extra.
 
 Regras: ficam num corredor reto, na 2ª ou 3ª casa a partir da boca que dá numa sala, longe de portas, inimigos, itens, partida, saída e chegada. Só em salas com **2 ou mais corredores** saindo, no máximo uma armadilha por sala, e nunca em todos os corredores. O **aviso** é uma **runa vermelha de perigo** (textura `danger`) na parede da sala, ao lado da boca do corredor armado, para que o grupo desconfie sem saber qual corredor é. Mapa 1: 1 armadilha (dardos ou alarme); depois, uma a mais por mapa, até 4. Pisada ou desarmada, a armadilha fica **inerte** (placa cinza no chão) e não dispara de novo. Armadilhas **nunca matam**: a Vida de ninguém cai abaixo de 1. As porcentagens e testes ficam ocultos do jogador.
 

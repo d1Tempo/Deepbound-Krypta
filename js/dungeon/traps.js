@@ -3,7 +3,7 @@
  * Armadilhas da masmorra. Três tipos:
  *   dart        dardos envenenados saem da parede e ferem um personagem (que pode ser envenenado);
  *   guillotine  uma lâmina de pêndulo cai do teto e fere a FRENTE da equipe (posições 0 e 1);
- *   alarm       um gongo ressoa (só som, sem efeito de tela): os inimigos do mapa acordam e, alguns segundos depois, vêm atrás da equipe.
+ *   alarm       um gongo ressoa (só som, sem efeito de tela): os inimigos do mapa acordam e vêm atrás da equipe (chegam pelo próprio deslocamento, sem espera extra).
  * Onde ficam (Traps.plan, no fim do gerador): numa casa de corredor reto, a 2 ou 3 casas da boca que dá numa sala, longe de portas,
  * inimigos, itens, partida, saída e chegada. Só em salas com pelo menos 2 corredores saindo, e nunca em todos: o AVISO é uma runa vermelha
  * de perigo (textura 'danger') na parede da sala, ao lado da boca do corredor armado; o grupo não sabe qual dos corredores é.
@@ -19,13 +19,10 @@ const Traps = (function () {
   const DART_DAMAGE = 0.12;          // fração da Vida máxima
   const BLADE_DAMAGE = 0.34;
   const ALARM_REACH = 24;            // só acorda quem está a até tantas casas (em linha reta de grade)
-  const ALARM_DELAY_MS = 5000;       // os inimigos atraídos só começam a vir alguns segundos depois do gongo
   const FX_MS = 1500;
 
   let traps = [];
   let fxTimer = null;
-  let alarmTimers = [];
-  function cancelAlarms() { for (const id of alarmTimers) if (typeof clearTimeout === 'function') clearTimeout(id); alarmTimers = []; }
 
   function toast(msg, kind) { if (typeof showToast === 'function') showToast(msg, kind || 'info'); }
   function nameOf(m) { return m.character.identity.name; }
@@ -126,8 +123,8 @@ const Traps = (function () {
 
   // ---------------------------------------------------------------------------------------------------------------------------
   // Estado do mapa atual
-  function load(list) { cancelAlarms(); traps = (list || []).map(t => Object.assign({}, t, { state: t.state || 'armed', found: !!t.found })); }
-  function clear() { cancelAlarms(); traps = []; }
+  function load(list) { traps = (list || []).map(t => Object.assign({}, t, { state: t.state || 'armed', found: !!t.found })); }
+  function clear() { traps = []; }
   function all() { return traps; }
   function at(x, y) { return traps.find(t => t.x === x && t.y === y) || null; }
   function armedAt(x, y) { const t = at(x, y); return t && t.state === 'armed' ? t : null; }
@@ -178,29 +175,20 @@ const Traps = (function () {
     toast(I18n.t('trap.guillotine.hit'), 'danger');
     return { hurt };
   }
-  // O alarme é só sonoro (sem efeito de tela). Todos os inimigos vivos acordam; os que estão a até ALARM_REACH casas começam a vir atrás
-  // da equipe só depois de ALARM_DELAY_MS (opts.defer(fn, ms) troca o relógio nos testes).
-  function fireAlarm(opts) {
-    const defer = (opts && opts.defer) || ((fn, ms) => (typeof setTimeout === 'function' ? setTimeout(fn, ms) : null));
+  // O alarme é só sonoro (sem efeito de tela). Todos os inimigos vivos acordam; os que estão a até ALARM_REACH casas saem atrás da equipe
+  // na hora: a demora para chegar é o próprio deslocamento (Pursuit anda uma casa por vez), então não há espera extra.
+  function fireAlarm() {
     const chasers = [];
     if (typeof Enemies !== 'undefined') {
       for (const e of Enemies.all()) {
         if (!(e.hp > 0)) continue;
         e.awake = true;
-        if (Math.abs(e.x - player.x) + Math.abs(e.y - player.y) <= ALARM_REACH) chasers.push(e);
+        if (Math.abs(e.x - player.x) + Math.abs(e.y - player.y) <= ALARM_REACH) { e.chasing = true; chasers.push(e); }
       }
     }
-    if (chasers.length) {
-      const id = defer(() => {
-        const alive = typeof Enemies !== 'undefined' ? Enemies.all() : [];
-        const coming = chasers.filter(e => e.hp > 0 && alive.includes(e));
-        for (const e of coming) e.chasing = true;
-        if (coming.length && typeof Pursuit !== 'undefined') Pursuit.add(coming);
-      }, ALARM_DELAY_MS);
-      if (id !== null && id !== undefined) alarmTimers.push(id);
-    }
+    if (chasers.length && typeof Pursuit !== 'undefined') Pursuit.add(chasers);
     toast(I18n.t(chasers.length ? 'trap.alarm.woke' : 'trap.alarm.quiet'), chasers.length ? 'danger' : 'warn');
-    return { woke: chasers.length, delayMs: ALARM_DELAY_MS };
+    return { woke: chasers.length };
   }
 
   // Dispara a armadilha t (a equipe pisou nela). opts.rng para os testes. Devolve o resultado do efeito.
@@ -214,7 +202,7 @@ const Traps = (function () {
     let res;
     if (t.type === 'dart') res = fireDart(rng);
     else if (t.type === 'guillotine') res = fireBlade(rng);
-    else res = fireAlarm(opts);
+    else res = fireAlarm();
     res.type = t.type;
     return res;
   }
@@ -258,5 +246,5 @@ const Traps = (function () {
     fxTimer = setTimeout(() => { box.className = 'trap-fx'; box.innerHTML = ''; fxTimer = null; }, FX_MS);
   }
 
-  return { TYPES, MIN_FROM_FIXED, DEPTHS, ALARM_REACH, ALARM_DELAY_MS, count, plan, load, clear, all, at, armedAt, warningAt, hiddenNear, ahead, trigger, onEnter, disarm };
+  return { TYPES, MIN_FROM_FIXED, DEPTHS, ALARM_REACH, count, plan, load, clear, all, at, armedAt, warningAt, hiddenNear, ahead, trigger, onEnter, disarm };
 })();
