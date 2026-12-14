@@ -8,7 +8,8 @@ número de quadros do catálogo (js/combat/enemy-catalog.js) ou ajustar "frames"
 from PIL import Image, ImageDraw
 import math, os
 
-F = 64          # tamanho do quadro
+F = 64          # tamanho do quadro do desenho provisório
+FRAME_JOGO = 128       # tamanho final do quadro (EnemyCatalog.FRAME)
 S = 48          # área de desenho do boneco (centrado embaixo)
 OUT = (18, 16, 22, 255)
 
@@ -110,7 +111,7 @@ def place(sprite, scale=1.0, dy=0, dx=0):
 def sheet(frames, path):
     im = Image.new('RGBA', (F*len(frames), F), (0, 0, 0, 0))
     for i, f in enumerate(frames): im.alpha_composite(f, (i*F, 0))
-    im.save(path)
+    im.resize((im.width * FRAME_JOGO // F, FRAME_JOGO), Image.NEAREST).save(path)      # o desenho é de 64 px; sai ampliado para o tamanho do quadro do jogo
 
 def spider(step=0.0, bob=0, lunge=0.0, fangs=0.0):
     """Aranha gigante vista de frente, quadro cheio de 64x64 (ela ocupa a casa inteira). step: balanço das patas (-1..1);
@@ -168,7 +169,7 @@ def make(name, fn):
     sheet(idle, os.path.join(out, name + '_idle.png')); sheet(atk, os.path.join(out, name + '_attack.png'))
 
 if __name__ == '__main__':
-    make('goblin', goblin)
+    # O goblin agora tem arte definitiva (tools/montar_inimigo.py); só o esqueleto e a aranha ainda são provisórios.
     make('skeleton', skeleton)
     make_spider()
     print('Sprites gerados em assets/enemies/')

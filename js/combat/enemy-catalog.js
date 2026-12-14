@@ -1,17 +1,17 @@
 /**
  * js/combat/enemy-catalog.js
  * Catálogo dos inimigos (dados puros). Números do SRD 5.1: CA, pontos de vida, bônus de ataque e dano.
- * O nome vem de I18n (enemy.<id>). Cada inimigo tem DUAS folhas de sprites (fila de quadros de 64x64, fundo transparente):
+ * O nome vem de I18n (enemy.<id>). Cada inimigo tem DUAS folhas de sprites (fila de quadros de 128x128, fundo transparente):
  *   assets/enemies/<id>_idle.png    parado, em posição de ataque (balança no lugar)
  *   assets/enemies/<id>_attack.png  atacando (recua, avança e golpeia); "impact" é o índice (a partir de 0) do quadro em que o golpe acerta: 4 = o 5º quadro, o do meio de 10
  * "dex" (Destreza) entra na iniciativa; "coins" [mín, máx] são os dobrões achados nos corpos quando a equipe vence.
  * "size" (padrão 1): quantas das 4 posições da casa o inimigo ocupa (a aranha gigante ocupa as 4). "damageBonus": soma ao dano. "poison": { dc } a mordida pode envenenar.
  * "vulnerable"/"resistant": tipos de dano (slashing, piercing, bludgeoning, fire, cold, lightning, radiant, force) que ferem em dobro / pela metade.
- * "fps" é a velocidade de cada animação; "loop" repete. "scale" é a altura do quadro de 64x64 em alturas de parede (1 = o quadro tem a altura de uma parede); o boneco ocupa cerca de 70% do quadro.
- * A arte atual é provisória (gerada por tools/gerar_inimigos.py): troque os PNGs e, se mudar o número de quadros, ajuste "frames".
+ * "fps" é a velocidade de cada animação; "loop" repete. "scale" é a altura do quadro de 128x128 em alturas de parede (1 = o quadro tem a altura de uma parede); o boneco ocupa cerca de 70% do quadro.
+ * O goblin tem arte definitiva (montada por tools/montar_inimigo.py a partir de grades 2x5); esqueleto e aranha ainda são provisórios (tools/gerar_inimigos.py): troque os PNGs e, se mudar o número de quadros, ajuste "frames".
  */
 const EnemyCatalog = (function () {
-  const FRAME = 64;
+  const FRAME = 128;
   const LIST = [
     { id: 'goblin',   name: 'Goblin',   ac: 15, hp: 7,  attackBonus: 4, damage: '1d6', dex: 14, coins: [1, 3], scale: 1.0,
       idle:   { file: 'assets/enemies/goblin_idle.png',     frames: 10, fps: 8, loop: true },
