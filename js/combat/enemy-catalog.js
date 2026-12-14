@@ -8,7 +8,7 @@
  * "size" (padrão 1): quantas das 4 posições da casa o inimigo ocupa (a aranha gigante ocupa as 4). "damageBonus": soma ao dano. "poison": { dc } a mordida pode envenenar.
  * "vulnerable"/"resistant": tipos de dano (slashing, piercing, bludgeoning, fire, cold, lightning, radiant, force) que ferem em dobro / pela metade.
  * "fps" é a velocidade de cada animação; "loop" repete. "scale" é a altura do quadro de 128x128 em alturas de parede (1 = o quadro tem a altura de uma parede); o boneco ocupa cerca de 70% do quadro.
- * Goblin e esqueleto têm arte definitiva (montada por tools/montar_inimigo.py a partir de grades 2x5); a aranha ainda é provisória (tools/gerar_inimigos.py): troque os PNGs e, se mudar o número de quadros, ajuste "frames".
+ * Goblin, esqueleto e aranha têm arte definitiva (montada por tools/montar_inimigo.py a partir de grades 2x5 feitas por IA). Para trocar: substitua os PNGs e, se mudar o número de quadros, ajuste "frames".
  */
 const EnemyCatalog = (function () {
   const FRAME = 128;
@@ -23,7 +23,7 @@ const EnemyCatalog = (function () {
     // Aranha Gigante (SRD 5.1): ocupa a casa INTEIRA (size 4 = as quatro posições) e aparece grande, no centro. A mordida pode envenenar
     // (poison.dc: teste de Constituição de quem foi mordido). As teias queimam: vulnerável a fogo. "figure" é a parte do quadro que o corpo ocupa.
     { id: 'giant_spider', name: 'Aranha Gigante', ac: 14, hp: 26, attackBonus: 5, damage: '1d8', damageBonus: 3, dex: 16, coins: [4, 8], scale: 1.2, size: 4,
-      figure: { w: 0.86, h: 0.5 }, poison: { dc: 11 }, vulnerable: ['fire'], resistant: [],
+      figure: { w: 0.9, h: 0.62 }, poison: { dc: 11 }, vulnerable: ['fire'], resistant: [],
       idle:   { file: 'assets/enemies/giant_spider_idle.png',   frames: 10, fps: 8, loop: true },
       attack: { file: 'assets/enemies/giant_spider_attack.png', frames: 10, fps: 15, loop: false, impact: 4 } }
   ];
