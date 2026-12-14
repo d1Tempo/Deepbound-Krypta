@@ -21,10 +21,12 @@ function updateInventoryHUD() {
 
   const statsEl = document.getElementById('genStatsBar');
   if (statsEl) {
-    statsEl.innerHTML =
-      `<span>Remotas: ${dungeonMetrics.remotePct}%</span>` +
-      `<span>Via Única: ${dungeonMetrics.oneWayPct}%</span>` +
-      `<span>Secretas: ${dungeonMetrics.secretCount ?? 0}</span>`;
+    statsEl.textContent = '';
+    for (const text of [`Remotas: ${dungeonMetrics.remotePct}%`, `Via Única: ${dungeonMetrics.oneWayPct}%`, `Secretas: ${dungeonMetrics.secretCount ?? 0}`]) {
+      const span = document.createElement('span');
+      span.textContent = text;
+      statsEl.appendChild(span);
+    }
   }
 
   // A janela de inventário mostra a BOLSA do personagem selecionado (veja js/party/party-bag-hud.js).
@@ -118,16 +120,18 @@ function updateCharacterHUD() {
 
   const skillsEl = document.getElementById('charSkillsList');
   if (skillsEl && Array.isArray(ch.skills)) {
-    let html = '';
+    const mk = (cls, text, title) => { const n = document.createElement('span'); n.className = cls; n.textContent = text; if (title) n.title = title; return n; };
+    skillsEl.textContent = '';
     for (const sk of ch.skills) {
-      html += `<div class="char-skill-row">` +
-        `<div class="char-skill-left">` +
-          `<span class="char-skill-name" title="${sk.name}">${sk.name}</span>` +
-          `<span class="char-skill-meta">${sk.category}</span>` +
-        `</div>` +
-        `<span class="char-skill-level" title="Nível da Habilidade">${sk.level}</span>` +
-      `</div>`;
+      const row = document.createElement('div');
+      row.className = 'char-skill-row';
+      const left = document.createElement('div');
+      left.className = 'char-skill-left';
+      left.appendChild(mk('char-skill-name', sk.name, sk.name));
+      left.appendChild(mk('char-skill-meta', sk.category));
+      row.appendChild(left);
+      row.appendChild(mk('char-skill-level', sk.level, 'Nível da Habilidade'));
+      skillsEl.appendChild(row);
     }
-    skillsEl.innerHTML = html;
   }
 }

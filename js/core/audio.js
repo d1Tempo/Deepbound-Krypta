@@ -30,7 +30,7 @@ const Sfx = (function () {
   let clock = () => Date.now();
   let factory = null;              // para os testes: devolve um AudioContext falso
 
-  try { const raw = typeof localStorage !== 'undefined' && localStorage.getItem(STORE_KEY); if (raw) settings = Object.assign(settings, JSON.parse(raw)); } catch (e) { /* sem armazenamento */ }
+  try { const raw = typeof localStorage !== 'undefined' && localStorage.getItem(STORE_KEY); if (raw) { const saved = JSON.parse(raw); if (saved && typeof saved === 'object') for (const k of Object.keys(settings)) if (Object.prototype.hasOwnProperty.call(saved, k) && typeof saved[k] === typeof settings[k]) settings[k] = typeof saved[k] === 'number' ? Math.max(0, Math.min(1, saved[k])) : saved[k]; } } catch (e) { /* sem armazenamento */ }
   function save() { try { if (typeof localStorage !== 'undefined') localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) { /* sem armazenamento */ } }
   function clamp01(v) { return Math.max(0, Math.min(1, Number(v))); }
 

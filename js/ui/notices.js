@@ -6,14 +6,17 @@
 function renderHistoryWindow() {
   const listEl = document.getElementById('historyList');
   if (!listEl) return;
-  let html = '';
-  // Exibe em ordem cronológica os últimos 6 avisos (o aviso mais recente aparece sempre na última linha)
+  // Exibe em ordem cronológica os últimos 6 avisos (o aviso mais recente aparece sempre na última linha).
+  // O texto entra com textContent (nunca innerHTML): nomes de personagens e de inimigos podem vir de fontes externas.
+  listEl.textContent = '';
   for (let i = 0; i < noticeHistory.length; i++) {
     const item = noticeHistory[i];
     const isLatest = (i === noticeHistory.length - 1);
-    html += `<li class="history-item type-${item.type}${isLatest ? ' latest' : ''}">${item.msg}</li>`;
+    const li = document.createElement('li');
+    li.className = 'history-item type-' + String(item.type).replace(/[^a-z0-9_-]/gi, '') + (isLatest ? ' latest' : '');
+    li.textContent = item.msg;
+    listEl.appendChild(li);
   }
-  listEl.innerHTML = html;
 }
 
 function showToast(msg, type = 'danger') {
