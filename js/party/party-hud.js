@@ -397,10 +397,9 @@ const PartyHud = (function () {
     slot.appendChild(bars);
 
     const hands = el('div', 'party-hands');
-    const rightItem = ItemCatalog.resolve(ch.progress.hands.right);
-    const leftItem = ItemCatalog.resolve(ch.progress.hands.left);
-    if (rightItem && rightItem.twoHanded && !leftItem) {
-      hands.appendChild(buildTwoHandedSlot(index, rightItem));
+    const layout = EquipmentRules.handLayout(ch.progress.hands);       // a mesma regra da ficha
+    if (layout.mode === 'two') {
+      hands.appendChild(buildTwoHandedSlot(index, layout.right));
     } else {
       hands.appendChild(buildHand(index, 'right', ch.progress.hands.right));
       hands.appendChild(buildHand(index, 'left', ch.progress.hands.left));

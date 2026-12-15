@@ -91,6 +91,14 @@ const EquipmentRules = (function () {
     return weaponProficiencies.categories.includes(weapon.category) || weaponProficiencies.specific.includes(weapon.id);
   }
 
+  // Como as mãos aparecem (cartão da equipe e ficha usam esta mesma decisão): 'two' = um slot largo (arma de duas mãos na direita e a esquerda livre),
+  // 'split' = um slot por mão. Devolve { mode, right, left } com os itens já resolvidos (ItemCatalog.resolve).
+  function handLayout(hands) {
+    const h = hands || {};
+    const right = ItemCatalog.resolve(h.right), left = ItemCatalog.resolve(h.left);
+    return { mode: right && right.twoHanded && !left ? 'two' : 'split', right, left };
+  }
+
   // Empunha uma arma ou escudo para o qual não tem proficiência? (as mãos só mostram aviso para armas e escudos; poção não conta)
   function lacksProficiency(derived, item) {
     if (!item || !derived) return false;
@@ -114,5 +122,5 @@ const EquipmentRules = (function () {
     };
   }
 
-  return { BODY_SLOTS, HAND_SLOTS, AC_CAP, slotAccepts, itemWeight, carriedWeight, loadLevel, armorClass, armorPenalty, isWeaponProficient, lacksProficiency, weaponAttack };
+  return { BODY_SLOTS, HAND_SLOTS, AC_CAP, slotAccepts, itemWeight, carriedWeight, loadLevel, armorClass, armorPenalty, isWeaponProficient, lacksProficiency, handLayout, weaponAttack };
 })();

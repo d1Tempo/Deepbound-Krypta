@@ -27,8 +27,8 @@ class El {
 const document = { createElement: tag => new El(tag) };
 `;
 const source = preamble + files.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n') +
-  '\nreturn { CharacterSheet, CharacterProviders, CharacterPresets };';
-const { CharacterSheet, CharacterProviders, CharacterPresets } = new Function(source)();
+  '\nreturn { CharacterSheet, CharacterProviders, CharacterPresets, EquipmentRules };';
+const { CharacterSheet, CharacterProviders, CharacterPresets, EquipmentRules } = new Function(source)();
 
 let passed = 0;
 const failures = [];
@@ -171,6 +171,10 @@ const titles = sheet => sections(sheet).map(s => byClass(s, 'sheet-section-title
   eq('Helga: brunea, maça e escudo', [iconOf(slot(helga, 'torso')), iconOf(slot(helga, 'right')), iconOf(slot(helga, 'left'))], ['assets/items/scale_mail.png', 'assets/items/mace.png', 'assets/items/shield.png']);
   const mage = sheetOf(CharacterPresets.get('preset-mago-elfo-f'));
   eq('Aelindra: sem armadura, besta leve de duas mãos (mão esquerda esmaecida)', [iconOf(slot(mage, 'torso')), slot(mage, 'left').className.includes('ghost'), iconOf(slot(mage, 'right'))], [null, true, 'assets/items/light_crossbow.png']);
+  const ER = EquipmentRules;
+  eq('handLayout: arma de duas mãos com a esquerda livre = slot largo', ER.handLayout({ right: 'greatsword', left: null }).mode, 'two');
+  eq('handLayout: arco e besta também (a regra vem do item, não do personagem)', [ER.handLayout({ right: 'shortbow', left: null }).mode, ER.handLayout({ right: 'light_crossbow', left: null }).mode], ['two', 'two']);
+  eq('handLayout: uma mão, versátil ou duas mãos com a esquerda ocupada = um slot por mão', [ER.handLayout({ right: 'mace', left: 'shield' }).mode, ER.handLayout({ right: 'quarterstaff', left: null }).mode, ER.handLayout({ right: 'greatsword', left: 'shield' }).mode, ER.handLayout({ right: null, left: null }).mode], ['split', 'split', 'split', 'split']);
   const magoRaw = CharacterPresets.get('preset-mago-elfo-f'); magoRaw.progress.hands = { right: 'quarterstaff', left: 'shield' };
   const mageShield = sheetOf(magoRaw);
   eq('ficha: escudo sem proficiência (maga) ganha borda vermelha; o bordão não', [slot(mageShield, 'left').className.includes('unproficient'), slot(mageShield, 'right').className.includes('unproficient')], [true, false]);

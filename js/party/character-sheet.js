@@ -68,11 +68,12 @@ const CharacterSheet = (function () {
     bg.setAttribute('draggable', 'false');
     bg.src = 'assets/ui/silhouette.png';
     doll.appendChild(bg);
-    const rightItem = ItemCatalog.resolve(progress.hands.right);
+    const layout = EquipmentRules.handLayout(progress.hands);          // a mesma regra do cartão da equipe
+    const rightItem = layout.right;
     for (const def of DOLL_SLOTS) {
       const entry = def.kind === 'hand' ? progress.hands[def.id] : progress.equipment[def.id];
       let item = ItemCatalog.resolve(entry);
-      const ghost = def.id === 'left' && !item && rightItem && rightItem.twoHanded;
+      const ghost = def.id === 'left' && layout.mode === 'two';
       if (ghost) item = rightItem;
       const bad = def.kind === 'hand' && Boolean(item) && EquipmentRules.lacksProficiency(member.derived, item);   // sem proficiência: borda vermelha (a mão fantasma da arma de duas mãos também)
       const slot = el('button', 'sheet-slot' + (item && !ghost ? ' filled' : '') + (ghost ? ' ghost' : '') + (bad ? ' unproficient' : ''));

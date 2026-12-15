@@ -552,7 +552,7 @@ Arte provisória da runa: `python3 tools/gerar_runa_perigo.py` gera `assets/wall
 
 ## Proficiência nas mãos (borda vermelha)
 
-Quando um personagem empunha uma **arma ou escudo sem proficiência**, o slot daquela mão fica com **borda vermelha** (e a dica do slot diz "sem proficiência"), no cartão da equipe e na ficha (arma de duas mãos: o slot largo inteiro). Regra em `EquipmentRules.lacksProficiency(derived, item)`; poção na mão não conta. Testes em `tests/party-hud.test.js` e `tests/party-sheet.test.js`.
+Quando um personagem empunha uma **arma ou escudo sem proficiência**, o slot daquela mão fica com **borda vermelha** (e a dica do slot diz "sem proficiência"), no cartão da equipe e na ficha (arma de duas mãos: o slot largo inteiro). Regra em `EquipmentRules.lacksProficiency(derived, item)`; poção na mão não conta. **Como as mãos aparecem** (um slot largo ou um por mão) é decidido por uma só função, `EquipmentRules.handLayout(hands)`, usada pelo cartão da equipe e pela ficha: vale para qualquer personagem, e o que decide é a propriedade `two_handed` do item. Testes em `tests/party-hud.test.js` e `tests/party-sheet.test.js`.
 
 ## Dica de batalha (brilho no botão da melhor jogada)
 
