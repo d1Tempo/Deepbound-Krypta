@@ -89,7 +89,7 @@ function loadMap(mapIndex, opts) {
     for (const it of itemsOnFloor) taken.add(`${it.x},${it.y}`);
     for (const t of trapPlan) taken.add(`${t.x},${t.y}`);
     for (const d of generated.doorList) taken.add(`${d.x},${d.y}`);
-    Bosses.setupForMap({ grid: dungeonMap, rooms: currentRooms, mapIndex, goal: GOAL_POS, taken });
+    Bosses.setupForMap({ grid: dungeonMap, rooms: currentRooms, mapIndex, seed: Rng.gameSeed(), goal: GOAL_POS, taken });
   }
   initFog();
   if (typeof showToast === 'function') {

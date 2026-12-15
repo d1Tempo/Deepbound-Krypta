@@ -56,12 +56,33 @@ const hp0 = i => prog(i).hp;
 
 (async function () {
   await fresh();
-  // ---------- qual chefe, onde e quão forte
-  eq('só os mapas 5, 10, 15... têm chefe', [1, 4, 5, 9, 10, 15].map(n => Bosses.isBossMap(n)), [false, false, true, false, true, true]);
-  eq('5 Clérigo, 10 General, 15 Feiticeira, 20 Clérigo de novo', [5, 10, 15, 20].map(n => Bosses.pick(n).id), ['clerigo_sombrio', 'general_espectral', 'feiticeira_dos_mortos', 'clerigo_sombrio']);
-  eq('voltas: 5, 10 e 15 são a primeira; 20, 25 e 30 a segunda; 35 a terceira', [5, 10, 15, 20, 25, 30, 35].map(n => Bosses.pick(n).returns), [0, 0, 0, 1, 1, 1, 2]);
+  // ---------- quando e qual chefe
+  const mapsOf = seed => { const o = []; for (let n = 1; n <= 40; n++) { const p = Bosses.plan(n, seed); if (p) o.push([n, p.id, p.returns]); } return o; };
+  let okGap = true, okFirst = true, okOrder = true, okSure = true, seedsWithCh = 0;
+  for (let seed = 1; seed <= 300; seed++) {
+    const l = mapsOf(seed); let prev = 0;
+    for (const [n] of l) { if (n - prev < 4 || n - prev > 7) okGap = false; prev = n; }
+    if (l[0][0] < 4 || l[0][0] > 7) okFirst = false;
+    if (l.length < 3 || l[0][1] !== 'clerigo_sombrio' || l[1][1] !== 'general_espectral' || l[2][1] !== 'feiticeira_dos_mortos') okOrder = false;
+    if (l[l.length - 1][0] < 34) okSure = false;
+    seedsWithCh++;
+  }
+  check('o primeiro chefe vem entre a 4ª e a 7ª masmorra', okFirst);
+  check('entre dois chefes há de 4 a 7 masmorras (a contagem zera quando ele aparece)', okGap);
+  check('os três primeiros chefes vêm do mais fraco ao mais forte', okOrder);
+  check('chefe é certo até a 7ª masmorra da contagem (nunca fica muito tempo sem)', okSure);
+  check('nenhum chefe nas 3 primeiras masmorras', [1, 2, 3].every(n => Bosses.plan(n, 5) === null && Bosses.plan(n, 99) === null));
+  eq('a mesma semente dá sempre o mesmo plano', mapsOf(42), mapsOf(42));
+  check('sementes diferentes dão planos diferentes', JSON.stringify(mapsOf(1)) !== JSON.stringify(mapsOf(2)) || JSON.stringify(mapsOf(2)) !== JSON.stringify(mapsOf(3)));
+  // depois que os três apareceram a ordem é sorteada, e cada volta do mesmo chefe é mais forte
+  const later = []; for (let seed = 1; seed <= 300; seed++) for (const x of mapsOf(seed).slice(3)) later.push(x[1]);
+  check('depois dos três, qualquer um dos três pode voltar', new Set(later).size === 3, [...new Set(later)].join());
+  let okReturns = true;
+  for (let seed = 1; seed <= 100; seed++) { const cnt = {}; for (const [n, id, r] of mapsOf(seed)) { if (r !== (cnt[id] || 0)) okReturns = false; cnt[id] = (cnt[id] || 0) + 1; } }
+  check('"voltas" conta quantas vezes aquele chefe já apareceu', okReturns);
   eq('cada volta soma Vida e dano', [Bosses.strength(0), Bosses.strength(2)], [{ hpBonus: 0, dmgBonus: 0 }, { hpBonus: 30, dmgBonus: 2 }]);
-  check('mapa sem chefe não tem chefe', Bosses.pick(7) === null);
+  // acha uma semente e um mapa com o chefe pedido (e a volta pedida)
+  const find = (id, returns) => { for (let seed = 1; seed < 5000; seed++) for (let n = 4; n <= 40; n++) { const p = Bosses.plan(n, seed); if (p && p.id === id && p.returns === (returns || 0)) return { mapIndex: n, seed }; } throw new Error('sem ' + id); };
   const Cl = EnemyCatalog.get('clerigo_sombrio'), Gn = EnemyCatalog.get('general_espectral'), Ar = EnemyCatalog.get('feiticeira_dos_mortos');
   check('os três ocupam a casa inteira, são chefes e crescem em Vida, XP e força', [Cl, Gn, Ar].every(t => t.size === 4 && t.boss) && Cl.xp < Gn.xp && Gn.xp < Ar.xp && Cl.hp < Gn.hp);
   check('clérigo se cura; general: 2 ações; arquimago: alcança a fileira de trás, escudo e explosão', Cl.heal && Gn.actions === 2 && Ar.ranged && Ar.ward && Ar.blast);
@@ -69,19 +90,19 @@ const hp0 = i => prog(i).hp;
   // ---------- montagem no mapa
   const rooms = [{ x0: 2, y0: 20, x1: 6, y1: 24 }, { x0: 2, y0: 5, x1: 6, y1: 9 }];
   const goal = { x: 4, y: 2 };
-  const e = Bosses.setupForMap({ grid: dungeonMap, rooms, mapIndex: 10, goal, taken: new Set() });
+  const e = Bosses.setupForMap({ grid: dungeonMap, rooms, ...find('general_espectral'), goal, taken: new Set() });
   check('o chefe nasce na sala mais perto da saída, no centro', e && e.x === 4 && e.y === 7 && e.boss && e.typeId === 'general_espectral', e && (e.x + ',' + e.y));
   check('com a Vida do tipo no primeiro mapa de chefe', e.hp === Gn.hp && e.maxHp === Gn.hp && e.dmgBonus === 0);
   check('a saída está trancada', Bosses.locked());
   Enemies.clear();
-  const e2 = Bosses.setupForMap({ grid: dungeonMap, rooms, mapIndex: 25, goal, taken: new Set(['4,7']) });
+  const e2 = Bosses.setupForMap({ grid: dungeonMap, rooms, ...find('general_espectral', 1), goal, taken: new Set(['4,7']) });
   check('casa ocupada: usa a vizinha, mais forte na segunda volta', e2 && !(e2.x === 4 && e2.y === 7) && e2.hp === Gn.hp + 15 && e2.dmgBonus === 1);
   Enemies.clear();
-  check('mapa comum: sem chefe e a saída não está trancada', Bosses.setupForMap({ grid: dungeonMap, rooms, mapIndex: 7, goal, taken: new Set() }) === null && !Bosses.locked());
+  check('mapa comum: sem chefe e a saída não está trancada', Bosses.setupForMap({ grid: dungeonMap, rooms, mapIndex: 2, seed: 1, goal, taken: new Set() }) === null && !Bosses.locked());
 
   // ---------- duas ações por turno
   await fresh();
-  const boss = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 10, goal: { x: 5, y: 2 }, taken: new Set() });
+  const boss = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], ...find('general_espectral'), goal: { x: 5, y: 2 }, taken: new Set() });
   boss.x = 5; boss.y = 9;
   Turns.setRng(initFoesFirst(2));
   check('a luta começa com o chefe adjacente', Turns.start() === true);
@@ -92,7 +113,7 @@ const hp0 = i => prog(i).hp;
 
   // ---------- fúria na metade da Vida (general) e dano com bônus
   await fresh();
-  const gen = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 10, goal: { x: 5, y: 2 }, taken: new Set() });
+  const gen = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], ...find('general_espectral'), goal: { x: 5, y: 2 }, taken: new Set() });
   gen.x = 5; gen.y = 9; gen.hp = Math.floor(gen.maxHp / 2);
   Turns.setRng(initFoesFirst(2));
   Turns.start();
@@ -103,7 +124,7 @@ const hp0 = i => prog(i).hp;
 
   // ---------- clérigo se cura
   await fresh();
-  const cle = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 5, goal: { x: 5, y: 2 }, taken: new Set() });
+  const cle = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], ...find('clerigo_sombrio'), goal: { x: 5, y: 2 }, taken: new Set() });
   cle.x = 5; cle.y = 9; cle.hp = Math.floor(cle.maxHp / 2) - 5;
   const hpC = cle.hp;
   Turns.setRng(initFoesFirst(2));
@@ -114,7 +135,7 @@ const hp0 = i => prog(i).hp;
 
   // ---------- arquimago: sombras, escudo e explosão
   await fresh();
-  const fei = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 15, goal: { x: 5, y: 2 }, taken: new Set() });
+  const fei = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], ...find('feiticeira_dos_mortos'), goal: { x: 5, y: 2 }, taken: new Set() });
   fei.x = 5; fei.y = 9; fei.hp = Math.floor(fei.maxHp / 2);
   const before = Enemies.all().length;
   Turns.setRng(initFoesFirst(2));
@@ -123,7 +144,7 @@ const hp0 = i => prog(i).hp;
   check('na metade da Vida o arquimago chama sombras para a luta', Enemies.all().length > before && Enemies.all().filter(x => x.typeId === 'shadow' && x.engaged).length >= 1, Enemies.all().map(x => x.typeId).join());
   Turns.stop();
   await fresh();
-  const arq = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 15, goal: { x: 5, y: 2 }, taken: new Set() });
+  const arq = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], ...find('feiticeira_dos_mortos'), goal: { x: 5, y: 2 }, taken: new Set() });
   arq.x = 5; arq.y = 9;
   arq.ward = 10;
   const hpA = arq.hp;
@@ -141,7 +162,7 @@ const hp0 = i => prog(i).hp;
 
   // ---------- queda: a saída se abre e vem a recompensa
   await fresh();
-  const b3 = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 10, goal: { x: 5, y: 2 }, taken: new Set() });
+  const b3 = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], ...find('general_espectral'), goal: { x: 5, y: 2 }, taken: new Set() });
   check('com o chefe vivo, o fim da luta não destrava', Bosses.onBattleEnd('victory') === false && Bosses.locked());
   const coinsBefore = PI.coinCount ? PI.coinCount() : 0;
   Enemies.damage(b3, 9999, { noFortitude: true });

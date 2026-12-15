@@ -4,9 +4,9 @@ Cada chefe tem **duas cenas** de **640 × 400** (mesmo formato das cenas de desc
 
 | Chefe | Chegada | Queda |
 |---|---|---|
-| Clérigo Sombrio (masmorras 5, 20, 35…) | `assets/ui/boss_clerigo_sombrio.png` | `assets/ui/boss_clerigo_sombrio_fall.png` |
-| General Espectral (10, 25, 40…) | `assets/ui/boss_general_espectral.png` | `assets/ui/boss_general_espectral_fall.png` |
-| Feiticeira dos Mortos (15, 30, 45…) | `assets/ui/boss_feiticeira_dos_mortos.png` | `assets/ui/boss_feiticeira_dos_mortos_fall.png` |
+| Clérigo Sombrio | `assets/ui/boss_clerigo_sombrio.png` | `assets/ui/boss_clerigo_sombrio_fall.png` |
+| General Espectral | `assets/ui/boss_general_espectral.png` | `assets/ui/boss_general_espectral_fall.png` |
+| Feiticeira dos Mortos | `assets/ui/boss_feiticeira_dos_mortos.png` | `assets/ui/boss_feiticeira_dos_mortos_fall.png` |
 
 - O **alto da imagem (cerca de 30%)** deve ficar escuro e liso: o jogo escreve ali o título e as duas falas.
 - Chegada: o chefe em pose de ameaça, de frente. Queda: o mesmo cenário, o chefe se desfazendo (fagulhas, poeira, luz apagando).

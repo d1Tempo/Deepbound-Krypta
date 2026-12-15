@@ -605,12 +605,14 @@ Todos **gastam Fadiga**, como as magias, sem reserva nova de pontos. Estão no p
 
 ## Chefes
 
-A cada 5 masmorras (5, 10, 15...) um chefe guarda a sala do fim, de frente para a Porta Especial, que **não abre enquanto ele estiver vivo** (aviso: "A Porta Especial não se abre..."). O plano é montado em `loadMap` por `js/combat/bosses.js`, sem mexer no gerador de masmorras. Três chefes se alternam, do mais fraco ao mais forte:
+Um chefe guarda a sala do fim de algumas masmorras, de frente para a Porta Especial, que **não abre enquanto ele estiver vivo** (aviso: "A Porta Especial não se abre..."). O plano é montado em `loadMap` por `js/combat/bosses.js`, sem mexer no gerador de masmorras.
 
-- **Clérigo Sombrio** (masmorras 5, 20, 35...): se cura (2 vezes) ao ficar abaixo da metade da Vida.
-- **General Espectral** (10, 25, 40...): guerreiro muito forte, 2 ações por turno, resiste a armas cortantes e perfurantes (vulnerável a radiante), suga Fadiga; na metade da Vida entra em fúria (+dano).
-- **Feiticeira dos Mortos** (15, 30, 45...): feitiços de ataque e de defesa: raio que alcança também a fileira de trás, escudo mágico que absorve dano, explosão que fere toda a equipe a cada 3 turnos, paralisia, e na metade da Vida chama duas sombras.
-- A cada volta do mesmo chefe: +15 de Vida e +1 de dano.
+- **Quando:** conta-se as masmorras desde o último chefe (ou desde o começo da partida). Da 4ª em diante há chance de chefe: 25% na 4ª, 50% na 5ª, 75% na 6ª e 100% (certo) na 7ª. Quando ele aparece, a contagem zera. Tudo sai da semente da partida (o mesmo mapa sempre dá o mesmo resultado).
+- **Quem:** do mais fraco ao mais forte (Clérigo Sombrio, General Espectral, Feiticeira dos Mortos) até os três terem aparecido; depois, qualquer um, sorteado.
+- **Mais forte a cada volta:** cada vez que o mesmo chefe reaparece, +15 de Vida e +1 de dano.
+- **Clérigo Sombrio** (o mais fraco): se cura (2 vezes) ao ficar abaixo da metade da Vida.
+- **General Espectral:** guerreiro muito forte, 2 ações por turno, resiste a armas cortantes e perfurantes (vulnerável a radiante), suga Fadiga; na metade da Vida entra em fúria (+dano).
+- **Feiticeira dos Mortos** (a mais forte): feitiços de ataque e de defesa: raio que alcança também a fileira de trás, escudo mágico que absorve dano, explosão que fere toda a equipe a cada 3 turnos, paralisia, e na metade da Vida chama duas sombras.
 - Ocupam a casa inteira (como a aranha). Ao cair, dão XP (400, 700 e 1000) e moedas (100 + 25 por masmorra).
 - Ao chegar e ao cair, uma **cena com arte** (`js/party/boss-scene.js`; arte em `docs/arte_chefes.md`); a luta espera enquanto a cena está aberta.
 - Arte em combate e sons provisórios: reaproveitam o zumbi, o esqueleto e a sombra (`sound` no catálogo). Testes: `node tests/chefes.test.js`.

@@ -1,28 +1,55 @@
 /**
  * js/combat/bosses.js
- * Os chefes: um a cada 5 masmorras (5, 10, 15...), na sala do fim, de frente para a Porta Especial. A saída fica TRANCADA até o chefe cair.
- * Três chefes se alternam, do mais fraco ao mais forte, e cada volta deles é mais forte (mais Vida e dano):
- *   masmorras 5, 20, 35...  Clérigo Sombrio (se cura quando ferido);
- *   masmorras 10, 25, 40... General Espectral (guerreiro muito forte: 2 ações por turno, fúria na metade da Vida);
- *   masmorras 15, 30, 45... Feiticeira dos Mortos (feitiços de ataque e de defesa: raio que alcança a fileira de trás, escudo mágico, explosão que fere todos, sombras chamadas).
+ * Os chefes guardam a sala do fim da masmorra, de frente para a Porta Especial, que fica TRANCADA até o chefe cair.
+ * QUANDO aparecem (plan): a contagem de masmorras desde o último chefe (ou desde o começo da partida) decide. Da 4ª masmorra da contagem em diante há uma
+ * chance de chefe que sobe a cada masmorra (CHANCE: 25%, 50%, 75%) até ser certa na 7ª. Quando um chefe aparece, a contagem zera. Tudo sai da semente da partida
+ * e do número do mapa (o mesmo mapa sempre dá o mesmo resultado).
+ * QUEM aparece: do mais fraco ao mais forte (Clérigo Sombrio, General Espectral, Feiticeira dos Mortos) até que todos tenham aparecido; depois, qualquer um, sorteado.
+ * A cada vez que o MESMO chefe volta, fica mais forte (mais Vida e dano). O plano é montado em loadMap, não no gerador de masmorras.
+ *   Clérigo Sombrio (o mais fraco): se cura quando ferido.
+ *   General Espectral: guerreiro muito forte: 2 ações por turno, fúria na metade da Vida.
+ *   Feiticeira dos Mortos (a mais forte): feitiços de ataque e de defesa: raio que alcança a fileira de trás, escudo mágico, explosão que fere todos, sombras chamadas.
  * Ao chegar e ao cair, uma cena com arte (BossScene) conta o encontro.
- * O plano sai da semente do mapa (o mesmo mapa sempre tem o chefe no mesmo lugar) e é montado em loadMap, não no gerador de masmorras.
  * Depende de Enemies, EnemyCatalog, Rng, PartyInventory, I18n (tudo opcional na hora de avisar). Os textos estão em js/i18n/pt-BR.js (boss.*).
  */
 const Bosses = (function () {
-  const EVERY = 5;
+  const FIRST = 4, SURE = 7;                           // da 4ª masmorra da contagem há chance; na 7ª é certo
+  const CHANCE = { 4: 0.25, 5: 0.5, 6: 0.75 };         // a 7ª é 100%
   const HP_PER_RETURN = 15, DAMAGE_PER_RETURN = 1;     // a cada volta do mesmo chefe: +Vida, +dano
+  const CYCLE = ['clerigo_sombrio', 'general_espectral', 'feiticeira_dos_mortos'];     // do mais fraco ao mais forte
   let current = null;                                   // { enemy, id, mapIndex } do chefe do mapa atual (ou null)
   let sealedAnnounced = false;
+  const cache = new Map();
 
-  function isBossMap(mapIndex) { return mapIndex >= EVERY && mapIndex % EVERY === 0; }
-  // Qual chefe e quantas vezes ele já voltou. n = mapa / 5: 1, 4, 7... clérigo; 2, 5, 8... general; 3, 6, 9... arquimago.
-  const CYCLE = ['clerigo_sombrio', 'general_espectral', 'feiticeira_dos_mortos'];
-  function pick(mapIndex) {
-    if (!isBossMap(mapIndex)) return null;
-    const n = mapIndex / EVERY - 1;
-    return { id: CYCLE[n % 3], returns: Math.floor(n / 3) };
+  // Um número de 0 a 1 que só depende da semente da partida, do mapa e de um "sal" (sem gastar o sorteio do jogo).
+  function unit(seed, n, salt) {
+    let h = (Number(seed) >>> 0) ^ Math.imul(n + 1, 0x9E3779B1) ^ Math.imul(salt, 0x85EBCA6B);
+    h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
   }
+  // O mapa mapIndex tem chefe? Devolve { id, returns } ou null. Simula a partida desde o mapa 1.
+  function plan(mapIndex, seed) {
+    const sd = seed !== undefined ? seed : (typeof Rng !== 'undefined' && Rng.gameSeed ? Rng.gameSeed() : 0);
+    const key = sd + ':' + mapIndex;
+    if (cache.has(key)) return cache.get(key);
+    let since = 0, seen = 0, result = null;
+    const times = {};
+    for (let m = 1; m <= mapIndex; m++) {
+      since++;
+      if (since < FIRST) continue;
+      const p = since >= SURE ? 1 : CHANCE[since];
+      if (unit(sd, m, 1) >= p) continue;
+      const id = seen < CYCLE.length ? CYCLE[seen] : CYCLE[Math.floor(unit(sd, m, 2) * CYCLE.length)];
+      seen++; since = 0;
+      if (m === mapIndex) result = { id, returns: times[id] || 0 };
+      times[id] = (times[id] || 0) + 1;
+    }
+    if (cache.size > 200) cache.clear();
+    cache.set(key, result);
+    return result;
+  }
+  function isBossMap(mapIndex, seed) { return plan(mapIndex, seed) !== null; }
+  function pick(mapIndex, seed) { return plan(mapIndex, seed); }
   function strength(returns) { return { hpBonus: returns * HP_PER_RETURN, dmgBonus: returns * DAMAGE_PER_RETURN }; }
 
   // A casa do chefe: a sala mais perto da saída, a casa livre mais perto do centro dela. taken: casas já usadas (chaves, itens, armadilhas...).
@@ -43,7 +70,7 @@ const Bosses = (function () {
   // Monta o chefe do mapa (se for mapa de chefe). Devolve o inimigo criado ou null.
   function setupForMap(o) {
     current = null; sealedAnnounced = false;
-    const b = pick(o.mapIndex);
+    const b = pick(o.mapIndex, o.seed);
     if (!b) return null;
     const rng = o.rng || Rng.random;
     const where = spot(o.rooms, o.goal, o.grid, o.taken || new Set(), rng);
@@ -127,5 +154,5 @@ const Bosses = (function () {
   function reset() { current = null; sealedAnnounced = false; }
   function intro(e) { return typeof BossScene !== 'undefined' && e && e.boss && !e.introduced ? (e.introduced = true, BossScene.show(e.typeId, 'intro')) : false; }
 
-  return { EVERY, isBossMap, pick, strength, spot, setupForMap, locked, alive, currentBoss, warnSealed, takeTurn, onBattleEnd, intro, reset };
+  return { FIRST, SURE, CHANCE, plan, isBossMap, pick, strength, spot, setupForMap, locked, alive, currentBoss, warnSealed, takeTurn, onBattleEnd, intro, reset };
 })();
