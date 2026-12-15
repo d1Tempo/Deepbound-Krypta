@@ -91,6 +91,14 @@ const EquipmentRules = (function () {
     return weaponProficiencies.categories.includes(weapon.category) || weaponProficiencies.specific.includes(weapon.id);
   }
 
+  // Empunha uma arma ou escudo para o qual não tem proficiência? (as mãos só mostram aviso para armas e escudos; poção não conta)
+  function lacksProficiency(derived, item) {
+    if (!item || !derived) return false;
+    if (item.type === 'weapon') return !isWeaponProficient(derived.weaponProficiencies || { categories: [], specific: [] }, item);
+    if (item.type === 'shield') return !(derived.armorProficiencies || []).includes('shield');
+    return false;
+  }
+
   // Ataque com uma arma: acuidade usa o melhor entre FOR e DES; arma à distância usa DES; corpo a corpo usa FOR.
   function weaponAttack(weapon, mods, proficiencyBonus, proficient) {
     let ability;
@@ -106,5 +114,5 @@ const EquipmentRules = (function () {
     };
   }
 
-  return { BODY_SLOTS, HAND_SLOTS, AC_CAP, slotAccepts, itemWeight, carriedWeight, loadLevel, armorClass, armorPenalty, isWeaponProficient, weaponAttack };
+  return { BODY_SLOTS, HAND_SLOTS, AC_CAP, slotAccepts, itemWeight, carriedWeight, loadLevel, armorClass, armorPenalty, isWeaponProficient, lacksProficiency, weaponAttack };
 })();

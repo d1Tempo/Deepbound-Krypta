@@ -96,6 +96,16 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   eq('Aelindra com bordão: mão direita com o bordão', byClass(aelStaff[0], 'party-hand-icon')[0].src, 'assets/items/quarterstaff.png');
   eq('Aelindra com bordão: mão esquerda livre mostra a silhueta da mão esquerda', [byClass(aelStaff[1], 'party-hand-empty')[0].src, aelStaff[1].className.includes('filled')], ['assets/ui/hand_left.png', false]);
   check('mão livre informa "livre"', aelStaff[1].attrs.title === 'Mão esquerda: livre', aelStaff[1].attrs.title);
+  // Proficiência: arma ou escudo sem proficiência deixa o slot da mão com borda vermelha
+  const redOf = k => byClass(byClass(rootEl, 'party-slot')[k], 'party-hand').map(h => h.className.includes('unproficient'));
+  eq('quem tem proficiência não ganha borda vermelha (Durgan, Helga, Sylvar, Aelindra)', [0, 1, 2, 3].map(redOf), [[false], [false, false], [false], [false, false]]);
+  m3.hands.left = 'shield'; PartyHud.render();
+  eq('maga com escudo (sem proficiência): só a mão do escudo fica vermelha', redOf(3), [false, true]);
+  check('a dica do slot avisa', byClass(byClass(rootEl, 'party-slot')[3], 'party-hand')[1].attrs.title.includes('sem proficiência'));
+  m3.hands.left = null; m3.hands.right = 'greatsword'; PartyHud.render();
+  eq('maga com montante (duas mãos, sem proficiência): o slot largo fica vermelho', redOf(3), [true]);
+  m3.hands.right = 'light_crossbow'; PartyHud.render();
+  eq('voltando à besta, a borda some', redOf(3), [false]);
   eq('nenhum slot de mão fica sem desenho', byClass(rootEl, 'party-hand').every(h => byClass(h, 'party-hand-icon').length + byClass(h, 'party-hand-empty').length === 1), true);
   PartyState.getMember(3).character.progress.hands.right = null;
   PartyHud.render();

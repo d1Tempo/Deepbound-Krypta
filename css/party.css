@@ -1080,3 +1080,6 @@ body.player-gui .workspace {
 .settings-toggle, .settings-close { min-height: 40px; padding: 6px 14px; border: 2px solid #3a3320; border-radius: 8px; background: #0e0c07; color: #e6dcc0; font: inherit; cursor: pointer; }
 .settings-toggle.on { border-color: #f2d98a; color: #fff3c4; }
 .settings-close { display: block; width: 100%; }
+
+/* Arma ou escudo sem proficiência: borda vermelha no slot da mão (cartão da equipe e ficha) */
+.party-hand.filled.unproficient, .party-hand.two-handed.unproficient, .sheet-slot.unproficient { border-color: #e5484d; box-shadow: inset 0 0 0 1px #e5484d, 0 0 6px rgba(229, 72, 77, 0.55); }

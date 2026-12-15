@@ -171,6 +171,10 @@ const titles = sheet => sections(sheet).map(s => byClass(s, 'sheet-section-title
   eq('Helga: brunea, maça e escudo', [iconOf(slot(helga, 'torso')), iconOf(slot(helga, 'right')), iconOf(slot(helga, 'left'))], ['assets/items/scale_mail.png', 'assets/items/mace.png', 'assets/items/shield.png']);
   const mage = sheetOf(CharacterPresets.get('preset-mago-elfo-f'));
   eq('Aelindra: sem armadura, besta leve de duas mãos (mão esquerda esmaecida)', [iconOf(slot(mage, 'torso')), slot(mage, 'left').className.includes('ghost'), iconOf(slot(mage, 'right'))], [null, true, 'assets/items/light_crossbow.png']);
+  const magoRaw = CharacterPresets.get('preset-mago-elfo-f'); magoRaw.progress.hands = { right: 'quarterstaff', left: 'shield' };
+  const mageShield = sheetOf(magoRaw);
+  eq('ficha: escudo sem proficiência (maga) ganha borda vermelha; o bordão não', [slot(mageShield, 'left').className.includes('unproficient'), slot(mageShield, 'right').className.includes('unproficient')], [true, false]);
+  check('ficha: a borda vermelha não aparece em quem tem proficiência (Helga)', !slot(helga, 'left').className.includes('unproficient') && !slot(helga, 'right').className.includes('unproficient'));
   const full = CharacterPresets.get('preset-guerreiro-anao-m');
   full.progress.equipment = { head: 'iron_helm', neck: 'bronze_amulet', arms: 'iron_bracers', hands: 'leather_gloves', legs: 'iron_greaves', feet: 'leather_boots', ringLeft: 'copper_ring', ringRight: 'copper_ring', torso: 'chain_mail' };
   const dressed = sheetOf(full);

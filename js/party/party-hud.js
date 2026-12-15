@@ -134,15 +134,22 @@ const PartyHud = (function () {
     });
   }
 
+  // Arma ou escudo sem proficiência: o slot da mão ganha borda vermelha.
+  function unproficient(memberIndex, item) {
+    const member = item && PartyState.getMember(memberIndex);
+    return Boolean(member && EquipmentRules.lacksProficiency(member.derived, item));
+  }
+
   // Mão: o item segurado ou, se estiver livre, a silhueta da mão correspondente (direita ou esquerda).
   function buildHand(memberIndex, handId, itemId) {
     const item = ItemCatalog.resolve(itemId);
-    const hand = el('div', 'party-hand' + (item ? ' filled' : ''));
+    const bad = unproficient(memberIndex, item);
+    const hand = el('div', 'party-hand' + (item ? ' filled' : '') + (bad ? ' unproficient' : ''));
     hand.setAttribute('data-hand', handId);
     hand.appendChild(el('span', 'party-hand-label', HAND_LABELS[handId]));
     if (item) {
       hand.appendChild(buildItemIcon(item));
-      hand.setAttribute('title', HAND_NAMES[handId] + ': ' + item.name + ' (↓ ou botão direito: guardar na bolsa)');
+      hand.setAttribute('title', HAND_NAMES[handId] + ': ' + item.name + (bad ? ' — sem proficiência' : '') + ' (↓ ou botão direito: guardar na bolsa)');
       onRightClick(hand, memberIndex, handId, item);
       addStowButton(hand, memberIndex, handId, item);
     } else {
@@ -157,12 +164,13 @@ const PartyHud = (function () {
 
   // Arma de duas mãos: um único slot largo que ocupa as duas mãos.
   function buildTwoHandedSlot(memberIndex, item) {
-    const hand = el('div', 'party-hand filled two-handed');
+    const bad = unproficient(memberIndex, item);
+    const hand = el('div', 'party-hand filled two-handed' + (bad ? ' unproficient' : ''));
     hand.setAttribute('data-hand', 'both');
     hand.appendChild(el('span', 'party-hand-label', 'D + E'));
     hand.appendChild(el('span', 'party-hand-badge', '2 mãos'));
     hand.appendChild(buildItemIcon(item));
-    hand.setAttribute('title', 'Duas mãos: ' + item.name + ' (↓ ou botão direito: guardar na bolsa)');
+    hand.setAttribute('title', 'Duas mãos: ' + item.name + (bad ? ' — sem proficiência' : '') + ' (↓ ou botão direito: guardar na bolsa)');
     onRightClick(hand, memberIndex, 'right', item);
     addStowButton(hand, memberIndex, 'right', item);
     return hand;

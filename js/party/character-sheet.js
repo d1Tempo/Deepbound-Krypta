@@ -74,7 +74,8 @@ const CharacterSheet = (function () {
       let item = ItemCatalog.resolve(entry);
       const ghost = def.id === 'left' && !item && rightItem && rightItem.twoHanded;
       if (ghost) item = rightItem;
-      const slot = el('button', 'sheet-slot' + (item && !ghost ? ' filled' : '') + (ghost ? ' ghost' : ''));
+      const bad = def.kind === 'hand' && Boolean(item) && EquipmentRules.lacksProficiency(member.derived, item);   // sem proficiência: borda vermelha (a mão fantasma da arma de duas mãos também)
+      const slot = el('button', 'sheet-slot' + (item && !ghost ? ' filled' : '') + (ghost ? ' ghost' : '') + (bad ? ' unproficient' : ''));
       slot.setAttribute('type', 'button');
       slot.setAttribute('data-slot', def.id);
       slot.style.left = def.x + 'px';
@@ -94,9 +95,9 @@ const CharacterSheet = (function () {
         slot.appendChild(icon);
       }
       if (ghost) {
-        slot.setAttribute('title', def.label + ': ocupada pela arma de duas mãos (' + item.name + ')');
+        slot.setAttribute('title', def.label + ': ocupada pela arma de duas mãos (' + item.name + ')' + (bad ? ' — sem proficiência' : ''));
       } else if (item) {
-        slot.setAttribute('title', def.label + ': ' + item.name + ' (clique para guardar na bolsa)');
+        slot.setAttribute('title', def.label + ': ' + item.name + (bad ? ' — sem proficiência' : '') + ' (clique para guardar na bolsa)');
         slot.addEventListener('click', () => { if (onStow) onStow(def.kind, def.id, item); });
       } else {
         slot.setAttribute('title', def.label + ': vazio');

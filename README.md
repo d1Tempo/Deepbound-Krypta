@@ -550,6 +550,10 @@ Regras: ficam num corredor reto, na 2ª ou 3ª casa a partir da boca que dá num
 
 Arte provisória da runa: `python3 tools/gerar_runa_perigo.py` gera `assets/walls/danger.png`, `danger_side_left.png` e `danger_side_right.png` (160×160, sobre `base.png`); troque pelos seus PNG quando quiser. Sons novos no catálogo (`trap_dart`, `trap_guillotine`, `trap_alarm`, `trap_disarm`; arquivos em `assets/audio/sfx/traps/`, ainda por criar). Teste: `node tests/armadilhas.test.js` (600 mapas do gerador real, disparos e habilidades).
 
+## Proficiência nas mãos (borda vermelha)
+
+Quando um personagem empunha uma **arma ou escudo sem proficiência**, o slot daquela mão fica com **borda vermelha** (e a dica do slot diz "sem proficiência"), no cartão da equipe e na ficha (arma de duas mãos: o slot largo inteiro). Regra em `EquipmentRules.lacksProficiency(derived, item)`; poção na mão não conta. Testes em `tests/party-hud.test.js` e `tests/party-sheet.test.js`.
+
 ## Dica de batalha (brilho no botão da melhor jogada)
 
 Código em `js/combat/battle-hints.js` (módulo `BattleHints`); o brilho dourado pulsante está em `css/party.css` (`.recommended`) e o painel de magias e o ⚔ em `js/party/party-hud.js`. Serve para incentivar o uso das magias, **sem mostrar número nenhum**: só um botão ilumina.
