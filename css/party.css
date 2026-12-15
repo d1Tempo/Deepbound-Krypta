@@ -1060,3 +1060,8 @@ body.player-gui .workspace {
 
 /* Punição Divina preparada */
 .party-spell-option.armed { border-color: #f2d98a; box-shadow: 0 0 8px rgba(255, 214, 90, 0.7); color: #fff3c4; }
+
+/* Dica de batalha: brilho dourado que pulsa devagar no botão da melhor jogada (sem número nenhum) */
+.party-spell-option.recommended, .party-attack-btn.recommended { border-color: #f2d98a; color: #fff3c4; animation: hintPulse 1.6s ease-in-out infinite; }
+@keyframes hintPulse { 0%, 100% { box-shadow: 0 0 3px rgba(255, 214, 90, 0.35); } 50% { box-shadow: 0 0 12px 2px rgba(255, 214, 90, 0.95); } }
+@media (prefers-reduced-motion: reduce) { .party-spell-option.recommended, .party-attack-btn.recommended { animation: none; box-shadow: 0 0 8px 1px rgba(255, 214, 90, 0.8); } }

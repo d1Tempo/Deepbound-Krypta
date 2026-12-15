@@ -407,6 +407,17 @@ const PartyHud = (function () {
   function renderSpellPanel() {
     renderSpellPanelOnly();
     renderSkillPanel();
+    markAttackHints();
+  }
+  // Dica de batalha (BattleHints): o brilho vai para o ⚔ de quem está na vez quando a melhor jogada é o ataque com arma.
+  function markAttackHints() {
+    if (!root || typeof BattleHints === 'undefined') return;
+    for (const node of slotNodes()) {
+      const btn = node.querySelector ? node.querySelector('.party-attack-btn') : null;
+      if (!btn) continue;
+      const rec = BattleHints.forMember(Number(node.getAttribute('data-index')));
+      setClass(btn, 'recommended', Boolean(rec && rec.type === 'attack'));
+    }
   }
   function renderSpellPanelOnly() {
     const panel = root && root.parentNode;
@@ -421,6 +432,7 @@ const PartyHud = (function () {
     spellPanel.className = 'party-spell-panel' + (spells.length && !sheetOpen ? ' visible' : '');
     if (!spells.length || sheetOpen) return;
     const first = member.character.identity.name.split(' ')[0];
+    const hint = typeof BattleHints !== 'undefined' ? BattleHints.forMember(index) : null;       // a melhor jogada agora (ou null)
     spellPanel.appendChild(el('div', 'party-spell-title', I18n.t('spell.panel.title', { name: first })));
     const inFight = typeof Turns !== 'undefined' ? Turns.inFight() : (typeof Enemies !== 'undefined' && Enemies.all().length > 0);
     const fallen = member.character.progress.hp <= 0;
@@ -433,7 +445,7 @@ const PartyHud = (function () {
         PartyState.getMembers().forEach((ally, ai) => {
           if (!ally) return;
           const hurt = ally.character.progress.hp < ally.derived.maxHp || ally.character.progress.poison;
-          const btn = el('button', 'party-spell-option' + (hurt ? ' needs' : ''), ally.character.identity.name.split(' ')[0] + (ally.character.progress.poison ? ' ☠' : (hurt ? ' ♥' : '')));
+          const btn = el('button', 'party-spell-option' + (hurt ? ' needs' : '') + (hint && hint.type === 'heal' && hint.id === sp.id && hint.targetIndex === ai ? ' recommended' : ''), ally.character.identity.name.split(' ')[0] + (ally.character.progress.poison ? ' ☠' : (hurt ? ' ♥' : '')));
           btn.setAttribute('type', 'button');
           btn.setAttribute('title', sp.description);
           btn.disabled = fallen;
@@ -445,7 +457,7 @@ const PartyHud = (function () {
         // poderes do paladino: Punição Divina (prepara o golpe, só em luta) e Sentido Divino (só fora da batalha)
         const smite = sp.power === 'smite';
         const armedNow = smite && typeof PaladinPowers !== 'undefined' && PaladinPowers.isArmed(member);
-        const btn = el('button', 'party-spell-option party-spell-attack' + (armedNow ? ' armed' : ''), sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost + (armedNow ? ' · ' + I18n.t('power.smite.ready') : ''));
+        const btn = el('button', 'party-spell-option party-spell-attack' + (armedNow ? ' armed' : '') + (hint && hint.type === 'power' && hint.id === sp.id ? ' recommended' : ''), sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost + (armedNow ? ' · ' + I18n.t('power.smite.ready') : ''));
         btn.setAttribute('type', 'button');
         btn.setAttribute('title', sp.description);
         btn.disabled = fallen || (smite ? !inFight : (typeof Turns !== 'undefined' && Turns.isActive && Turns.isActive()));
@@ -458,7 +470,7 @@ const PartyHud = (function () {
         row.appendChild(btn);
         row.appendChild(el('div', 'party-spell-desc', sp.description));
       } else {
-        const btn = el('button', 'party-spell-option party-spell-attack', sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost);
+        const btn = el('button', 'party-spell-option party-spell-attack' + (hint && hint.type === 'spell' && hint.id === sp.id ? ' recommended' : ''), sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost);
         btn.setAttribute('type', 'button');
         btn.setAttribute('title', sp.description);
         btn.disabled = fallen || !inFight;
