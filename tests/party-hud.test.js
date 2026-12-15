@@ -88,11 +88,14 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   eq('Helga: ícones da maça e do escudo', helgaHands.map(h => byClass(h, 'party-hand-icon')[0].src), ['assets/items/mace.png', 'assets/items/shield.png']);
   check('título da mão traz o nome do item e a dica', helgaHands[1].attrs.title === 'Mão esquerda: Escudo (↓ ou botão direito: guardar na bolsa)', helgaHands[1].attrs.title);
   const sylvarHands = byClass(slots[2], 'party-hand');
-  eq('Sylvar: rapieira e adaga', sylvarHands.map(h => byClass(h, 'party-hand-icon')[0].src), ['assets/items/rapier.png', 'assets/items/dagger.png']);
+  eq('Sylvar: arco curto, num slot largo de duas mãos', [sylvarHands.length, sylvarHands[0].className.includes('two-handed'), byClass(sylvarHands[0], 'party-hand-icon')[0].src], [1, true, 'assets/items/shortbow.png']);
   const aelHands = byClass(slots[3], 'party-hand');
-  eq('Aelindra: bordão na mão direita', byClass(aelHands[0], 'party-hand-icon')[0].src, 'assets/items/quarterstaff.png');
-  eq('Aelindra: mão esquerda livre mostra a silhueta da mão esquerda', [byClass(aelHands[1], 'party-hand-empty')[0].src, aelHands[1].className.includes('filled')], ['assets/ui/hand_left.png', false]);
-  check('mão livre informa "livre"', aelHands[1].attrs.title === 'Mão esquerda: livre', aelHands[1].attrs.title);
+  eq('Aelindra: besta leve, num slot largo de duas mãos', [aelHands.length, aelHands[0].className.includes('two-handed'), byClass(aelHands[0], 'party-hand-icon')[0].src], [1, true, 'assets/items/light_crossbow.png']);
+  const m3 = PartyState.getMember(3).character.progress; m3.hands.right = 'quarterstaff'; PartyHud.render();   // com o bordão, a mão esquerda fica livre
+  const aelStaff = byClass(byClass(rootEl, 'party-slot')[3], 'party-hand');
+  eq('Aelindra com bordão: mão direita com o bordão', byClass(aelStaff[0], 'party-hand-icon')[0].src, 'assets/items/quarterstaff.png');
+  eq('Aelindra com bordão: mão esquerda livre mostra a silhueta da mão esquerda', [byClass(aelStaff[1], 'party-hand-empty')[0].src, aelStaff[1].className.includes('filled')], ['assets/ui/hand_left.png', false]);
+  check('mão livre informa "livre"', aelStaff[1].attrs.title === 'Mão esquerda: livre', aelStaff[1].attrs.title);
   eq('nenhum slot de mão fica sem desenho', byClass(rootEl, 'party-hand').every(h => byClass(h, 'party-hand-icon').length + byClass(h, 'party-hand-empty').length === 1), true);
   PartyState.getMember(3).character.progress.hands.right = null;
   PartyHud.render();
@@ -125,8 +128,8 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   PartyState.touch();
   toasts.length = 0;
   rc(handsOf(2)[0]);
-  eq('bolsa cheia: avisa e o item continua na mão', [toasts[0] && toasts[0].kind, PartyState.getMember(2).character.progress.hands.right], ['warn', 'rapier']);
-  check('o aviso da bolsa cheia cita o personagem e o item', toasts[0].msg === 'A bolsa de Sylvar Ventofino está cheia: não há espaço para guardar Rapieira.', toasts[0].msg);
+  eq('bolsa cheia: avisa e o item continua na mão', [toasts[0] && toasts[0].kind, PartyState.getMember(2).character.progress.hands.right], ['warn', 'shortbow']);
+  check('o aviso da bolsa cheia cita o personagem e o item', toasts[0].msg === 'A bolsa de Sylvar Ventofino está cheia: não há espaço para guardar Arco curto.', toasts[0].msg);
   await PartyState.init(); stripShooting();   // volta à equipe inicial para os testes seguintes
 
   // --- Arrastar o rosto para trocar de lugar
@@ -235,7 +238,7 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
 
   // --- Botão ↓ nas mãos (guardar na bolsa), sem botão direito
   const stowBtns = i => byClass(byClass(rootEl, 'party-slot')[i], 'party-stow-btn');
-  eq('só as mãos com item têm o botão ↓ (Durgan 1, Helga 2, Sylvar 2, Aelindra 1)', [0, 1, 2, 3].map(i => stowBtns(i).length), [1, 2, 2, 1]);
+  eq('só as mãos com item têm o botão ↓ (Durgan 1, Helga 2, Sylvar 1, Aelindra 1: duas mãos)', [0, 1, 2, 3].map(i => stowBtns(i).length), [1, 2, 1, 1]);
   toasts.length = 0;
   let stopped = false;
   stowBtns(1)[1].fire('click', { stopPropagation() { stopped = true; } });

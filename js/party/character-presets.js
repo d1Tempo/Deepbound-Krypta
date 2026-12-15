@@ -25,14 +25,14 @@ const CharacterPresets = (function () {
       source: { type: 'preset' },
       identity: { name: 'Sylvar Ventofino', race: 'elf', subrace: 'high', gender: 'male', class: 'rogue', level: 1, portrait: 'assets/portraits/sylvar.png' },
       base: { abilities: { str: 8, dex: 15, con: 14, int: 13, wis: 12, cha: 10 }, skillProficiencies: ['stealth', 'investigation', 'sleight_of_hand', 'athletics'], expertise: ['thieves_tools', 'perception'] },
-      progress: { hp: null, fp: null, hands: { right: 'rapier', left: 'dagger' }, equipment: { torso: 'leather' }, inventory: ['ration', 'shortbow', { id: 'arrow', count: 20 }, 'lockpicks'] }
+      progress: { hp: null, fp: null, hands: { right: 'shortbow', left: null }, equipment: { torso: 'leather' }, inventory: ['rapier', 'dagger', 'ration', { id: 'arrow', count: 20 }, 'lockpicks'] }
     },
     {
       schemaVersion: 1, id: 'preset-mago-elfo-f',
       source: { type: 'preset' },
       identity: { name: 'Aelindra Lúmen', race: 'elf', subrace: 'high', gender: 'female', class: 'wizard', level: 1, portrait: 'assets/portraits/aelindra.png' },
       base: { abilities: { str: 8, dex: 14, con: 13, int: 15, wis: 12, cha: 10 }, skillProficiencies: ['arcana', 'investigation'] },
-      progress: { hp: null, fp: null, hands: { right: 'quarterstaff', left: null }, equipment: {}, inventory: ['dagger', 'ration', 'light_crossbow', { id: 'bolt', count: 20 }] }
+      progress: { hp: null, fp: null, hands: { right: 'light_crossbow', left: null }, equipment: {}, inventory: ['quarterstaff', 'dagger', 'ration', { id: 'bolt', count: 20 }] }
     },
     {
       schemaVersion: 1, id: 'preset-paladino-humano-m',
@@ -46,7 +46,7 @@ const CharacterPresets = (function () {
       source: { type: 'preset' },
       identity: { name: 'Elara Bosquefundo', race: 'human', subrace: 'standard', gender: 'female', class: 'rogue', level: 1, portrait: 'assets/portraits/elara.png' },
       base: { abilities: { str: 10, dex: 17, con: 14, int: 15, wis: 13, cha: 9 }, skillProficiencies: ['stealth', 'investigation', 'perception', 'sleight_of_hand'], expertise: ['thieves_tools', 'perception'] },
-      progress: { hp: null, fp: null, hands: { right: 'rapier', left: 'dagger' }, equipment: { torso: 'studded_leather' }, inventory: ['ration', 'shortbow', { id: 'arrow', count: 20 }, 'lockpicks'] }
+      progress: { hp: null, fp: null, hands: { right: 'shortbow', left: null }, equipment: { torso: 'studded_leather' }, inventory: ['rapier', 'dagger', 'ration', { id: 'arrow', count: 20 }, 'lockpicks'] }
     }
   ];
 

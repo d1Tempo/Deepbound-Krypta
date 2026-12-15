@@ -15,7 +15,12 @@ const source = 'const player = { keys: { iron: false, gold: false }, hasEnchante
 const { player, PartyState, PartyInventory: PI, CharacterSchema, CharacterRules, ItemCatalog } = new Function(source)();
 
 // As bolsas iniciais agora trazem arco/besta e munição; estes testes, que miram em outras coisas, começam sem elas.
-function stripShooting() { for (let i = 0; i < 4; i++) { const m = PartyState.getMember(i); if (!m) continue; const b = m.character.progress.inventory; for (let k = b.length - 1; k >= 0; k--) if (['longbow', 'shortbow', 'light_crossbow', 'arrow', 'bolt', 'lockpicks'].includes(typeof b[k] === 'string' ? b[k] : b[k].id)) b.splice(k, 1); } }
+function stripShooting() { for (let i = 0; i < 4; i++) { const m = PartyState.getMember(i); if (!m) continue; const b = m.character.progress.inventory; for (let k = b.length - 1; k >= 0; k--) if (['longbow', 'shortbow', 'light_crossbow', 'arrow', 'bolt', 'lockpicks'].includes(typeof b[k] === 'string' ? b[k] : b[k].id)) b.splice(k, 1); }
+  // a retaguarda começa com arco/besta nas mãos: para os testes de bolsa, volta ao corpo a corpo (as armas antigas saem da bolsa)
+  const drop = (list, id) => { const at = list.indexOf(id); if (at >= 0) list.splice(at, 1); };
+  const mem = i => PartyState.getMember(i) && PartyState.getMember(i).character.progress;
+  if (mem(2)) { drop(mem(2).inventory, 'rapier'); drop(mem(2).inventory, 'dagger'); mem(2).hands.right = 'rapier'; mem(2).hands.left = 'dagger'; }
+  if (mem(3)) { drop(mem(3).inventory, 'quarterstaff'); mem(3).hands.right = 'quarterstaff'; mem(3).hands.left = null; } }
 
 let passed = 0;
 const failures = [];
@@ -48,10 +53,12 @@ const valid = i => CharacterSchema.validate(PartyState.getMember(i).character).o
 
   // Equipe padrão: 0 Durgan, 1 Helga, 2 Sylvar, 3 Aelindra
   await PartyState.init();
-  eq('bolsas iniciais: 1 ração, e arco (ou besta) com 20 de munição para quem tem proficiência', [0, 1, 2, 3].map(i => ids(i)), [['ration', 'longbow', 'arrow'], ['potion_healing', 'ration', 'shortbow', 'arrow'], ['ration', 'shortbow', 'arrow', 'lockpicks'], ['dagger', 'ration', 'light_crossbow', 'bolt']]);
+  eq('bolsas iniciais: 1 ração, e arco (ou besta) com 20 de munição para quem tem proficiência', [0, 1, 2, 3].map(i => ids(i)), [['ration', 'longbow', 'arrow'], ['potion_healing', 'ration', 'shortbow', 'arrow'], ['rapier', 'dagger', 'ration', 'arrow', 'lockpicks'], ['quarterstaff', 'dagger', 'ration', 'bolt']]);
+  eq('a retaguarda (Sylvar e Aelindra) já começa com a arma de longo alcance nas mãos', [2, 3].map(i => PartyState.getMember(i).character.progress.hands.right), ['shortbow', 'light_crossbow']);
+  const shooter = i => { const h = PartyState.getMember(i).character.progress.hands.right; const id = h && ItemCatalog.get(h) && ItemCatalog.get(h).kind === 'ranged' ? h : ids(i).find(x => ItemCatalog.get(x).kind === 'ranged'); return ItemCatalog.get(id); };
   eq('a munição inicial é uma pilha de 20 num só slot', [0, 1, 2, 3].map(i => bag(i).filter(r => r !== 'lockpicks').slice(-1)[0]), [{ id: 'arrow', count: 20 }, { id: 'arrow', count: 20 }, { id: 'arrow', count: 20 }, { id: 'bolt', count: 20 }]);
-  eq('cada um sabe usar a arma de disparo que leva (proficiência da classe)', [0, 1, 2, 3].map(i => { const w = bag(i).map(r => ItemCatalog.get(typeof r === 'string' ? r : r.id)).find(x => x.type === 'weapon' && x.kind === 'ranged'); const p = PartyState.getMember(i).derived.weaponProficiencies; return p.categories.includes(w.category) || p.specific.includes(w.id); }), [true, true, true, true]);
-  eq('a munição combina com a arma (flecha para arco, virote para besta)', [0, 1, 2, 3].map(i => { const b = bag(i).filter(r => r !== 'lockpicks'); return ItemCatalog.get(b[b.length - 2]).ammoType === b[b.length - 1].id; }), [true, true, true, true]);
+  eq('cada um sabe usar a arma de disparo que leva (proficiência da classe)', [0, 1, 2, 3].map(i => { const w = shooter(i); const p = PartyState.getMember(i).derived.weaponProficiencies; return p.categories.includes(w.category) || p.specific.includes(w.id); }), [true, true, true, true]);
+  eq('a munição combina com a arma (flecha para arco, virote para besta)', [0, 1, 2, 3].map(i => { const b = bag(i).filter(r => r !== 'lockpicks'); return shooter(i).ammoType === b[b.length - 1].id; }), [true, true, true, true]);
   stripShooting();
   eq('a equipe tem 4 rações no total', PI.count('ration'), 4);
   await fresh(0);

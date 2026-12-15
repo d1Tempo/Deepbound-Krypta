@@ -170,7 +170,7 @@ const titles = sheet => sections(sheet).map(s => byClass(s, 'sheet-section-title
   const helga = sheetOf(CharacterPresets.get('preset-clerigo-anao-f'));
   eq('Helga: brunea, maça e escudo', [iconOf(slot(helga, 'torso')), iconOf(slot(helga, 'right')), iconOf(slot(helga, 'left'))], ['assets/items/scale_mail.png', 'assets/items/mace.png', 'assets/items/shield.png']);
   const mage = sheetOf(CharacterPresets.get('preset-mago-elfo-f'));
-  eq('Aelindra: sem armadura e mão esquerda livre (sem esmaecer)', [iconOf(slot(mage, 'torso')), slot(mage, 'left').className.includes('ghost'), iconOf(slot(mage, 'right'))], [null, false, 'assets/items/quarterstaff.png']);
+  eq('Aelindra: sem armadura, besta leve de duas mãos (mão esquerda esmaecida)', [iconOf(slot(mage, 'torso')), slot(mage, 'left').className.includes('ghost'), iconOf(slot(mage, 'right'))], [null, true, 'assets/items/light_crossbow.png']);
   const full = CharacterPresets.get('preset-guerreiro-anao-m');
   full.progress.equipment = { head: 'iron_helm', neck: 'bronze_amulet', arms: 'iron_bracers', hands: 'leather_gloves', legs: 'iron_greaves', feet: 'leather_boots', ringLeft: 'copper_ring', ringRight: 'copper_ring', torso: 'chain_mail' };
   const dressed = sheetOf(full);

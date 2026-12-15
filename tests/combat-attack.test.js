@@ -57,6 +57,10 @@ const spawn = (type, d, opts) => Enemies.create(type, 5, 10 - d, opts);
   eq('acerto = Força + proficiência (a classe usa armas marciais); dano = Força', [durgan.attackBonus, durgan.damageBonus], [strMod + pb, strMod]);
   const helga = CombatRules.profile(m(1));
   eq('Helga (clériga): maça 1d6 (mão direita)', [helga.weapon.id, helga.dice], ['mace', '1d6']);
+  const meleeBack = i => { const mm = m(i).character.progress; const h = hands(i); if (h.right && !['rapier', 'quarterstaff'].includes(h.right)) mm.inventory.push(h.right); h.right = i === 3 ? 'quarterstaff' : 'rapier'; h.left = i === 2 ? 'dagger' : null; PartyState.touch(); };
+  const rangedStart = [2, 3].map(i => CombatRules.profile(m(i)).ranged);
+  eq('a retaguarda já começa com arma de longo alcance (arco curto e besta leve)', [hands(2).right, hands(3).right, rangedStart], ['shortbow', 'light_crossbow', [true, true]]);
+  meleeBack(2); meleeBack(3);
   const aelindra = CombatRules.profile(m(3));
   check('Aelindra (maga): bordão; com a outra mão livre usa o dado versátil (1d8)', aelindra.weapon.id === 'quarterstaff' && aelindra.dice === '1d8', aelindra.dice);
   const sylvar = CombatRules.profile(m(2));
@@ -69,7 +73,7 @@ const spawn = (type, d, opts) => Enemies.create(type, 5, 10 - d, opts);
   hands(0).right = 'shortbow'; hands(0).left = null; PartyState.touch();
   const bow = CombatRules.profile(m(0));
   check('arco: longo alcance e usa a Destreza', bow.ranged === true && bow.damageBonus === m(0).derived.abilities.dex.mod);
-  await fresh();
+  await fresh(); meleeBack(3);
   hands(3).left = 'shield'; PartyState.touch();
   eq('versátil com a outra mão ocupada (escudo): usa o dado normal 1d6', CombatRules.profile(m(3)).dice, '1d6');
 
@@ -205,7 +209,7 @@ const spawn = (type, d, opts) => Enemies.create(type, 5, 10 - d, opts);
 
 
   // --- Retaguarda da equipe: só ataca com arma de alcance
-  await fresh();
+  await fresh(); meleeBack(2); meleeBack(3);
   const gb = spawn('goblin', 1, { slot: 0 });
   eq('posições 0 e 1 são a frente; 2 e 3, a retaguarda', [0, 1, 2, 3].map(i => CombatRules.canStrike({ ranged: false, magic: false }, i)), [true, true, false, false]);
   res = Combat.attack(2, gb, { rng: seq(nat(15), 0.5) });

@@ -78,7 +78,7 @@ async function initBare() {
   let first = slots()[0];
   eq('Helga: a poção aparece no slot 1', [first.attrs.title, byClass(first, 'pixel-icon')[0].src], ['Poção de Cura — clique para beber', 'assets/items/potion_healing.png']);
   PartyState.select(3);
-  eq('Aelindra: a adaga', [title.textContent, slots()[0].attrs.title], ['Inventário | Aelindra Lúmen', 'Adaga — clique para segurar']);
+  eq('Aelindra: o bordão (a besta leve já está na mão)', [title.textContent, slots()[0].attrs.title], ['Inventário | Aelindra Lúmen', 'Bordão — clique para segurar']);
   PartyState.select(0);
 
   // Chaves, Mapa e moedas entram na bolsa do selecionado e a janela se atualiza sozinha
@@ -103,7 +103,7 @@ async function initBare() {
   PI.receiveCoin(94);
   check('pilha cheia ganha destaque', slots()[2].className.includes('at-max'));
   PartyState.select(2);
-  eq('outra bolsa não mostra as moedas do portador', [byClass(grid, 'filled-coin').length, count.textContent], [0, '1 / 20']);
+  eq('outra bolsa não mostra as moedas do portador', [byClass(grid, 'filled-coin').length, count.textContent], [0, '3 / 20']);
   PartyState.select(0);
   eq('voltando ao Durgan, as moedas continuam lá', byClass(grid, 'filled-coin').length, 1);
 
@@ -114,9 +114,9 @@ async function initBare() {
   toasts.length = 0;
   slots()[at].fire('click');
   const sylvar = PartyState.getMember(2).character.progress;
-  eq('clicar na espada longa: vai para a mão direita; a rapieira ocupa o lugar na bolsa', [sylvar.hands.right, bagIds(2)[at]], ['longsword', 'rapier']);
+  eq('clicar na espada longa: vai para a mão direita; o arco curto ocupa o lugar na bolsa', [sylvar.hands.right, bagIds(2)[at]], ['longsword', 'shortbow']);
   eq('aviso da troca', toasts[0], { msg: 'Sylvar Ventofino agora segura: Espada longa.', kind: 'info' });
-  check('a janela mostra a rapieira no mesmo slot', slots()[at].attrs.title.startsWith('Rapieira'));
+  check('a janela mostra o arco curto no mesmo slot', slots()[at].attrs.title.startsWith('Arco curto'));
   const potionTest = PartyState.getMember(1);
   PartyState.select(1);
   toasts.length = 0;
