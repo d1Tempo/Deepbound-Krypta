@@ -24,6 +24,8 @@ const CombatFx = (function () {
     guillotine: { file: 'assets/fx/guillotine.png', w: 150, h: 150, frames: 9, fade: 0.3, scale: { enemy: 4, party: 4 } },
     // dardos (armadilha): ocupa a tela toda ("cover": a largura da visão; o que passa em cima e embaixo é cortado), dardos vindos do fundo até a câmera
     dart: { file: 'assets/fx/dart.png', w: 150, h: 150, frames: 10, cover: true, scale: { enemy: 4, party: 4 } },
+    // magias: a arte cai sobre cada inimigo atingido (spell), sem espelhar; a de brilho (fundo preto) soma luz (additive)
+    arcane: { file: 'assets/fx/arcane.png', w: 140, h: 150, frames: 10, spell: true, additive: true, scale: { enemy: 3, party: 3, big: 4 } },
     wind:  { file: 'assets/fx/wind.png',  w: 140, h: 150, frames: 10, scale: { enemy: 4, party: 3 } },
   };
   const sheets = {};               // kind -> { state: 'loading' | 'ready' | 'error', img }
@@ -163,15 +165,21 @@ const CombatFx = (function () {
     const sh = SHEETS[fx.kind];
     const i = Math.min(sh.frames - 1, Math.floor(t * sh.frames));
     const party = fx.from === 'party';
-    const k = sh.cover ? W / sh.w : (party ? sh.scale.party : sh.scale.enemy);
-    const p = party && !sh.cover ? pointsOf(fx, W, H)[0] : { x: W / 2, y: H / 2 };
+    // magias ("spell"): uma cópia em CADA inimigo atingido, sem espelhar; "big" (área) usa scale.big; "additive": brilho que soma luz
+    const k = sh.cover ? W / sh.w : (sh.spell && fx.big && sh.scale.big ? sh.scale.big : (party ? sh.scale.party : sh.scale.enemy));
+    const pts = sh.spell ? pointsOf(fx, W, H) : [party && !sh.cover ? pointsOf(fx, W, H)[0] : { x: W / 2, y: H / 2 }];
     const dw = Math.round(sh.w * k), dh = Math.round(sh.h * k);
     c.save();
     c.imageSmoothingEnabled = false;
     if (sh.fade && t > 1 - sh.fade) c.globalAlpha = Math.max(0, (1 - t) / sh.fade);
-    c.translate(Math.round(p.x), Math.round(p.y));
-    if (party && !sh.cover) c.scale(-1, 1);
-    c.drawImage(sheets[fx.kind].img, i * sh.w, 0, sh.w, sh.h, -Math.round(dw / 2), -Math.round(dh / 2), dw, dh);
+    if (sh.additive) c.globalCompositeOperation = 'lighter';
+    pts.forEach(p => {
+      c.save();
+      c.translate(Math.round(p.x), Math.round(p.y));
+      if (party && !sh.cover && !sh.spell) c.scale(-1, 1);
+      c.drawImage(sheets[fx.kind].img, i * sh.w, 0, sh.w, sh.h, -Math.round(dw / 2), -Math.round(dh / 2), dw, dh);
+      c.restore();
+    });
     c.restore();
   }
 
