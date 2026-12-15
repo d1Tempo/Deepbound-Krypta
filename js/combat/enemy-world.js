@@ -46,7 +46,7 @@ const Enemies = (function () {
     changed();
     return e;
   }
-  // Os chefes usam, por enquanto, os sons do esqueleto (general) e da sombra (feiticeira): type.sound.
+  // Os chefes usam, por enquanto, os sons do zumbi (clérigo), do esqueleto (general) e da sombra (arquimago): type.sound.
   function soundOf(e) { const t = EnemyCatalog.get(e.typeId); return t && t.sound ? t.sound : e.typeId; }
   function changed() { dirty = true; for (const fn of listeners) fn(); }
   function all() { return list.filter(e => e.hp > 0); }
@@ -77,6 +77,10 @@ const Enemies = (function () {
     if (type && type.undeadFortitude && e.hp - amount <= 0 && !(opts && (opts.noFortitude || opts.damageType === 'radiant'))) {
       const natural = 1 + Math.floor(((opts && opts.rng) || Rng.random)() * 20);
       if (natural + Math.floor(((type.con || 10) - 10) / 2) >= 5 + amount) { amount = e.hp - 1; fortified = true; }
+    }
+    if (e.ward > 0) {                                                     // escudo mágico do chefe: absorve o dano antes da Vida
+      const soaked = Math.min(e.ward, amount); e.ward -= soaked; amount -= soaked;
+      if (amount <= 0) { e.hurtSince = clock(); return { killed: false, hp: e.hp, warded: true }; }
     }
     e.hp = Math.max(0, e.hp - amount);
     e.hurtSince = clock();

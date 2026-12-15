@@ -107,6 +107,7 @@ const Turns = (function () {
     const surprise = opts && opts.surprise;
     if (surprise === 'enemies' || surprise === 'party') for (const r of rolled) if ((surprise === 'enemies') === (r.kind === 'enemy')) r.skip = true;
     for (const e of foes) e.engaged = true;
+    if (typeof ClassFeatures !== 'undefined') ClassFeatures.onBattleStart();
     hitMarks.clear(); turnSeq = 0; strikes = 0; sneakUsed = false;
     order = rolled; pos = 0; active = true; phase = 'idle'; current = null; fighters = foes.map(e => e.typeId);
     lastTick = clock();
@@ -114,7 +115,7 @@ const Turns = (function () {
     if (typeof Sfx !== 'undefined') Sfx.play('battle_start');
     toast(I18n.t('turn.start'), 'danger');
     const bossFoe = foes.find(e => EnemyCatalog.get(e.typeId).boss);
-    if (bossFoe) toast(I18n.t('boss.intro.' + bossFoe.typeId), 'danger');
+    if (bossFoe && !(typeof Bosses !== 'undefined' && Bosses.intro(bossFoe))) toast(I18n.t('boss.intro.' + bossFoe.typeId), 'danger');
     beginTurn();
     if (active && typeof setInterval === 'function' && timer === null) timer = setInterval(() => tick(clock()), TICK_MS);
     return true;
@@ -312,6 +313,8 @@ const Turns = (function () {
     e.engaged = true; fighters.push(e.typeId);
     order.splice(pos + 1, 0, { kind: 'enemy', id: e.id, total: 0, party: 0 });
   }
+  // A explosão do chefe: fere todos os vivos da equipe.
+  function hurtAll(amount, enemyName) { members().forEach(x => { if (!isDown(x.member)) hurt(x.index, amount, false, enemyName); }); if (typeof CombatFx !== 'undefined') CombatFx.play('arcane', { from: 'enemy' }); }
   function act(now) {
     acted = true;
     const e = enemyOf(current.id);
@@ -328,10 +331,7 @@ const Turns = (function () {
       if (typeof renderFirstPerson === 'function') renderFirstPerson();
       return;
     }
-    if (type.boss && !e.phased && e.hp <= (e.maxHp || type.hp) / 2 && typeof Bosses !== 'undefined') {     // chegou à metade da Vida: o chefe muda
-      e.phased = true;
-      if (Bosses.enterPhase(e, type, { toast, add: addFoe })) { doneAt = now + 1100; return; }
-    }
+    if (type.boss && typeof Bosses !== 'undefined' && Bosses.takeTurn(e, type, { add: addFoe, hurtAll })) { doneAt = now + 1100; return; }     // o chefe usa a ação em algo especial
     const target = pickTarget(e);
     if (!target) { doneAt = now; return; }
     let natural = d20();
@@ -341,8 +341,9 @@ const Turns = (function () {
     const crit = natural === 20, fumble = natural === 1;
     const ac = target.member.derived.armorClass;
     const hit = crit || (!fumble && natural + type.attackBonus >= ac);
-    let amount = 0;
-    if (hit) { amount = PartyInventory.rollDice(type.damage, rng) + (crit ? PartyInventory.rollDice(type.damage, rng) : 0) + (type.damageBonus || 0) + (e.dmgBonus || 0); amount = Math.max(1, amount); }
+    let amount = 0, dodged = false;
+    if (hit) { amount = PartyInventory.rollDice(type.damage, rng) + (crit ? PartyInventory.rollDice(type.damage, rng) : 0) + (type.damageBonus || 0) + (e.dmgBonus || 0); amount = Math.max(1, amount);
+      if (typeof ClassFeatures !== 'undefined') { const d = ClassFeatures.uncannyDodge(target.member, amount); amount = d.amount; dodged = d.dodged; } }
     const p = { enemy: type.name, name: nameOf(target.member) };
     // a mordida venenosa: o teste de resistência (Constituição, oculto) é rolado agora, para a animação já mostrar a gosma verde
     let venom = false, resisted = false;
@@ -359,6 +360,7 @@ const Turns = (function () {
     e.onImpact = () => {
       if (!active) return;
       if (hit) {
+        if (dodged) toast(I18n.tg('feature.uncannyDodge', target.member.character.identity.gender, { name: nameOf(target.member) }), 'info');
         hurt(target.index, amount, crit, type.name);
         if (venom) Poison.apply(target.index);
         else if (resisted) toast(I18n.tg('poison.resisted', target.member.character.identity.gender, { name: nameOf(target.member) }), 'info');
@@ -370,7 +372,7 @@ const Turns = (function () {
     doneAt = now + EnemyCatalog.duration(type.attack) + ENEMY_PAD_MS;
   }
 
-  function paused() { return (typeof document !== 'undefined' && document && document.hidden === true) || (typeof GameSettings !== 'undefined' && GameSettings.isOpen()); }   // aba escondida ou janela de Configurações aberta: o relógio do turno para
+  function paused() { return (typeof BossScene !== 'undefined' && BossScene.isOpen()) || (typeof document !== 'undefined' && document && document.hidden === true) || (typeof GameSettings !== 'undefined' && GameSettings.isOpen()); }   // aba escondida ou janela de Configurações aberta: o relógio do turno para
   function tick(now) {
     if (!active) return;
     const dt = now - lastTick; lastTick = now;

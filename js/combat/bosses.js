@@ -1,9 +1,11 @@
 /**
  * js/combat/bosses.js
  * Os chefes: um a cada 5 masmorras (5, 10, 15...), na sala do fim, de frente para a Porta Especial. A saída fica TRANCADA até o chefe cair.
- * Dois chefes se alternam, e cada volta deles é mais forte (mais Vida e dano):
- *   masmorras 5, 15, 25... General Espectral (guerreiro: 2 ações por turno, fúria na metade da Vida);
- *   masmorras 10, 20, 30... Feiticeira dos Mortos (feitiço que alcança a fileira de trás; chama sombras na metade da Vida).
+ * Três chefes se alternam, do mais fraco ao mais forte, e cada volta deles é mais forte (mais Vida e dano):
+ *   masmorras 5, 20, 35...  Clérigo Sombrio (se cura quando ferido);
+ *   masmorras 10, 25, 40... General Espectral (guerreiro muito forte: 2 ações por turno, fúria na metade da Vida);
+ *   masmorras 15, 30, 45... Arquimago Espectral (feitiços de ataque e de defesa: raio que alcança a fileira de trás, escudo mágico, explosão que fere todos, sombras chamadas).
+ * Ao chegar e ao cair, uma cena com arte (BossScene) conta o encontro.
  * O plano sai da semente do mapa (o mesmo mapa sempre tem o chefe no mesmo lugar) e é montado em loadMap, não no gerador de masmorras.
  * Depende de Enemies, EnemyCatalog, Rng, PartyInventory, I18n (tudo opcional na hora de avisar). Os textos estão em js/i18n/pt-BR.js (boss.*).
  */
@@ -14,11 +16,12 @@ const Bosses = (function () {
   let sealedAnnounced = false;
 
   function isBossMap(mapIndex) { return mapIndex >= EVERY && mapIndex % EVERY === 0; }
-  // Qual chefe e quantas vezes ele já voltou. Mapas 5, 15, 25: general (0, 1, 2...); mapas 10, 20, 30: feiticeira (0, 1, 2...).
+  // Qual chefe e quantas vezes ele já voltou. n = mapa / 5: 1, 4, 7... clérigo; 2, 5, 8... general; 3, 6, 9... arquimago.
+  const CYCLE = ['clerigo_sombrio', 'general_espectral', 'arquimago_espectral'];
   function pick(mapIndex) {
     if (!isBossMap(mapIndex)) return null;
-    const n = mapIndex / EVERY;
-    return n % 2 === 1 ? { id: 'general_espectral', returns: (n - 1) / 2 } : { id: 'feiticeira_dos_mortos', returns: n / 2 - 1 };
+    const n = mapIndex / EVERY - 1;
+    return { id: CYCLE[n % 3], returns: Math.floor(n / 3) };
   }
   function strength(returns) { return { hpBonus: returns * HP_PER_RETURN, dmgBonus: returns * DAMAGE_PER_RETURN }; }
 
@@ -62,24 +65,48 @@ const Bosses = (function () {
   function say(key, p, kind) { if (typeof showToast === 'function' && typeof I18n !== 'undefined') showToast(I18n.t(key, p), kind || 'info'); }
   function warnSealed() { say('boss.sealed', { boss: EnemyCatalog.get(current.id).name }, 'warn'); }
 
-  // Chamado por Turns.act quando o chefe chega à metade da Vida. Devolve true se isso gastou a vez dele.
-  function enterPhase(e, type, io) {
+  // Chamado por Turns.act no começo da ação do chefe. Devolve true se ele gastou a ação em algo que não é atacar. io: { add(inimigo), hurtAll(dano) }.
+  function takeTurn(e, type, io) {
+    e.turns = (e.turns || 0) + 1;
     const p = type.phase || {};
-    say('boss.phase.' + type.id, { boss: type.name }, 'danger');
-    if (p.rage) e.dmgBonus = (e.dmgBonus || 0) + p.rage;
-    if (p.summon) {
-      let made = 0;
-      for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
-        const x = e.x + dx, y = e.y + dy;
-        if (made >= 2 || (x === player.x && y === player.y)) continue;
-        if (!dungeonMap[y] || dungeonMap[y][x] !== TILE_FREE || Enemies.at(x, y)) continue;
-        const s = Enemies.create(p.summon, x, y);
-        if (s) { made++; io.add(s); }
-      }
-      if (made && typeof preloadEnemySheets === 'function') preloadEnemySheets();
-      return made > 0;
+    if (!e.phased && e.hp <= (e.maxHp || type.hp) / 2 && (p.rage || p.summon)) {          // metade da Vida: o chefe muda
+      e.phased = true;
+      say('boss.phase.' + type.id, { boss: type.name }, 'danger');
+      if (p.rage) e.dmgBonus = (e.dmgBonus || 0) + p.rage;
+      if (p.summon && summon(e, p.summon, io)) return true;
+    }
+    const h = type.heal;
+    if (h && e.hp <= (e.maxHp || type.hp) * h.below && (e.healsLeft === undefined ? (e.healsLeft = h.times) : e.healsLeft) > 0) {   // se cura (gasta a ação)
+      e.healsLeft--;
+      const amount = PartyInventory.rollDice(h.dice) + h.bonus;
+      e.hp = Math.min(e.maxHp || type.hp, e.hp + amount);
+      say('boss.heal.' + type.id, { boss: type.name }, 'danger');
+      if (typeof Sfx !== 'undefined') Sfx.play('spell_heal');
+      return true;
+    }
+    if (type.ward && !(e.ward > 0) && e.turns % 2 === 1 && e.turns > 1) {                  // escudo mágico: absorve os próximos golpes
+      e.ward = type.ward.amount + (e.dmgBonus || 0) * 2;
+      say('boss.ward.' + type.id, { boss: type.name }, 'warn');
+      return true;
+    }
+    if (type.blast && e.turns % type.blast.every === 0) {                                  // explosão: fere toda a equipe
+      say('boss.blast.' + type.id, { boss: type.name }, 'danger');
+      io.hurtAll(Math.max(1, PartyInventory.rollDice(type.blast.dice) + (e.dmgBonus || 0)), type.name);
+      return true;
     }
     return false;
+  }
+  function summon(e, id, io) {
+    let made = 0;
+    for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      const x = e.x + dx, y = e.y + dy;
+      if (made >= 2 || (x === player.x && y === player.y)) continue;
+      if (!dungeonMap[y] || dungeonMap[y][x] !== TILE_FREE || Enemies.at(x, y)) continue;
+      const s = Enemies.create(id, x, y);
+      if (s) { made++; io.add(s); }
+    }
+    if (made && typeof preloadEnemySheets === 'function') preloadEnemySheets();
+    return made > 0;
   }
 
   // A luta acabou: se o chefe caiu, a saída se abre e a equipe recebe a recompensa.
@@ -88,15 +115,17 @@ const Bosses = (function () {
     const boss = EnemyCatalog.get(current.id);
     const gold = 100 + 25 * current.mapIndex;
     if (typeof PartyInventory !== 'undefined') PartyInventory.receiveCoin(gold);
-    say('boss.fall.' + current.id, { boss: boss.name }, 'success');
-    say('boss.unsealed', {}, 'success');
-    say('boss.reward', {}, 'success');
     const id = current.id;
     current = null;
+    const finish = () => { say('boss.unsealed', {}, 'success'); say('boss.reward', {}, 'success'); };
+    if (typeof BossScene !== 'undefined' && BossScene.show(id, 'fall', { onClose: finish })) return id;     // a cena da queda, e depois os avisos
+    say('boss.fall.' + id, { boss: boss.name }, 'success');
+    finish();
     return id;
   }
 
   function reset() { current = null; sealedAnnounced = false; }
+  function intro(e) { return typeof BossScene !== 'undefined' && e && e.boss && !e.introduced ? (e.introduced = true, BossScene.show(e.typeId, 'intro')) : false; }
 
-  return { EVERY, isBossMap, pick, strength, spot, setupForMap, locked, alive, currentBoss, warnSealed, enterPhase, onBattleEnd, reset };
+  return { EVERY, isBossMap, pick, strength, spot, setupForMap, locked, alive, currentBoss, warnSealed, takeTurn, onBattleEnd, intro, reset };
 })();

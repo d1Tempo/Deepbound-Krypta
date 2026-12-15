@@ -151,7 +151,7 @@ const CombatRules = (function () {
         let saved = false, applied = false;
         if (!immune) {
           if (pool !== null) { if (e.hp <= pool) { pool -= e.hp; applied = true; } }
-          else { const mod = Math.floor(((type[spell.saveAbility] || 10) - 10) / 2); saved = 1 + Math.floor(random() * 20) + mod >= caster.saveDc; applied = !saved; }
+          else { const mod = Math.floor(((type[spell.saveAbility] || 10) - 10) / 2); const r1 = 1 + Math.floor(random() * 20); saved = (caster.sculpt ? Math.min(r1, 1 + Math.floor(random() * 20)) : r1) + mod >= caster.saveDc; applied = !saved; }
         }
         out.push({ enemy: e, hit: false, crit: false, fumble: false, saved, immune, applied, damage: 0, affinity: null });
       }
@@ -160,7 +160,8 @@ const CombatRules = (function () {
       for (const e of enemies) {
         const type = EnemyCatalog.get(e.typeId);
         const dexMod = Math.floor(((type.dex || 10) - 10) / 2);
-        const natural = 1 + Math.floor(random() * 20);
+        const roll1 = 1 + Math.floor(random() * 20);
+        const natural = caster.sculpt ? Math.min(roll1, 1 + Math.floor(random() * 20)) : roll1;       // Esculpir Magias: o inimigo resiste com desvantagem
         const saved = natural + dexMod >= caster.saveDc;
         const damage = saved ? (spell.onSave === 'half' ? Math.floor(base / 2) : 0) : base;
         const aff = damage > 0 ? affinity(type, spell.damageType) : null;

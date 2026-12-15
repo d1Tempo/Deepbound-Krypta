@@ -119,6 +119,7 @@ function resetGame() {
       if (lostSomeone) PartyState.init().then(refill); else refill();
     } else refill();
   }
+  if (typeof ClassFeatures !== 'undefined') ClassFeatures.reset();
   if (typeof Recruits !== 'undefined') Recruits.reset();          // nova partida: os recrutas voltam a esperar
   if (typeof LootRules !== 'undefined') LootRules.resetState();   // nova partida: a memória dos tesouros recomeça
   startRun();                                                     // e a semente da partida é nova

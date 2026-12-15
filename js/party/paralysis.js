@@ -10,6 +10,7 @@ const Paralysis = (function () {
   function is(index) { const m = PartyState.getMember(index); return Boolean(m && turns.get(nameOf(m)) > 0); }
   // Teste de resistência (Constituição) contra a CD. Devolve true se resistiu. rng: 0..1.
   function resists(member, dc, rng) {
+    if (typeof ClassFeatures !== 'undefined') return ClassFeatures.save(member, dc, rng, 'paralysis');   // Indomável, Aura de Proteção e de Coragem
     const natural = 1 + Math.floor((rng || Rng.random)() * 20);
     return natural + member.derived.abilities.con.mod >= dc;
   }

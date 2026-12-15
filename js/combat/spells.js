@@ -34,6 +34,8 @@ const SpellCatalog = (function () {
     { id: 'lay_on_hands',   level: 1, roll: 'heal', dice: '2d6', area: 'ally', element: 'holy', classes: ['paladin'], heal: true, cost: 2, grow: { dice: '1d6', every: 3 } },
     { id: 'divine_smite',   level: 1, power: 'smite', element: 'holy', classes: ['paladin'], cost: 2 },
     { id: 'divine_sense',   level: 1, power: 'sense', element: 'holy', classes: ['paladin'], cost: 1 },
+    // Canalizar Divindade (clérigo, traço channel_divinity): expulsa os mortos-vivos da luta. Não gasta Fadiga: tem usos por descanso (ClassFeatures.channel).
+    { id: 'turn_undead',    level: 0, power: 'turn', element: 'holy', classes: ['cleric'], cost: 0, feature: 'channel_divinity' },
     { id: 'fireball',       level: 3, roll: 'save',   dice: '8d6',  area: 'cell',   element: 'fire',      classes: [], onSave: 'half', scrollOnly: true, learn: { wizard: 5 } },
     { id: 'ice_ball',       level: 3, roll: 'save',   dice: '6d6',  area: 'cell',   element: 'ice',       classes: [], onSave: 'half', scrollOnly: true, learn: { wizard: 9 } },
     { id: 'lightning_bolt', level: 3, roll: 'save',   dice: '8d6',  area: 'line',   element: 'lightning', classes: [], onSave: 'half', scrollOnly: true, learn: { wizard: 7 } }
@@ -42,7 +44,7 @@ const SpellCatalog = (function () {
   const DAMAGE_TYPE = { arcane: 'force', fire: 'fire', ice: 'cold', lightning: 'lightning', holy: 'radiant' };
   const byId = {};
   for (const s of LIST) {
-    const copy = Object.assign({ cost: Math.max(1, s.level), damageType: DAMAGE_TYPE[s.element] }, s);
+    const copy = Object.assign({ cost: s.cost !== undefined ? s.cost : Math.max(1, s.level), damageType: DAMAGE_TYPE[s.element] }, s);
     Object.defineProperty(copy, 'name', { enumerable: true, get: () => I18n.t('spell.' + s.id) });
     Object.defineProperty(copy, 'description', { enumerable: true, get: () => I18n.t('spell.' + s.id + '.desc') });
     byId[s.id] = Object.freeze(copy);
@@ -81,6 +83,7 @@ const SpellCatalog = (function () {
     const cls = member.character.identity.class;
     const lv = member.derived.level;
     return LIST.filter(s => {
+      if (s.feature) return s.classes.includes(cls) && member.derived.features.some(f => f.id === s.feature);       // poder de um traço de classe
       if (s.learn && s.learn[cls] !== undefined) return lv >= s.learn[cls] && sc.slots && sc.slots.length >= s.level;       // aprendida (Bola de Fogo etc.): precisa do nível e de espaço de magia de 3º nível
       return !s.scrollOnly && s.classes.includes(cls) && (s.level === 0 ? sc.cantrips > 0 : (sc.slots && sc.slots.length > 0 && sc.slots[0] > 0));
     }).map(s => scaled(byId[s.id], lv));

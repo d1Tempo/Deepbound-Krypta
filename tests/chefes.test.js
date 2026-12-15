@@ -58,41 +58,41 @@ const hp0 = i => prog(i).hp;
   await fresh();
   // ---------- qual chefe, onde e quão forte
   eq('só os mapas 5, 10, 15... têm chefe', [1, 4, 5, 9, 10, 15].map(n => Bosses.isBossMap(n)), [false, false, true, false, true, true]);
-  eq('5 General, 10 Feiticeira, 15 General, 20 Feiticeira', [5, 10, 15, 20].map(n => Bosses.pick(n).id), ['general_espectral', 'feiticeira_dos_mortos', 'general_espectral', 'feiticeira_dos_mortos']);
-  eq('voltas: 5 e 10 são a primeira; 15 e 20 a segunda; 25 a terceira', [5, 10, 15, 20, 25].map(n => Bosses.pick(n).returns), [0, 0, 1, 1, 2]);
+  eq('5 Clérigo, 10 General, 15 Arquimago, 20 Clérigo de novo', [5, 10, 15, 20].map(n => Bosses.pick(n).id), ['clerigo_sombrio', 'general_espectral', 'arquimago_espectral', 'clerigo_sombrio']);
+  eq('voltas: 5, 10 e 15 são a primeira; 20, 25 e 30 a segunda; 35 a terceira', [5, 10, 15, 20, 25, 30, 35].map(n => Bosses.pick(n).returns), [0, 0, 0, 1, 1, 1, 2]);
   eq('cada volta soma Vida e dano', [Bosses.strength(0), Bosses.strength(2)], [{ hpBonus: 0, dmgBonus: 0 }, { hpBonus: 30, dmgBonus: 2 }]);
   check('mapa sem chefe não tem chefe', Bosses.pick(7) === null);
-  const Gn = EnemyCatalog.get('general_espectral'), Fe = EnemyCatalog.get('feiticeira_dos_mortos');
-  check('os dois ocupam a casa inteira e são chefes com XP', Gn.size === 4 && Fe.size === 4 && Gn.boss && Fe.boss && Gn.xp >= 500 && Fe.xp >= 500);
-  check('general: 2 ações; feiticeira: alcança a fileira de trás', Gn.actions === 2 && Fe.ranged === true);
+  const Cl = EnemyCatalog.get('clerigo_sombrio'), Gn = EnemyCatalog.get('general_espectral'), Ar = EnemyCatalog.get('arquimago_espectral');
+  check('os três ocupam a casa inteira, são chefes e crescem em Vida, XP e força', [Cl, Gn, Ar].every(t => t.size === 4 && t.boss) && Cl.xp < Gn.xp && Gn.xp < Ar.xp && Cl.hp < Gn.hp);
+  check('clérigo se cura; general: 2 ações; arquimago: alcança a fileira de trás, escudo e explosão', Cl.heal && Gn.actions === 2 && Ar.ranged && Ar.ward && Ar.blast);
 
   // ---------- montagem no mapa
   const rooms = [{ x0: 2, y0: 20, x1: 6, y1: 24 }, { x0: 2, y0: 5, x1: 6, y1: 9 }];
   const goal = { x: 4, y: 2 };
-  const e = Bosses.setupForMap({ grid: dungeonMap, rooms, mapIndex: 5, goal, taken: new Set() });
+  const e = Bosses.setupForMap({ grid: dungeonMap, rooms, mapIndex: 10, goal, taken: new Set() });
   check('o chefe nasce na sala mais perto da saída, no centro', e && e.x === 4 && e.y === 7 && e.boss && e.typeId === 'general_espectral', e && (e.x + ',' + e.y));
   check('com a Vida do tipo no primeiro mapa de chefe', e.hp === Gn.hp && e.maxHp === Gn.hp && e.dmgBonus === 0);
   check('a saída está trancada', Bosses.locked());
   Enemies.clear();
-  const e2 = Bosses.setupForMap({ grid: dungeonMap, rooms, mapIndex: 15, goal, taken: new Set(['4,7']) });
+  const e2 = Bosses.setupForMap({ grid: dungeonMap, rooms, mapIndex: 25, goal, taken: new Set(['4,7']) });
   check('casa ocupada: usa a vizinha, mais forte na segunda volta', e2 && !(e2.x === 4 && e2.y === 7) && e2.hp === Gn.hp + 15 && e2.dmgBonus === 1);
   Enemies.clear();
   check('mapa comum: sem chefe e a saída não está trancada', Bosses.setupForMap({ grid: dungeonMap, rooms, mapIndex: 7, goal, taken: new Set() }) === null && !Bosses.locked());
 
   // ---------- duas ações por turno
   await fresh();
-  const boss = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 5, goal: { x: 5, y: 2 }, taken: new Set() });
+  const boss = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 10, goal: { x: 5, y: 2 }, taken: new Set() });
   boss.x = 5; boss.y = 9;
   Turns.setRng(initFoesFirst(2));
   check('a luta começa com o chefe adjacente', Turns.start() === true);
   const mine = Turns.order().filter(o => o.id === boss.id);
   check('o chefe aparece duas vezes na ordem de iniciativa', mine.length === 2, mine.length);
-  check('a chegada do chefe é anunciada', toasts.some(t => /Armadura vazia|armadura vazia/.test(t.m)), allText());
+  check('a chegada do chefe é anunciada', /armadura vazia/.test(allText()), allText());
   Turns.stop();
 
   // ---------- fúria na metade da Vida (general) e dano com bônus
   await fresh();
-  const gen = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 5, goal: { x: 5, y: 2 }, taken: new Set() });
+  const gen = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 10, goal: { x: 5, y: 2 }, taken: new Set() });
   gen.x = 5; gen.y = 9; gen.hp = Math.floor(gen.maxHp / 2);
   Turns.setRng(initFoesFirst(2));
   Turns.start();
@@ -101,20 +101,47 @@ const hp0 = i => prog(i).hp;
   check('a fase é avisada', /fúria/.test(allText()), allText());
   Turns.stop();
 
-  // ---------- feiticeira chama sombras
+  // ---------- clérigo se cura
   await fresh();
-  const fei = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 10, goal: { x: 5, y: 2 }, taken: new Set() });
+  const cle = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 5, goal: { x: 5, y: 2 }, taken: new Set() });
+  cle.x = 5; cle.y = 9; cle.hp = Math.floor(cle.maxHp / 2) - 5;
+  const hpC = cle.hp;
+  Turns.setRng(initFoesFirst(2));
+  Turns.start();
+  run(4000);
+  check('abaixo da metade da Vida o clérigo se cura (duas vezes, no máximo)', cle.hp > hpC && cle.healsLeft <= 1, cle.hp + '/' + hpC);
+  Turns.stop();
+
+  // ---------- arquimago: sombras, escudo e explosão
+  await fresh();
+  const fei = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 15, goal: { x: 5, y: 2 }, taken: new Set() });
   fei.x = 5; fei.y = 9; fei.hp = Math.floor(fei.maxHp / 2);
   const before = Enemies.all().length;
   Turns.setRng(initFoesFirst(2));
   Turns.start();
   run(6000);
-  check('na metade da Vida a feiticeira chama sombras para a luta', Enemies.all().length > before && Enemies.all().filter(x => x.typeId === 'shadow' && x.engaged).length >= 1, Enemies.all().map(x => x.typeId).join());
+  check('na metade da Vida o arquimago chama sombras para a luta', Enemies.all().length > before && Enemies.all().filter(x => x.typeId === 'shadow' && x.engaged).length >= 1, Enemies.all().map(x => x.typeId).join());
+  Turns.stop();
+  await fresh();
+  const arq = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 15, goal: { x: 5, y: 2 }, taken: new Set() });
+  arq.x = 5; arq.y = 9;
+  arq.ward = 10;
+  const hpA = arq.hp;
+  Enemies.damage(arq, 6);
+  check('o escudo mágico absorve o dano antes da Vida', arq.ward === 4 && arq.hp === hpA);
+  Enemies.damage(arq, 9);
+  check('o que passa do escudo fere o arquimago', arq.ward === 0 && arq.hp === hpA - 5, arq.hp);
+  const hpBefore = [0, 1, 2, 3].map(hp0);
+  Turns.setRng(initFoesFirst(1));
+  arq.turns = 2;                                                  // o próximo turno é o terceiro: explosão
+  Turns.start();
+  run(5000);
+  check('o escudo é conjurado ou a explosão fere a equipe toda', arq.ward > 0 || [0, 1, 2, 3].every(i => hp0(i) < hpBefore[i]) || /energia/.test(allText()), allText());
   Turns.stop();
 
   // ---------- queda: a saída se abre e vem a recompensa
   await fresh();
-  const b3 = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 5, goal: { x: 5, y: 2 }, taken: new Set() });
+  const b3 = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 10, goal: { x: 5, y: 2 }, taken: new Set() });
   check('com o chefe vivo, o fim da luta não destrava', Bosses.onBattleEnd('victory') === false && Bosses.locked());
   const coinsBefore = PI.coinCount ? PI.coinCount() : 0;
   Enemies.damage(b3, 9999, { noFortitude: true });

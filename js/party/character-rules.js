@@ -105,7 +105,7 @@ const CharacterRules = (function () {
         2: [{ id: 'cunning_action', name: 'Ação Ardilosa', desc: 'Correr, desengajar ou esconder-se como ação rápida.' }],
         3: [{ id: 'roguish_archetype', name: 'Arquétipo de Ladino (Ladrão)', desc: 'Mãos Rápidas e Escalada de Telhados.' }],
         4: [ASI],
-        5: [{ id: 'uncanny_dodge', name: 'Esquiva Sobrenatural', desc: 'Reduz à metade o dano de um ataque que o ladino consegue ver.' }],
+        5: [{ id: 'uncanny_dodge', name: 'Esquiva Sobrenatural', desc: 'Uma vez por batalha, o primeiro golpe que o atinge causa só metade do dano.' }],
         6: [{ id: 'expertise_2', name: 'Especialização Maior', desc: 'Mais duas habilidades com o bônus de proficiência dobrado.' }],
         8: [ASI],
         9: [{ id: 'supreme_sneak', name: 'Furtividade Suprema', desc: 'Vantagem em Furtividade se move devagar (Arquétipo Ladrão).' }],
@@ -118,13 +118,13 @@ const CharacterRules = (function () {
       skillChoices: { count: 2, list: ['arcana', 'investigation', 'medicine', 'religion'] },
       spellcasting: { ability: 'int', type: 'full', startLevel: 1, cantrips: CANTRIPS, mode: 'prepared_level_plus_mod' },
       features: {
-        1: [{ id: 'arcane_recovery', name: 'Recuperação Arcana', desc: 'Uma vez por dia, recupera espaços de magia gastos durante um descanso curto.' }],
+        1: [{ id: 'arcane_recovery', name: 'Recuperação Arcana', desc: 'Ao descansar, o mago recupera um pouco mais de Fadiga.' }],
         2: [{ id: 'arcane_tradition', name: 'Tradição Arcana (Evocação)', desc: 'Escultor de Magias: protege aliados dos efeitos das suas magias de área.' }],
         4: [ASI],
         5: [{ id: 'arcane_study', name: 'Estudo Arcano', desc: 'Magias de 3º nível: Bola de Fogo (aprendida no 5º nível), Relâmpago (7º) e Bola de Gelo (9º).' }],
-        6: [{ id: 'sculpt_spells', name: 'Escultor de Magias', desc: 'Protege aliados dos efeitos das suas magias de área.' }],
+        6: [{ id: 'sculpt_spells', name: 'Escultor de Magias', desc: 'Nas magias de área, os inimigos resistem com mais dificuldade.' }],
         8: [ASI],
-        10: [{ id: 'empowered_evocation', name: 'Evocação Potente', desc: 'Soma o modificador de Inteligência ao dano das magias de evocação.' }]
+        10: [{ id: 'empowered_evocation', name: 'Evocação Potente', desc: 'As magias de dano do mago machucam mais.' }]
       }
     },
     cleric: {
@@ -134,12 +134,12 @@ const CharacterRules = (function () {
       skillChoices: { count: 2, list: ['medicine', 'religion'] },
       spellcasting: { ability: 'wis', type: 'full', startLevel: 1, cantrips: CANTRIPS, mode: 'prepared_level_plus_mod' },
       features: {
-        1: [{ id: 'divine_domain', name: 'Domínio Divino (Vida)', desc: 'Discípulo da Vida: magias de cura curam mais; proficiência em armadura pesada.' }],
-        2: [{ id: 'channel_divinity', name: 'Canalizar Divindade', desc: 'Uma vez por descanso: expulsar mortos-vivos ou Preservar Vida (cura em área).' }],
+        1: [{ id: 'divine_domain', name: 'Domínio Divino (Vida)', desc: 'Discípulo da Vida: as magias de cura do clérigo curam mais.' }],
+        2: [{ id: 'channel_divinity', name: 'Canalizar Divindade', desc: 'Poucas vezes por descanso: expulsa os mortos-vivos da luta (poder Canalizar Divindade).' }],
         4: [ASI],
-        5: [{ id: 'destroy_undead', name: 'Destruir Mortos-Vivos', desc: 'Mortos-vivos fracos são destruídos ao serem expulsos.' }],
-        6: [{ id: 'blessed_healer', name: 'Curandeiro Abençoado', desc: 'Ao curar outros, cura um pouco a si mesmo.' }],
-        8: [ASI, { id: 'divine_strike', name: 'Golpe Divino', desc: 'Uma vez por turno, o golpe com arma causa dano radiante extra.' }],
+        5: [{ id: 'destroy_undead', name: 'Destruir Mortos-Vivos', desc: 'Os mortos-vivos mais fracos são destruídos ao serem expulsos.' }],
+        6: [{ id: 'blessed_healer', name: 'Curandeiro Abençoado', desc: 'Ao curar outro aliado, o clérigo também se cura um pouco.' }],
+        8: [ASI, { id: 'divine_strike', name: 'Golpe Divino', desc: 'O golpe de arma que acerta causa dano radiante extra.' }],
         10: [{ id: 'divine_intervention', name: 'Intervenção Divina', desc: 'Pede ajuda direta ao deus (uma vez por dia).' }]
       }
     },
@@ -155,14 +155,14 @@ const CharacterRules = (function () {
         ],
         2: [FIGHTING_STYLE, { id: 'divine_smite', name: 'Punição Divina', desc: 'Prepara o próximo golpe para causar dano radiante extra ao acertar (poder Punição Divina; gasta Fadiga).' }],
         3: [
-          { id: 'divine_health', name: 'Saúde Divina', desc: 'Imune a doenças.' },
+          { id: 'divine_health', name: 'Saúde Divina', desc: 'Imune a veneno: nunca é envenenado.' },
           { id: 'sacred_oath', name: 'Juramento Sagrado (Devoção)', desc: 'Arma Sagrada e Expulsar os Ímpios.' }
         ],
         4: [ASI],
         5: [{ id: 'extra_attack', name: 'Ataque Extra', desc: 'Ataca duas vezes ao usar a ação de atacar.' }],
-        6: [{ id: 'aura_of_protection', name: 'Aura de Proteção', desc: 'Aliados próximos somam o modificador de Carisma do paladino aos testes de resistência.' }],
+        6: [{ id: 'aura_of_protection', name: 'Aura de Proteção', desc: 'Toda a equipe resiste melhor a veneno e paralisia, graças ao Carisma do paladino.' }],
         8: [ASI],
-        10: [{ id: 'aura_of_courage', name: 'Aura de Coragem', desc: 'Ele e os aliados próximos não são amedrontados.' }]
+        10: [{ id: 'aura_of_courage', name: 'Aura de Coragem', desc: 'A equipe resiste melhor à paralisia (vantagem no teste).' }]
       }
     },
     ranger: {
@@ -172,7 +172,7 @@ const CharacterRules = (function () {
       spellcasting: { ability: 'wis', type: 'half', startLevel: 2, mode: 'known_table', known: { 2: 2, 3: 3, 4: 3, 5: 4, 6: 4, 7: 5, 8: 5, 9: 6, 10: 6 } },
       features: {
         1: [
-          { id: 'favored_enemy', name: 'Inimigo Favorito', desc: 'Vantagem para rastrear e conhecimento sobre um tipo de inimigo.' },
+          { id: 'favored_enemy', name: 'Inimigo Favorito', desc: 'Causa mais dano contra um tipo de criatura (fera, morto-vivo ou humanoide).' },
           { id: 'natural_explorer', name: 'Explorador Natural', desc: 'Vantagens ao viajar e explorar um tipo de terreno.' }
         ],
         2: [FIGHTING_STYLE],
@@ -182,7 +182,7 @@ const CharacterRules = (function () {
         ],
         4: [ASI],
         5: [{ id: 'extra_attack', name: 'Ataque Extra', desc: 'Ataca duas vezes ao usar a ação de atacar.' }],
-        6: [{ id: 'favored_enemy_2', name: 'Inimigo Favorito Maior', desc: 'Mais um tipo de inimigo favorito.' }],
+        6: [{ id: 'favored_enemy_2', name: 'Inimigo Favorito Maior', desc: 'Mais um tipo de criatura favorita (também causa mais dano).' }],
         8: [ASI, { id: 'lands_stride', name: 'Passo Pelas Terras', desc: 'Atravessa terreno difícil sem custo extra.' }],
         10: [{ id: 'hide_in_plain_sight', name: 'Camuflagem', desc: 'Esconde-se melhor, sem se mexer.' }]
       }

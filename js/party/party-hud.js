@@ -466,14 +466,15 @@ const PartyHud = (function () {
         row.appendChild(allies);
       } else if (sp.power) {
         // poderes do paladino: Punição Divina (prepara o golpe, só em luta) e Sentido Divino (só fora da batalha)
-        const smite = sp.power === 'smite';
+        const smite = sp.power === 'smite', turn = sp.power === 'turn';
         const armedNow = smite && typeof PaladinPowers !== 'undefined' && PaladinPowers.isArmed(member);
-        const btn = el('button', 'party-spell-option party-spell-attack' + (armedNow ? ' armed' : '') + (hint && hint.type === 'power' && hint.id === sp.id ? ' recommended' : ''), sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost + (armedNow ? ' · ' + I18n.t('power.smite.ready') : ''));
+        const btn = el('button', 'party-spell-option party-spell-attack' + (armedNow ? ' armed' : '') + (hint && hint.type === 'power' && hint.id === sp.id ? ' recommended' : ''), sp.name + (turn ? ' · ' + (typeof ClassFeatures !== 'undefined' ? ClassFeatures.channelLeft(member) : 0) + '×' : ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost) + (armedNow ? ' · ' + I18n.t('power.smite.ready') : ''));
         btn.setAttribute('type', 'button');
         btn.setAttribute('title', sp.description);
-        btn.disabled = fallen || (smite ? !inFight : (typeof Turns !== 'undefined' && Turns.isActive && Turns.isActive()));
+        btn.disabled = fallen || (turn ? !inFight || (typeof ClassFeatures !== 'undefined' && ClassFeatures.channelLeft(member) <= 0) : smite ? !inFight : (typeof Turns !== 'undefined' && Turns.isActive && Turns.isActive()));
         btn.addEventListener('click', ev => {
           if (ev && ev.stopPropagation) ev.stopPropagation();
+          if (turn) { if (typeof ClassFeatures !== 'undefined') ClassFeatures.channel(index); renderSpellPanel(); return; }
           if (typeof PaladinPowers === 'undefined') return;
           if (smite) PaladinPowers.arm(index); else PaladinPowers.sense(index);
           renderSpellPanel();

@@ -66,16 +66,23 @@ const EnemyCatalog = (function () {
       idle:   { file: 'assets/enemies/giant_spider_idle.png',   frames: 10, fps: 8, loop: true },
       attack: { file: 'assets/enemies/giant_spider_attack.png', frames: 10, fps: 15, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/giant_spider_death.png',  frames: 10, fps: 11, loop: false } },
-    // CHEFES (js/combat/bosses.js): um a cada 5 masmorras, na sala do fim; a saída só abre quando caem. Ocupam a casa inteira.
+    // CHEFES (js/combat/bosses.js): um a cada 5 masmorras, na sala do fim; a saída só abre quando caem. Ocupam a casa inteira. Três, do mais fraco ao mais forte.
     // "actions": ações por turno. "phase": ao chegar à metade da Vida mudam (rage = mais dano; summon = chama sombras). "ranged": acerta também a fileira de trás.
-    // Arte provisória: reaproveitam as folhas do esqueleto e da sombra, até a arte própria chegar.
-    { id: 'general_espectral', boss: true, sound: 'skeleton', xp: 600, name: 'General Espectral', ac: 15, hp: 60, attackBonus: 6, damage: '2d6', damageBonus: 2, dex: 12, coins: [30, 50], scale: 1.7, size: 4, ground: 0.94,
+    // "heal": se cura ao ficar abaixo da metade (dice + bonus, "times" vezes). "ward": escudo mágico que absorve dano (amount), renovado de tempos em tempos.
+    // "blast": a cada "every" turnos, uma explosão que fere toda a equipe. Arte provisória: reaproveitam o zumbi, o esqueleto e a sombra, até a arte própria chegar.
+    { id: 'clerigo_sombrio', boss: true, sound: 'zombie', xp: 400, name: 'Clérigo Sombrio', ac: 13, hp: 40, attackBonus: 5, damage: '1d10', damageBonus: 2, dex: 10, coins: [20, 35], scale: 1.6, size: 4, ground: 0.94,
+      figure: { w: 0.6, h: 0.8 }, actions: 1, heal: { dice: '2d8', bonus: 4, times: 2, below: 0.5 },
+      idle:   { file: 'assets/enemies/zombie_idle.png',   frames: 10, fps: 6, loop: true },
+      attack: { file: 'assets/enemies/zombie_attack.png', frames: 10, fps: 12, loop: false, impact: 4 },
+      death:  { file: 'assets/enemies/zombie_death.png',  frames: 10, fps: 10, loop: false } },
+    { id: 'general_espectral', boss: true, sound: 'skeleton', xp: 700, name: 'General Espectral', ac: 16, hp: 70, attackBonus: 7, damage: '2d8', damageBonus: 2, dex: 12, coins: [30, 50], scale: 1.7, size: 4, ground: 0.94,
       figure: { w: 0.7, h: 0.8 }, actions: 2, phase: { rage: 3 }, drain: { fatigue: 2 }, undead: true, immuneStatus: ['asleep'], vulnerable: ['radiant'], resistant: ['slashing', 'piercing'],
       idle:   { file: 'assets/enemies/skeleton_idle.png',   frames: 10, fps: 7, loop: true },
       attack: { file: 'assets/enemies/skeleton_attack.png', frames: 10, fps: 13, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/skeleton_death.png',  frames: 10, fps: 11, loop: false } },
-    { id: 'feiticeira_dos_mortos', boss: true, sound: 'shadow', xp: 600, name: 'Feiticeira dos Mortos', ac: 12, hp: 45, attackBonus: 6, damage: '2d8', damageBonus: 0, dex: 14, coins: [30, 50], scale: 1.6, size: 4, ground: 0.95,
-      figure: { w: 0.6, h: 0.8 }, actions: 1, ranged: true, phase: { summon: 'shadow' }, paralyze: { dc: 12, turns: 1 }, undead: true, immuneStatus: ['asleep'], vulnerable: ['radiant'], resistant: ['necrotic'],
+    { id: 'arquimago_espectral', boss: true, sound: 'shadow', xp: 1000, name: 'Arquimago Espectral', ac: 14, hp: 55, attackBonus: 7, damage: '2d10', damageBonus: 0, dex: 14, coins: [40, 70], scale: 1.6, size: 4, ground: 0.95,
+      figure: { w: 0.6, h: 0.8 }, actions: 1, ranged: true, ward: { amount: 14 }, blast: { every: 3, dice: '2d6' }, phase: { summon: 'shadow' }, paralyze: { dc: 13, turns: 1 },
+      undead: true, immuneStatus: ['asleep'], vulnerable: ['radiant'], resistant: ['necrotic'],
       idle:   { file: 'assets/enemies/shadow_idle.png',   frames: 10, fps: 8, loop: true },
       attack: { file: 'assets/enemies/shadow_attack.png', frames: 10, fps: 15, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/shadow_death.png',  frames: 10, fps: 11, loop: false } }

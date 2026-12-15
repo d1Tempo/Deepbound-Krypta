@@ -87,7 +87,9 @@ const Combat = (function () {
     let smite = null;
     if (res.hit && typeof PaladinPowers !== 'undefined') smite = PaladinPowers.consume(memberIndex, prof, type, rng);   // Punição Divina preparada: dano radiante extra
     const sneak = res.hit && typeof ClassFeatures !== 'undefined' ? ClassFeatures.sneakAttack(memberIndex, prof, target, res, rng) : null;   // Ataque Furtivo do ladino
-    const damage = res.damage + (smite ? smite.damage : 0) + (sneak ? sneak.damage : 0);
+    const holy = res.hit && typeof ClassFeatures !== 'undefined' ? ClassFeatures.divineStrike(member, prof, type, rng) : null;     // Golpe Divino do clérigo
+    const favored = res.hit && typeof ClassFeatures !== 'undefined' ? ClassFeatures.favoredBonus(member, type) : 0;                // Inimigo Favorito do patrulheiro
+    const damage = res.damage + (smite ? smite.damage : 0) + (sneak ? sneak.damage : 0) + (holy ? holy.damage : 0) + favored;
     if (res.hit) {
       const r = Enemies.damage(target, damage, { rng, damageType: prof.unarmed ? 'bludgeoning' : (prof.weapon && prof.weapon.damageType), noFortitude: Boolean(smite) || res.crit });
       killed = r.killed;
@@ -111,6 +113,8 @@ const Combat = (function () {
       if (res.affinity) msg += ' ' + I18n.t('combat.affinity.' + res.affinity, p);
       if (smite) msg += ' ' + I18n.t('power.smite.hit', p);
       if (sneak) msg += ' ' + I18n.t('feature.sneak.hit', p);
+      if (holy) msg += ' ' + I18n.t('feature.divineStrike.hit', p);
+      if (favored) msg += ' ' + I18n.tg('feature.favored.hit', member.character.identity.gender, p);
       if (fortified) msg += ' ' + I18n.t('undead.fortitude', p);
       toast(msg, killed ? 'success' : 'info');
     } else {
@@ -170,7 +174,7 @@ const Combat = (function () {
     Enemies.setTarget(target);
 
     const hit = CombatRules.spellTargets(spell, target, Enemies.all(), e => distanceTo(e));
-    const rolls = CombatRules.resolveSpell(spell, { attackBonus: caster.attackBonus, saveDc: caster.saveDc }, spell.roll === 'save' || spell.roll === 'control' ? hit : [target], o.rng);
+    const rolls = CombatRules.resolveSpell(spell, { attackBonus: caster.attackBonus, saveDc: caster.saveDc, sculpt: typeof ClassFeatures !== 'undefined' && ClassFeatures.sculpts(member, spell) }, spell.roll === 'save' || spell.roll === 'control' ? hit : [target], o.rng);
     const p = { name: nameOf(member), spell: spell.name };
     let hurtCount = 0, killed = 0, affected = 0;
     const isControl = spell.roll === 'control';
@@ -181,6 +185,7 @@ const Combat = (function () {
       }
       if (!r.hit) continue;
       hurtCount++;
+      if (typeof ClassFeatures !== 'undefined') r.damage += ClassFeatures.spellBonus(member, spell);     // Evocação Potente
       const dr = Enemies.damage(r.enemy, r.damage, { rng: o.rng, damageType: spell.damageType });
       if (turns && Turns.noteHit) Turns.noteHit(r.enemy, memberIndex);
       if (dr.fortified) toast(I18n.t('undead.fortitude', { enemy: EnemyCatalog.get(r.enemy.typeId).name }), 'info');
@@ -250,8 +255,10 @@ const Combat = (function () {
       return failed;
     }
     const mod = member.derived.abilities[member.derived.spellcasting.ability].mod;
-    const amount = Math.min(room, Math.max(1, PartyInventory.rollDice(spell.dice, o.rng) + mod));
+    const bonus = typeof ClassFeatures !== 'undefined' ? ClassFeatures.healBonus(member, spell) : 0;        // Domínio da Vida
+    const amount = Math.min(room, Math.max(1, PartyInventory.rollDice(spell.dice, o.rng) + mod + bonus));
     prog.hp += amount;
+    if (typeof ClassFeatures !== 'undefined' && ClassFeatures.blessedHeal(memberIndex, targetIndex) > 0) toast(I18n.tg('feature.blessedHealer', member.character.identity.gender, { name: nameOf(member) }), 'success');
     const cured = typeof Poison !== 'undefined' ? Poison.cure(targetIndex, spell.id === 'lay_on_hands' ? 'paladin' : 'cleric') : false;
     if (typeof PartyHud !== 'undefined' && PartyHud.sparkle) PartyHud.sparkle(targetIndex);      // estrelinhas no cartão de quem foi curado
     PartyState.touch();

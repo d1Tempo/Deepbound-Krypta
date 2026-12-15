@@ -201,6 +201,7 @@ const PartyFatigue = (function () {
         recovered[i].hp += gain;
       });
     }
+    if (typeof ClassFeatures !== 'undefined') ClassFeatures.onRest({ completed: !ambush, recovered });    // descansou: usos renovados; a Recuperação Arcana do mago
     PartyState.touch();
     return { ok: true, completed: !ambush, solo, watchesDone, watchCount: n, ambush, recovered, watcherNames: present.map(p => nameOf(p.m)), poisoned: present.filter(p => p.m.character.progress.poison).map(p => nameOf(p.m)) };
   }

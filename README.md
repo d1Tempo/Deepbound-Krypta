@@ -605,13 +605,15 @@ Todos **gastam Fadiga**, como as magias, sem reserva nova de pontos. Estão no p
 
 ## Chefes
 
-A cada 5 masmorras (5, 10, 15...) um chefe guarda a sala do fim, de frente para a Porta Especial, que **não abre enquanto ele estiver vivo** (aviso: "A Porta Especial não se abre..."). O plano é montado em `loadMap` por `js/combat/bosses.js`, sem mexer no gerador de masmorras.
+A cada 5 masmorras (5, 10, 15...) um chefe guarda a sala do fim, de frente para a Porta Especial, que **não abre enquanto ele estiver vivo** (aviso: "A Porta Especial não se abre..."). O plano é montado em `loadMap` por `js/combat/bosses.js`, sem mexer no gerador de masmorras. Três chefes se alternam, do mais fraco ao mais forte:
 
-- **General Espectral** (masmorras 5, 15, 25...): guerreiro, 2 ações por turno, resiste a armas cortantes e perfurantes (vulnerável a radiante), suga Fadiga; na metade da Vida entra em fúria (+dano).
-- **Feiticeira dos Mortos** (10, 20, 30...): feitiço que alcança também a fileira de trás, paraliza; na metade da Vida chama duas sombras para a luta.
+- **Clérigo Sombrio** (masmorras 5, 20, 35...): se cura (2 vezes) ao ficar abaixo da metade da Vida.
+- **General Espectral** (10, 25, 40...): guerreiro muito forte, 2 ações por turno, resiste a armas cortantes e perfurantes (vulnerável a radiante), suga Fadiga; na metade da Vida entra em fúria (+dano).
+- **Arquimago Espectral** (15, 30, 45...): feitiços de ataque e de defesa: raio que alcança também a fileira de trás, escudo mágico que absorve dano, explosão que fere toda a equipe a cada 3 turnos, paralisia, e na metade da Vida chama duas sombras.
 - A cada volta do mesmo chefe: +15 de Vida e +1 de dano.
-- Ocupam a casa inteira (como a aranha); dão 600 de XP e moedas (100 + 25 por masmorra) ao cair.
-- Arte e sons provisórios: reaproveitam o esqueleto e a sombra (`sound` no catálogo). Teste: `node tests/chefes.test.js`.
+- Ocupam a casa inteira (como a aranha). Ao cair, dão XP (400, 700 e 1000) e moedas (100 + 25 por masmorra).
+- Ao chegar e ao cair, uma **cena com arte** (`js/party/boss-scene.js`; arte em `docs/arte_chefes.md`); a luta espera enquanto a cena está aberta.
+- Arte em combate e sons provisórios: reaproveitam o zumbi, o esqueleto e a sombra (`sound` no catálogo). Testes: `node tests/chefes.test.js`.
 
 ## Níveis e experiência
 
@@ -622,7 +624,8 @@ Decisão de 15/12/2026: os personagens **sobem de nível** (de 1 a **10**). Cód
 - **Magias evoluem com o nível** (`SpellCatalog.scaled`; o custo de Fadiga não muda): truques +1 dado nos níveis 5 e 11; Dardo Mágico +1 dardo a cada 2 níveis (até 7); Raio Guiador, Curar Ferimentos e Sono +1 dado a cada 2 níveis; Mãos Consagradas +1d6 a cada 3. O **mago aprende** Bola de Fogo (nível 5), Relâmpago (7) e Bola de Gelo (9).
 - **Onde o nível aparece:** um **selo dourado com o número do nível** no canto do retrato do cartão, "Classe · Nv N" abaixo do nome e, na ficha, uma barra roxa até o próximo nível (sem números de XP). Som `level_up` em `docs/sons.md`.
 - **Traços de classe com efeito** (`js/party/class-features.js`): **Ataque Extra** (guerreiro, paladino e patrulheiro no nível 5): a ação de atacar vale dois golpes; depois do primeiro só se pode atacar de novo ou passar a vez. **Ataque Furtivo** (ladino): uma vez por turno, o golpe que acerta com arma de acuidade ou de disparo causa dano extra (1d6, +1d6 a cada 2 níveis; crítico dobra) se o alvo estiver **distraído**: dormindo, atordoado, ou ferido neste ciclo por OUTRO personagem (golpe ou magia). A dica de batalha considera o furtivo.
-- **Ainda só em texto (próximos):** Esquiva Sobrenatural, Indomável, Canalizar Divindade, Recuperação Arcana e demais traços.
+- **Ainda só em texto:** subclasses sem escolha (Arquétipos, Tradição Arcana, Juramento Sagrado, Intervenção Divina) e os traços de exploração (Visão no Escuro, Resiliência Anã, Explorador Natural, Camuflagem etc.).
+- **Segunda leva, com efeito** (`js/party/class-features.js`, testes em `tests/tracos-classe.test.js`): Indomável (repete um teste de resistência falhado, uma vez por descanso), Esquiva Sobrenatural (metade do primeiro golpe de cada batalha), Recuperação Arcana (mais Fadiga ao descansar), Evocação Potente (+Inteligência nas magias de dano), Esculpir Magias (inimigos resistem às magias de área com desvantagem), Domínio da Vida (+cura), Curandeiro Abençoado (o clérigo se cura um pouco ao curar outro), Golpe Divino (radiante extra no golpe de arma), Canalizar Divindade (poder: expulsa os mortos-vivos, 1 ou 2 vezes por descanso) e Destruir Mortos-Vivos (os fracos são destruídos), Aura de Proteção (a equipe soma o Carisma do paladino aos testes de resistência), Aura de Coragem (vantagem contra paralisia), Saúde Divina (imune a veneno) e Inimigo Favorito (+dano contra um tipo de criatura, escolhido pelo nome do personagem; um segundo tipo no nível 6).
 - Testes: `node tests/niveis.test.js` (níveis, XP, tela) e `node tests/tracos.test.js` (Ataque Extra e Furtivo).
 
 ## Recrutas (aventureiros que entram na equipe)
