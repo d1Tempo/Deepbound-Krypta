@@ -5,7 +5,7 @@ Gera a arte PROVISÓRIA das cenas dos chefes (640 x 400): assets/ui/boss_<id>.pn
 clerigo_sombrio, general_espectral e feiticeira_dos_mortos: uma câmara escura com a silhueta do chefe. O alto da imagem fica escuro (o jogo escreve o título e as falas).
 Para trocar pela sua arte: docs/arte_chefes.md.   Uso:  python3 tools/gerar_cenas_chefes.py
 """
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageChops
 import os, random
 
 W, H = 640, 400
@@ -55,10 +55,26 @@ def figure(kind, alpha):
     ex = [(cx - 12, 150 if kind != 'general_espectral' else 112), (cx + 12, 150 if kind != 'general_espectral' else 112)]
     return f, ex, eyes
 
+def espectro(f, kind, k):
+    """aparência de espectro: azulado, translúcido, com as pernas se desvanecendo (o corpo flutua)"""
+    a = f.getchannel('A'); a = a.point(lambda v: 255 if v > 0 else 0)
+    cor = {'clerigo_sombrio': (110, 190, 235), 'general_espectral': (130, 175, 255), 'feiticeira_dos_mortos': (150, 150, 255)}[kind]
+    box = a.getbbox(); top, bot = box[1], box[3]
+    grad = Image.new('L', (W, H), 0); gp = grad.load()
+    for y in range(H):
+        t = (y - top) / max(1, bot - top)
+        v = 1.0 if t <= 0.45 else max(0.0, 1 - (t - 0.45) / 0.55)
+        for x in range(W): gp[x, y] = int(255 * 0.6 * k * v)
+    mask = ImageChops.multiply(a, grad)
+    body = Image.new('RGBA', (W, H), cor + (0,)); body.putalpha(mask)
+    luz = Image.new('RGBA', (W, H), cor + (0,)); luz.putalpha(mask.filter(ImageFilter.GaussianBlur(14)).point(lambda v: min(255, int(v * 0.9))))
+    return Image.alpha_composite(luz, body)
+
 def scene(kind, fall):
     tint = {'clerigo_sombrio': (0, 40, 10), 'general_espectral': (10, 20, 60), 'feiticeira_dos_mortos': (40, 0, 60)}[kind]
     img = room(hash(kind) & 0xffff, tint)
     f, ex, eyes = figure(kind, 90 if fall else 255)
+    f = espectro(f, kind, 0.5 if fall else 1.0)
     if fall:
         random.seed(5)
         f = f.filter(ImageFilter.GaussianBlur(3))

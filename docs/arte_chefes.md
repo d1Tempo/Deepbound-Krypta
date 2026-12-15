@@ -19,3 +19,9 @@ Cada chefe tem **duas cenas** de **640 × 400** (mesmo formato das cenas de desc
 
 ## Arte do chefe em combate
 Por enquanto os chefes usam as folhas do zumbi (clérigo), do esqueleto (general) e da sombra (arquimago), em tamanho grande (`size: 4`, ocupam a casa inteira). Quando tiver arte própria, troque os arquivos em `js/combat/enemy-catalog.js` (campos `idle`, `attack`, `death`) e, no mesmo lugar, o campo `sound` pelos sons próprios (veja `docs/sons.md`).
+
+## Aparência: espectros
+
+Os três chefes são **espectros**: figuras de tom **azulado e translúcidas**, com as **pernas se desvanecendo aos poucos** (o corpo termina em névoa, sem pés), **flutuando no ar**. Vale para a arte de combate e para as cenas.
+Ao pedir a uma IA de imagem, acrescente: *translucent ghost, pale blue glow, lower body fading into mist, no legs, floating above the ground*.
+A arte atual é provisória: `python3 tools/gerar_chefes_espectrais.py` (folhas de combate, a partir do zumbi, do esqueleto e da sombra) e `python3 tools/gerar_cenas_chefes.py` (cenas).
