@@ -87,11 +87,11 @@ class El {
 const docL = [];
 const doc = { body: new El('body'), createElement: t => new El(t), getElementById: () => null, addEventListener(t, f, c) { docL.push({ t, f }); }, removeEventListener(t, f) { const i = docL.findIndex(l => l.t === t && l.f === f); if (i >= 0) docL.splice(i, 1); } };
 const files = ['core/rng.js', 'i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
-  'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/party-death.js', 'party/death-scene.js', 'party/poison.js',
+  'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/party-death.js', 'party/death-scene.js', 'party/poison.js', 'party/leveling.js',
   'party/recruits.js', 'party/recruit-scene.js'];
 const source = 'const document = __doc;\nconst player = { keys: { iron: false, gold: false }, hasEnchantedMap: false, coins: 0, steps: 0, x: 5, y: 5 };\nconst TILE_WALL = 0, TILE_FREE = 1, TILE_DOOR = 2, TILE_ENTRANCE_DOOR = 3, TILE_SPECIAL_DOOR = 4;\nconst START_POS = { x: 1, y: 1 }, GOAL_POS = { x: 30, y: 30 }, ARRIVAL_POS = { x: 2, y: 30 };\nconst toasts = []; function showToast(m, k) { toasts.push({ m, k }); }\n' +
-  files.map(read).join('\n') + '\nreturn { player, toasts, PartyState, PartyInventory, PartyDeath, Recruits, RecruitScene, I18n, CharacterPresets, CharacterProviders };';
-const { PartyState, PartyInventory: PI, PartyDeath, Recruits, RecruitScene, I18n, toasts, player, CharacterPresets, CharacterProviders } = new Function('__doc', source)(doc);
+  files.map(read).join('\n') + '\nreturn { player, toasts, Leveling, CharacterRules, PartyState, PartyInventory, PartyDeath, Recruits, RecruitScene, I18n, CharacterPresets, CharacterProviders };';
+const { Leveling, CharacterRules, PartyState, PartyInventory: PI, PartyDeath, Recruits, RecruitScene, I18n, toasts, player, CharacterPresets, CharacterProviders } = new Function('__doc', source)(doc);
 const prog = i => PartyState.getMember(i).character.progress;
 const first = i => PartyState.getMember(i) ? PartyState.getMember(i).character.identity.name.split(' ')[0] : null;
 const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id));
@@ -100,12 +100,11 @@ const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id)
   await PartyState.init(); PartyDeath.reset(); Recruits.reset();
   eq('equipe inicial', [0, 1, 2, 3].map(first), ['Durgan', 'Helga', 'Sylvar', 'Aelindra']);
 
-  // quem aparece em cada mapa
-  eq('mapas 1 e 2: ninguém', [Recruits.candidateFor(1), Recruits.candidateFor(2)], [null, null]);
-  eq('mapa 3: Cassian', Recruits.candidateFor(3).key, 'cassian');
-  eq('mapa 4 com o Cassian ainda disponível: ele de novo (quem não foi achado volta)', Recruits.candidateFor(4).key, 'cassian');
-  eq('os dois são de nível 2', Recruits.ROSTER.map(r => r.level), [2, 2]);
-  eq('Cassian é paladino humano e Elara ladina humana (presets)', [Recruits.makeCharacter({ presetId: 'preset-paladino-humano-m', level: 2 }).identity, Recruits.makeCharacter({ presetId: 'preset-ladino-humano-f', level: 2 }).identity].map(i => [i.name.split(' ')[0], i.class, i.race, i.level]),
+  // com a equipe CHEIA ninguém aparece, em mapa nenhum (recruta só vem quando há vaga vazia)
+  eq('equipe cheia: nenhum recruta em nenhum mapa', [1, 2, 3, 4, 5, 6, 7, 8].map(m => Recruits.candidateFor(m)), [null, null, null, null, null, null, null, null]);
+  eq('os dois são de nível 2 (no mínimo)', Recruits.ROSTER.map(r => r.level), [2, 2]);
+  const lvlOf = c => CharacterProviders.build(c).derived.level;
+  eq('Cassian é paladino humano e Elara ladina humana (presets), de nível 2 no mínimo', [Recruits.makeCharacter({ presetId: 'preset-paladino-humano-m', level: 2 }), Recruits.makeCharacter({ presetId: 'preset-ladino-humano-f', level: 2 })].map(c => [c.identity.name.split(' ')[0], c.identity.class, c.identity.race, lvlOf(c)]),
     [['Cassian', 'paladin', 'human', 2], ['Elara', 'rogue', 'human', 2]]);
 
   // Regra de design: um recruta é sempre uma versão MELHOR de um personagem da mesma classe do grupo inicial (atributos, perícias, ferramentas, Vida e armadura).
@@ -127,25 +126,58 @@ const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id)
       JSON.stringify([rec.skills.perception.bonus, o.skills.perception.bonus, rec.skills.investigation.bonus, o.skills.investigation.bonus]));
   }
 
-  // prepara o mapa 3 numa grade pequena
+  // prepara os mapas numa grade pequena
   const grid = Array.from({ length: 32 }, () => new Array(32).fill(0));
   const rooms = [{ x0: 8, y0: 8, x1: 12, y1: 12 }, { x0: 20, y0: 20, x1: 25, y1: 25 }, { x0: 1, y0: 1, x1: 4, y1: 4 }];
   for (const r of rooms) for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) grid[y][x] = 1;
   for (let x = 3; x <= 22; x++) grid[10][x] = 1;           // corredores que ligam as salas
   for (let y = 4; y <= 10; y++) grid[y][3] = 1;
   for (let y = 10; y <= 20; y++) grid[y][22] = 1;
-  const rec = Recruits.setupForMap({ grid, rooms, mapIndex: 3, taken: new Set(), seed: 77 });
-  check('o recruta do mapa 3 ganhou casa numa sala (não a da partida)', rec && rec.key === 'cassian' && rooms.slice(0, 2).some(r => rec.x >= r.x0 && rec.x <= r.x1 && rec.y >= r.y0 && rec.y <= r.y1), JSON.stringify(rec));
-  check('getCurrent e at encontram o recruta', Recruits.getCurrent() === rec && Recruits.at(rec.x, rec.y) === rec && Recruits.at(rec.x + 1, rec.y) === null);
-  check('mesmo mapa e semente: mesma casa', (() => { const again = Recruits.pickSpot({ grid, rooms, mapIndex: 3, taken: new Set(), seed: 77 }); return again.x === rec.x && again.y === rec.y; })());
+  // carrega mapas seguidos (como o jogo faz) até um recruta aparecer; devolve { rec, map, wait }
+  const goUntilRecruit = (fromMap, seed, maxMap) => {
+    let rec = null, m = fromMap;
+    for (; m <= (maxMap || fromMap + 6) && !rec; m++) rec = Recruits.setupForMap({ grid, rooms, mapIndex: m, taken: new Set(), seed });
+    return { rec, map: m - 1, wait: Recruits.getWait().waitMaps };
+  };
 
-  // a cena abre ao chegar; equipe cheia pergunta quem sai
-  player.x = rec.x; player.y = rec.y;
-  check('chegar na casa abre a cena', Recruits.onEnter(rec.x, rec.y) === true && RecruitScene.isOpen());
+  // 1) Aelindra morre: a vaga 3 abre. O recruta NÃO aparece logo: só depois de 2 ou 3 masmorras inteiras com a vaga vazia
+  PartyDeath.kill(3);
+  eq('Aelindra morreu: vaga 3 vazia', PartyState.getMember(3), null);
+  const run1 = goUntilRecruit(3, 77);
+  check('o tempo de espera sorteado é de 2 ou 3 masmorras', run1.wait === 2 || run1.wait === 3, run1.wait);
+  eq('o recruta aparece depois de "espera" masmorras inteiras com a vaga vazia (no mapa 3 + espera)', run1.map, 3 + run1.wait);
+  const rec = run1.rec;
+  check('o recruta do mapa tem casa numa sala (não a da partida) e é o Cassian', rec && rec.key === 'cassian' && rooms.slice(0, 2).some(r => rec.x >= r.x0 && rec.x <= r.x1 && rec.y >= r.y0 && rec.y <= r.y1), JSON.stringify(rec));
+  eq('o recruta chega no nível médio da equipe, no mínimo 2 (equipe de nível 1: nível 2)', rec.level, 2);
+  check('getCurrent e at encontram o recruta', Recruits.getCurrent() === rec && Recruits.at(rec.x, rec.y) === rec && Recruits.at(rec.x + 1, rec.y) === null);
+  check('mesmo mapa e semente: mesma casa', (() => { const again = Recruits.pickSpot({ grid, rooms, mapIndex: run1.map, taken: new Set(), seed: 77 }); return again.x === rec.x && again.y === rec.y; })());
+  // a espera vem da semente: a mesma semente repete; sementes diferentes variam entre 2 e 3
+  Recruits.reset(); PartyDeath.reset();
+  const waits = new Set(); const again77 = [];
+  for (let sd = 1; sd <= 40; sd++) { Recruits.reset(); Recruits.setupForMap({ grid, rooms, mapIndex: 3, taken: new Set(), seed: sd * 131 }); waits.add(Recruits.getWait().waitMaps); }
+  eq('as esperas sorteadas são só 2 e 3 (e aparecem as duas)', [...waits].sort(), [2, 3]);
+  Recruits.reset(); Recruits.setupForMap({ grid, rooms, mapIndex: 3, taken: new Set(), seed: 77 }); again77.push(Recruits.getWait().waitMaps);
+  Recruits.reset(); Recruits.setupForMap({ grid, rooms, mapIndex: 3, taken: new Set(), seed: 77 }); again77.push(Recruits.getWait().waitMaps);
+  eq('mesma semente, mesma espera', again77[0], again77[1]);
+  // equipe de volta ao cheio zera a contagem
+  Recruits.reset(); PartyDeath.reset();
+  await PartyState.init();
+  Recruits.setupForMap({ grid, rooms, mapIndex: 3, taken: new Set(), seed: 5 });
+  eq('equipe cheia: nada esperando e contador zerado', [Recruits.getCurrent(), Recruits.getWait().emptyMaps, Recruits.getWait().waitMaps], [null, 0, null]);
+
+  // 2) cena com a equipe cheia: se a vaga foi preenchida enquanto o recruta esperava, a cena pergunta quem sai
+  Recruits.reset(); PartyDeath.reset();
+  PartyDeath.kill(3);
+  const run2 = goUntilRecruit(3, 77);
+  const rec2 = run2.rec;
+  await PartyState.replaceMember(3, CharacterPresets.get(CharacterPresets.all().find(p => p.identity.name.startsWith('Aelindra')).id));   // a vaga é preenchida (equipe cheia de novo)
+  eq('equipe cheia de novo', [0, 1, 2, 3].map(first), ['Durgan', 'Helga', 'Sylvar', 'Aelindra']);
+  player.x = rec2.x; player.y = rec2.y;
+  check('chegar na casa abre a cena', Recruits.onEnter(rec2.x, rec2.y) === true && RecruitScene.isOpen());
   const overlay = doc.body.children[0];
   const texts = overlay.find(() => true).map(e => e.textContent).join('|');
   check('a cena mostra o nome, as falas e as duas escolhas', texts.includes('Cassian Valdoro') && texts.includes('paladino') && texts.includes('Juntar-se à equipe') && texts.includes('Seguir seu caminho'));
-  check('segunda cena ao mesmo tempo não abre', RecruitScene.show(rec) === false);
+  check('segunda cena ao mesmo tempo não abre', RecruitScene.show(rec2) === false);
   const btn = label => overlay.find(e => e.tagName === 'button' && e.textContent === label)[0];
   btn('Juntar-se à equipe').click();
   const full = overlay.find(e => e.className === 'recruit-prompt')[0].textContent;
@@ -155,7 +187,6 @@ const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id)
   btn('Voltar').click();
   check('Voltar leva de novo às duas escolhas', Boolean(btn('Seguir seu caminho')));
   btn('Juntar-se à equipe').click();
-  // a Aelindra (posição 3) sai; ela leva algo para testar a passagem
   prog(3).inventory.push('key_iron');
   overlay.find(e => e.tagName === 'button' && e.attrs['data-index'] === '3')[0].click();
   const confirm2 = btn('Confirmar a troca');
@@ -165,40 +196,61 @@ const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id)
   check('a cena fechou', !RecruitScene.isOpen() && overlay.className === 'recruit-overlay');
   eq('equipe depois da troca', [0, 1, 2, 3].map(first), ['Durgan', 'Helga', 'Sylvar', 'Cassian']);
   const cass = PartyState.getMember(3);
-  eq('Cassian entra nível 2, paladino, com a Vida cheia', [cass.character.identity.level, cass.character.identity.class, cass.character.progress.hp === cass.derived.maxHp, cass.derived.maxHp > 10], [2, 'paladin', true, true]);
+  eq('Cassian entra nível 2, paladino, com a Vida cheia', [cass.derived.level, cass.character.identity.class, cass.character.progress.hp === cass.derived.maxHp, cass.derived.maxHp > 10], [2, 'paladin', true, true]);
+  eq('o XP do recruta já é o do nível dele (não sobe de novo sem ganhar mais)', cass.character.progress.xp, Leveling.xpToReach(2));
   check('a chave da Aelindra passou para quem ficou', [0, 1, 2].some(i => idsOf(i).includes('key_iron')));
-  eq('dispensar não é morrer: ninguém na lista dos mortos', PartyDeath.list(), []);
+  eq('dispensar não é morrer: ninguém na lista dos mortos', PartyDeath.list().filter(f => !f.name.startsWith('Aelindra')).length, 0);
   check('avisos: a Aelindra saiu e Cassian entrou', toasts.slice(coinsBefore).some(t => t.m.includes('Aelindra Lúmen deixou a equipe')) && toasts.slice(coinsBefore).some(t => t.m.includes('Cassian Valdoro juntou-se')));
-  check('o recruta já não espera no mapa', Recruits.getCurrent() === null && Recruits.at(rec.x, rec.y) === null);
-  eq('Cassian não volta nos mapas seguintes (já está na equipe); Elara sim', Recruits.candidateFor(4).key, 'elara');
+  check('o recruta já não espera no mapa e a contagem de espera zerou', Recruits.getCurrent() === null && Recruits.at(rec2.x, rec2.y) === null && Recruits.getWait().emptyMaps === 0);
+  eq('com a equipe cheia, nem a Elara aparece', Recruits.candidateFor(9), null);
 
-  // recusar: some para sempre; o próximo mapa traz a Elara
-  const rec4 = Recruits.setupForMap({ grid, rooms, mapIndex: 4, taken: new Set(), seed: 91 });
-  eq('mapa 4: Elara espera', rec4.key, 'elara');
+  // 3) recusar: some para sempre
+  PartyDeath.reset();
+  PartyDeath.kill(1);                                              // Helga morre
+  const run3 = goUntilRecruit(4, 91);
+  const rec4 = run3.rec;
+  eq('a Elara espera depois da espera', [rec4 && rec4.key, run3.map], ['elara', 4 + run3.wait]);
   Recruits.onEnter(rec4.x, rec4.y);
   const overlay2 = doc.body.children[0];
   overlay2.find(e => e.tagName === 'button' && e.textContent === 'Seguir seu caminho')[0].click();
   check('recusar fecha a cena e ela some', !RecruitScene.isOpen() && Recruits.getCurrent() === null);
   check('aviso de quem foi embora', toasts.some(t => t.m.includes('Elara Bosquefundo acena')));
-  eq('recusada, Elara não volta', Recruits.candidateFor(5), null);
+  const after = goUntilRecruit(10, 33, 20);
+  eq('recusada, Elara não volta (mesmo com a vaga ainda vazia)', after.rec, null);
 
-  // vaga vazia: entra direto na primeira vaga, sem perguntar
+  // 4) vaga vazia: entra direto na primeira vaga, sem perguntar
   Recruits.reset();
-  PartyDeath.kill(1);          // Helga morre: a vaga 1 fica vazia
-  eq('Helga morreu, vaga 1 vazia', [PartyState.getMember(1), PartyDeath.list().length], [null, 1]);
-  const rec5 = Recruits.setupForMap({ grid, rooms, mapIndex: 5, taken: new Set(), seed: 5 });
+  eq('vaga 1 vazia (Helga morreu)', PartyState.getMember(1), null);
+  const run5 = goUntilRecruit(3, 5);
+  const rec5 = run5.rec;
   eq('quem já está na equipe não é oferecido (Cassian): vem a Elara', rec5.key, 'elara');
+  eq('o recruta chega no nível médio da equipe (Durgan 1, Sylvar 1, Cassian 2 -> 2)', rec5.level, 2);
   Recruits.onEnter(rec5.x, rec5.y);
   doc.body.children[0].find(e => e.tagName === 'button' && e.textContent === 'Juntar-se à equipe')[0].click();
-  eq('Elara ocupou a vaga 1 direto', [first(1), PartyState.getMember(1).character.identity.level, PartyState.getMember(1).character.identity.class], ['Elara', 2, 'rogue']);
+  eq('Elara ocupou a vaga 1 direto', [first(1), PartyState.getMember(1).derived.level, PartyState.getMember(1).character.identity.class], ['Elara', 2, 'rogue']);
   check('com vaga livre não houve pergunta de quem sai', !toasts.some(t => t.m.includes('deixou a equipe') && t.m.includes('Elara')));
 
-  // quem morreu na partida não volta como recruta
-  Recruits.reset();
-  PartyDeath.kill(1);          // a Elara (agora na vaga 1) morre
-  eq('Elara morta não é oferecida de novo', Recruits.candidateFor(6), null);
-  // o último não sai; e sem recruta não há entrada
-  check('sem recruta esperando, entrar falha', Recruits.join({}).ok === false);
+  // 5) o nível do recruta acompanha a equipe, com Aumento de Atributo automático
+  PartyDeath.reset(); Recruits.reset();
+  await PartyState.init();
+  for (const i of [0, 1, 2]) Leveling.addXp(i, Leveling.xpToReach(6));      // três personagens no nível 6
+  PartyDeath.kill(3);
+  check('equipe de nível 6, 6, 6 (e um nível 1 morto): média 6', Leveling.averageLevel() === 6, Leveling.averageLevel());
+  const run6 = goUntilRecruit(3, 9);
+  eq('o recruta chega no nível 6', run6.rec.level, 6);
+  const cass6 = CharacterProviders.build(Recruits.makeCharacter(run6.rec));
+  const cass2 = CharacterProviders.build(Recruits.makeCharacter({ presetId: run6.rec.presetId, level: 2 }));
+  check('nível 6: mais Vida, bônus maior e Força maior que no nível 2 (aumento de atributo no 4º)', cass6.derived.level === 6 && cass6.derived.maxHp > cass2.derived.maxHp && cass6.derived.proficiencyBonus > cass2.derived.proficiencyBonus && cass6.derived.abilities.str.score === cass2.derived.abilities.str.score + 2);
+
+  // 6) quem morreu na partida não volta como recruta
+  PartyDeath.reset(); Recruits.reset();
+  await PartyState.init();
+  const presetOf = n => CharacterPresets.get(CharacterPresets.all().find(p => p.identity.name.startsWith(n)).id);
+  await PartyState.replaceMember(2, presetOf('Elara')); PartyDeath.kill(2);        // Elara entra e morre
+  await PartyState.replaceMember(2, presetOf('Cassian')); PartyDeath.kill(2);      // Cassian entra e morre
+  eq('Elara e Cassian estão na lista dos mortos', PartyDeath.list().map(f => f.name.split(' ')[0]), ['Elara', 'Cassian']);
+  eq('com a vaga vazia, mas só mortos no elenco: ninguém aparece, por mais que a equipe espere', goUntilRecruit(3, 12, 14).rec, null);
+  check('o último não sai; sem recruta esperando, entrar falha', Recruits.join({}).ok === false);
 
   // sem tela (testes), nada acontece
   check('sem documento, a cena não abre', RecruitScene.show(rec, { document: {} }) === false);

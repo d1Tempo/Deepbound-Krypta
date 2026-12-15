@@ -46,6 +46,7 @@ const SFX_CATALOG = {
   enemy_die_shadow:          { stem: 'enemy/shadow_die', variants: 2, volume: 0.8, pitch: 0.05, desc: 'Sombra se dissipa', prompt: 'shadow wraith dissolving with a fading ghostly wail, short, ethereal' },
   venom_splash:              { stem: 'enemy/venom_splash',   variants: 2, volume: 0.9, pitch: 0.04, desc: 'Mordida que envenena: estouro de gosma verde', prompt: 'toxic green slime splatter burst with a wet hiss' },
   // --- equipe ----------------------------------------------------------------------------------------------------------------
+  level_up:      { stem: 'party/level_up',    variants: 1, volume: 0.9, pitch: 0,    desc: 'Personagem sobe de nível', prompt: 'short triumphant magical chime rising upward with a soft heroic shimmer, level up jingle, about two seconds' },
   party_fall:    { stem: 'party/fall',        variants: 2, volume: 0.8, pitch: 0.04, desc: 'Personagem cai desacordado', prompt: 'adventurer groan and body falling to the ground, armor clatter' },
   trap_dart:       { stem: 'traps/dart',       variants: 2, volume: 0.8, pitch: 0.04, desc: 'Dardos saem da parede (armadilha)', prompt: 'several thin darts whizzing out of a stone wall and thudding into flesh and armor, short' },
   trap_guillotine: { stem: 'traps/guillotine', variants: 2, volume: 0.9, pitch: 0.03, desc: 'A lâmina de pêndulo despenca do teto (armadilha)', prompt: 'heavy swinging blade whoosh, chains rattling, then a metallic slash and clang, short' },

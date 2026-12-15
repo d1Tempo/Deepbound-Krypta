@@ -1,7 +1,9 @@
 /**
  * js/party/recruits.js
  * Recrutas: aventureiros que esperam na masmorra e podem entrar na equipe. São personagens fixos (Cassian e Elara, que já existem entre os
- * presets, mas fora do grupo inicial), chegam em NÍVEL 2 e aparecem a partir do mapa 3, um por mapa, numa sala do MEIO PARA O FIM da
+ * presets, mas fora do grupo inicial). SÓ APARECEM QUANDO HÁ UMA VAGA VAZIA na equipe (alguém morreu), e não logo: só depois de a equipe passar por
+ * WAIT_MIN a WAIT_MAX masmorras inteiras com a vaga vazia (sorteado pela semente), para não parecer que o recruta veio só tapar o buraco. Entram no NÍVEL MÉDIO da
+ * equipe (arredondado para cima, no mínimo 2) e aparecem a partir do mapa 3, um por mapa, numa sala do MEIO PARA O FIM da
  * masmorra (longe da partida, nunca na sala da partida nem na da saída, de preferência sem inimigos e longe de portas, itens e armadilhas).
  * Quem não foi encontrado (o mapa acabou) volta a esperar no mapa seguinte; quem foi dispensado ("siga seu caminho") não volta mais.
  * REGRA: todo recruta é uma versão melhorada de um personagem da MESMA CLASSE do grupo inicial (testada em tests/recruits.test.js); o paladino Cassian não tem par.
@@ -17,6 +19,8 @@ const Recruits = (function () {
   const MIN_FIXED_DIST = 3;        // e da partida, da saída e da chegada
   const FAR_FRACTION = 0.4;        // "do meio para o final": salas a pelo menos 40% do caminho até a sala mais distante
   const SEED_SALT = 0x5eed7a11;
+  const WAIT_SALT = 0x3a17c0de;
+  const WAIT_MIN = 2, WAIT_MAX = 3;   // masmorras inteiras com a vaga vazia antes de um recruta poder aparecer
   // Quem pode ser recrutado, na ordem. key: nome dos arquivos de arte (assets/recruits/<key>.png e assets/ui/recruit_<key>.png) e dos textos (recruit.<key>.*).
   const ROSTER = [
     { key: 'cassian', presetId: 'preset-paladino-humano-m', level: 2, minMap: 3 },
@@ -24,9 +28,14 @@ const Recruits = (function () {
   ];
 
   let resolved = new Set();        // quem já entrou na equipe ou foi dispensado nesta partida
+  let emptyMaps = 0;               // mapas já carregados com uma vaga vazia na equipe (o 1º é o mapa depois da morte)
+  let waitMaps = null;             // quantas masmorras inteiras esperar (sorteado quando a vaga abre)
   let current = null;              // o recruta que espera neste mapa: { key, presetId, level, x, y, name, gender, portrait, state: 'waiting' }
 
-  function reset() { resolved = new Set(); current = null; }
+  function reset() { resolved = new Set(); current = null; emptyMaps = 0; waitMaps = null; }
+  function resetWait() { emptyMaps = 0; waitMaps = null; }
+  // Já passou tempo suficiente com a vaga vazia? Com a equipe cheia, nunca.
+  function waitedEnough() { return waitMaps !== null && emptyMaps - 1 >= waitMaps; }
   function entryOf(key) { return ROSTER.find(r => r.key === key) || null; }
 
   // Já está na equipe, ou morreu na partida? (compara pelo nome do preset)
@@ -44,7 +53,7 @@ const Recruits = (function () {
   }
   // Quem espera no mapa N: o primeiro da lista que já pode aparecer (minMap) e ainda está disponível. Só um por mapa.
   function candidateFor(mapIndex) {
-    if (mapIndex < MIN_MAP) return null;
+    if (mapIndex < MIN_MAP || !waitedEnough() || freeSlot() < 0) return null;
     return ROSTER.find(e => e.minMap <= mapIndex && !unavailable(e)) || null;
   }
 
@@ -118,13 +127,18 @@ const Recruits = (function () {
   // Prepara o recruta do mapa que acabou de ser gerado (chamado por loadMap). opts: { grid, rooms, mapIndex, taken, enemyCells, seed }. Devolve o recruta ou null.
   function setupForMap(opts) {
     current = null;
+    if (freeSlot() < 0) resetWait();                                        // equipe cheia: nada a esperar
+    else {
+      emptyMaps++;
+      if (waitMaps === null) Rng.withSeed(((opts.seed || 0) ^ WAIT_SALT) >>> 0, () => { waitMaps = WAIT_MIN + Math.floor(Rng.random() * (WAIT_MAX - WAIT_MIN + 1)); });
+    }
     const entry = candidateFor(opts.mapIndex);
     if (!entry) return null;
     const spot = pickSpot(opts);
     if (!spot) return null;
     const preset = CharacterPresets.get(entry.presetId);
     const id = preset.identity;
-    current = { key: entry.key, presetId: entry.presetId, level: entry.level, x: spot.x, y: spot.y, name: id.name, gender: id.gender, class: id.class, race: id.race, portrait: id.portrait, state: 'waiting' };
+    current = { key: entry.key, presetId: entry.presetId, level: Math.max(entry.level, typeof Leveling !== 'undefined' ? Leveling.averageLevel() : 1), x: spot.x, y: spot.y, name: id.name, gender: id.gender, class: id.class, race: id.race, portrait: id.portrait, state: 'waiting' };
     return current;
   }
 
@@ -134,7 +148,8 @@ const Recruits = (function () {
   // O personagem pronto para entrar: o preset, no nível do recruta.
   function makeCharacter(rec) {
     const raw = CharacterPresets.get(rec.presetId);
-    raw.identity.level = rec.level;
+    raw.progress.level = rec.level;                      // o nível de chegada vai no progresso (os aumentos de atributo e traços vêm do nível, como se tivesse subido)
+    raw.progress.xp = typeof Leveling !== 'undefined' ? Leveling.xpToReach(rec.level) : 0;
     raw.progress.hp = null; raw.progress.fp = null;
     return raw;
   }
@@ -160,6 +175,7 @@ const Recruits = (function () {
     if (!res.ok) return { ok: false, reason: 'invalid', errors: res.errors };
     rec.state = 'joined';
     resolved.add(rec.key);
+    resetWait();
     PartyState.touch();
     return { ok: true, slot, left, passed, lost, name: rec.name };
   }
@@ -169,6 +185,7 @@ const Recruits = (function () {
     if (!rec) return false;
     rec.state = 'gone';
     resolved.add(rec.key);
+    resetWait();
     return true;
   }
 
@@ -191,5 +208,5 @@ const Recruits = (function () {
     return RecruitScene.show(rec);
   }
 
-  return { onEnter, talk, ROSTER, MIN_MAP, FAR_FRACTION, reset, candidateFor, pickSpot, setupForMap, getCurrent, at, makeCharacter, freeSlot, join, decline, entryOf };
+  return { onEnter, talk, WAIT_MIN, WAIT_MAX, getWait: () => ({ emptyMaps, waitMaps }), ROSTER, MIN_MAP, FAR_FRACTION, reset, candidateFor, pickSpot, setupForMap, getCurrent, at, makeCharacter, freeSlot, join, decline, entryOf };
 })();

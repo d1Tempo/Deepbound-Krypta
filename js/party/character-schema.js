@@ -141,7 +141,7 @@ const CharacterSchema = (function () {
   }
 
   function validateProgress(raw, errors) {
-    const progress = { hp: null, fp: null, hands: { right: null, left: null }, equipment: {}, inventory: [], stats: {}, poison: false };
+    const progress = { hp: null, fp: null, hands: { right: null, left: null }, equipment: {}, inventory: [], stats: {}, poison: false, level: null, xp: 0 };
     for (const s of EquipmentRules.BODY_SLOTS) progress.equipment[s] = null;
     for (const k of STAT_KEYS) progress.stats[k] = 0;
     if (raw === undefined || raw === null) return progress;
@@ -152,6 +152,14 @@ const CharacterSchema = (function () {
       if (v === undefined || v === null) progress[key] = null;
       else if (!isInt(v) || v < 0 || v > 9999) errors.push('progress.' + key + ': inteiro de 0 a 9999 (ou nulo = máximo)');
       else progress[key] = v;
+    }
+    if (raw.level !== undefined && raw.level !== null) {      // nível ganho na partida (nulo = o da identidade)
+      if (!isInt(raw.level) || raw.level < CharacterRules.MIN_LEVEL || raw.level > CharacterRules.MAX_LEVEL) errors.push('progress.level: inteiro de ' + CharacterRules.MIN_LEVEL + ' a ' + CharacterRules.MAX_LEVEL + ' (ou nulo)');
+      else progress.level = raw.level;
+    }
+    if (raw.xp !== undefined && raw.xp !== null) {
+      if (!isInt(raw.xp) || raw.xp < 0 || raw.xp > 1e9) errors.push('progress.xp: inteiro de 0 a 1e9');
+      else progress.xp = raw.xp;
     }
     if (raw.poison !== undefined && raw.poison !== null) {
       if (typeof raw.poison !== 'boolean') errors.push('progress.poison: verdadeiro ou falso');

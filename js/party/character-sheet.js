@@ -139,6 +139,13 @@ const CharacterSheet = (function () {
     const who = el('div', 'sheet-who');
     who.appendChild(el('div', 'sheet-name', ch.identity.name));
     who.appendChild(el('div', 'sheet-subtitle', d.raceName + ' · ' + d.className + ' · Nv ' + d.level));
+    if (typeof Leveling !== 'undefined') {                         // barra de experiência: quanto falta para o próximo nível (sem números)
+      const xp = el('div', 'sheet-xp'), fill = el('div', 'sheet-xp-fill');
+      const frac = Leveling.progressFraction(member);
+      fill.style.width = Math.round(frac * 100) + '%';
+      xp.setAttribute('title', d.level >= CharacterRules.MAX_LEVEL ? 'Nível máximo' : 'Experiência: caminho até o nível ' + (d.level + 1));
+      xp.appendChild(fill); who.appendChild(xp);
+    }
     header.appendChild(who);
     const close = el('button', 'sheet-close', '✕');
     close.setAttribute('type', 'button');

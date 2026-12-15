@@ -131,7 +131,7 @@ const Combat = (function () {
   function cast(memberIndex, spellId, enemy, opts) {
     const o = opts || {};
     const member = PartyState.getMember(memberIndex);
-    const spell = SpellCatalog.get(spellId);
+    const spell = o.scroll ? SpellCatalog.get(spellId) : SpellCatalog.forCaster(member, spellId);       // magia do personagem: na força do nível dele; pergaminho: a base
     if (!member || !spell) return { ok: false, reason: 'no_spell' };
     if (!Enemies.all().length) { if (!o.scroll) toast(I18n.t('combat.noEnemy'), 'info'); return { ok: false, reason: 'no_enemy' }; }
     const caster = member.derived.spellcasting;
@@ -226,7 +226,7 @@ const Combat = (function () {
     const o = opts || {};
     const member = PartyState.getMember(memberIndex);
     const target = PartyState.getMember(targetIndex);
-    const spell = SpellCatalog.get(spellId);
+    const spell = SpellCatalog.forCaster(member, spellId);
     if (!member || !target || !spell || !spell.heal) return { ok: false, reason: 'no_spell' };
     if (member.character.progress.hp <= 0) { toast(I18n.t('combat.fallen.cant', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'down' }; }
     if (!SpellCatalog.forMember(member).some(s => s.id === spellId)) { toast(I18n.t('spell.unknown', { name: nameOf(member), spell: spell.name }), 'info'); return { ok: false, reason: 'unknown_spell' }; }

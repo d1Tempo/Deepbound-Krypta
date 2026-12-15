@@ -363,6 +363,7 @@ const Turns = (function () {
         if (c) coins += c[0] + Math.floor(rng() * (c[1] - c[0] + 1));
       }
       if (coins > 0) PartyInventory.receiveCoin(coins);
+      if (typeof Leveling !== 'undefined') Leveling.awardEnemies(fighters);          // o XP dos inimigos, dividido entre os vivos
       if (typeof Sfx !== 'undefined') Sfx.play('victory');
       toast(I18n.t('combat.victory'), 'success');
       if (coins > 0) toast(I18n.t('combat.victory.coins', { n: coins }), 'success');

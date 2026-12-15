@@ -1,6 +1,6 @@
 /**
  * js/party/character-rules.js
- * Regras do SRD 5.1 para os personagens (níveis 1 a 5): raças, classes, habilidades, Vida, proficiências, magias e traços.
+ * Regras do SRD 5.1 para os personagens (níveis 1 a 10): raças, classes, habilidades, Vida, proficiências, magias e traços.
  * Funções puras, sem tela. Depende de ItemCatalog e EquipmentRules.
  * Tudo o que é derivado (modificadores, Vida máxima, Classe de Armadura...) é calculado aqui a partir dos dados do personagem;
  * valores derivados vindos de fora nunca são aceitos.
@@ -8,7 +8,7 @@
  */
 const CharacterRules = (function () {
   const MIN_LEVEL = 1;
-  const MAX_LEVEL = 5;
+  const MAX_LEVEL = 10;
   const ABILITY_IDS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
   const ABILITY_LABELS = { str: 'FOR', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR' };
 
@@ -72,6 +72,8 @@ const CharacterRules = (function () {
   const ASI = { id: 'asi', name: 'Aumento de Atributo', desc: 'Pontos extras de atributo (já somados às pontuações base do herói).' };
   const FIGHTING_STYLE = { id: 'fighting_style', name: 'Estilo de Luta', desc: 'Um estilo de combate à escolha, com um pequeno bônus permanente.' };
 
+  const CANTRIPS = { 1: 3, 2: 3, 3: 3, 4: 4, 5: 4, 6: 4, 7: 4, 8: 4, 9: 4, 10: 5 };   // truques conhecidos do mago e do clérigo, por nível
+
   const CLASSES = {
     fighter: {
       name: 'Guerreiro', hitDie: 10, saves: ['str', 'con'],
@@ -83,7 +85,12 @@ const CharacterRules = (function () {
         2: [{ id: 'action_surge', name: 'Surto de Ação', desc: 'Uma vez por descanso, faz uma ação extra no mesmo turno.' }],
         3: [{ id: 'martial_archetype', name: 'Arquétipo Marcial (Campeão)', desc: 'Crítico Aprimorado: acerta crítico com 19 ou 20 no dado.' }],
         4: [ASI],
-        5: [{ id: 'extra_attack', name: 'Ataque Extra', desc: 'Ataca duas vezes ao usar a ação de atacar.' }]
+        5: [{ id: 'extra_attack', name: 'Ataque Extra', desc: 'Ataca duas vezes ao usar a ação de atacar.' }],
+        6: [ASI],
+        7: [{ id: 'remarkable_athlete', name: 'Atleta Notável', desc: 'Metade do bônus de proficiência em testes físicos sem proficiência; crítico mais aprimorado.' }],
+        8: [ASI],
+        9: [{ id: 'indomitable', name: 'Indomável', desc: 'Uma vez por descanso, repete um teste de resistência que falhou.' }],
+        10: [{ id: 'second_fighting_style', name: 'Segundo Estilo de Luta', desc: 'Um segundo estilo de combate, com outro pequeno bônus permanente.' }]
       }
     },
     rogue: {
@@ -99,18 +106,27 @@ const CharacterRules = (function () {
         2: [{ id: 'cunning_action', name: 'Ação Ardilosa', desc: 'Correr, desengajar ou esconder-se como ação rápida.' }],
         3: [{ id: 'roguish_archetype', name: 'Arquétipo de Ladino (Ladrão)', desc: 'Mãos Rápidas e Escalada de Telhados.' }],
         4: [ASI],
-        5: [{ id: 'uncanny_dodge', name: 'Esquiva Sobrenatural', desc: 'Reduz à metade o dano de um ataque que o ladino consegue ver.' }]
+        5: [{ id: 'uncanny_dodge', name: 'Esquiva Sobrenatural', desc: 'Reduz à metade o dano de um ataque que o ladino consegue ver.' }],
+        6: [{ id: 'expertise_2', name: 'Especialização Maior', desc: 'Mais duas habilidades com o bônus de proficiência dobrado.' }],
+        7: [{ id: 'evasion', name: 'Evasão', desc: 'Em efeitos de área que pedem Destreza, não sofre dano se passa e só metade se falha.' }],
+        8: [ASI],
+        9: [{ id: 'supreme_sneak', name: 'Furtividade Suprema', desc: 'Vantagem em Furtividade se move devagar (Arquétipo Ladrão).' }],
+        10: [ASI]
       }
     },
     wizard: {
       name: 'Mago', hitDie: 6, saves: ['int', 'wis'],
       armor: [], weapons: ['dagger', 'dart', 'sling', 'quarterstaff', 'light_crossbow'], tools: [],
       skillChoices: { count: 2, list: ['arcana', 'investigation', 'medicine', 'religion'] },
-      spellcasting: { ability: 'int', type: 'full', startLevel: 1, cantrips: { 1: 3, 2: 3, 3: 3, 4: 4, 5: 4 }, mode: 'prepared_level_plus_mod' },
+      spellcasting: { ability: 'int', type: 'full', startLevel: 1, cantrips: CANTRIPS, mode: 'prepared_level_plus_mod' },
       features: {
         1: [{ id: 'arcane_recovery', name: 'Recuperação Arcana', desc: 'Uma vez por dia, recupera espaços de magia gastos durante um descanso curto.' }],
         2: [{ id: 'arcane_tradition', name: 'Tradição Arcana (Evocação)', desc: 'Escultor de Magias: protege aliados dos efeitos das suas magias de área.' }],
-        4: [ASI]
+        4: [ASI],
+        5: [{ id: 'arcane_study', name: 'Estudo Arcano', desc: 'Magias de 3º nível: Bola de Fogo (aprendida no 5º nível), Relâmpago (7º) e Bola de Gelo (9º).' }],
+        6: [{ id: 'sculpt_spells', name: 'Escultor de Magias', desc: 'Protege aliados dos efeitos das suas magias de área.' }],
+        8: [ASI],
+        10: [{ id: 'empowered_evocation', name: 'Evocação Potente', desc: 'Soma o modificador de Inteligência ao dano das magias de evocação.' }]
       }
     },
     cleric: {
@@ -118,12 +134,15 @@ const CharacterRules = (function () {
       // O domínio da Vida (o do SRD) concede proficiência em armaduras pesadas.
       armor: ['light', 'medium', 'heavy', 'shield'], weapons: ['simple'], tools: [],
       skillChoices: { count: 2, list: ['medicine', 'religion'] },
-      spellcasting: { ability: 'wis', type: 'full', startLevel: 1, cantrips: { 1: 3, 2: 3, 3: 3, 4: 4, 5: 4 }, mode: 'prepared_level_plus_mod' },
+      spellcasting: { ability: 'wis', type: 'full', startLevel: 1, cantrips: CANTRIPS, mode: 'prepared_level_plus_mod' },
       features: {
         1: [{ id: 'divine_domain', name: 'Domínio Divino (Vida)', desc: 'Discípulo da Vida: magias de cura curam mais; proficiência em armadura pesada.' }],
         2: [{ id: 'channel_divinity', name: 'Canalizar Divindade', desc: 'Uma vez por descanso: expulsar mortos-vivos ou Preservar Vida (cura em área).' }],
         4: [ASI],
-        5: [{ id: 'destroy_undead', name: 'Destruir Mortos-Vivos', desc: 'Mortos-vivos fracos são destruídos ao serem expulsos.' }]
+        5: [{ id: 'destroy_undead', name: 'Destruir Mortos-Vivos', desc: 'Mortos-vivos fracos são destruídos ao serem expulsos.' }],
+        6: [{ id: 'blessed_healer', name: 'Curandeiro Abençoado', desc: 'Ao curar outros, cura um pouco a si mesmo.' }],
+        8: [ASI, { id: 'divine_strike', name: 'Golpe Divino', desc: 'Uma vez por turno, o golpe com arma causa dano radiante extra.' }],
+        10: [{ id: 'divine_intervention', name: 'Intervenção Divina', desc: 'Pede ajuda direta ao deus (uma vez por dia).' }]
       }
     },
     paladin: {
@@ -142,14 +161,17 @@ const CharacterRules = (function () {
           { id: 'sacred_oath', name: 'Juramento Sagrado (Devoção)', desc: 'Arma Sagrada e Expulsar os Ímpios.' }
         ],
         4: [ASI],
-        5: [{ id: 'extra_attack', name: 'Ataque Extra', desc: 'Ataca duas vezes ao usar a ação de atacar.' }]
+        5: [{ id: 'extra_attack', name: 'Ataque Extra', desc: 'Ataca duas vezes ao usar a ação de atacar.' }],
+        6: [{ id: 'aura_of_protection', name: 'Aura de Proteção', desc: 'Aliados próximos somam o modificador de Carisma do paladino aos testes de resistência.' }],
+        8: [ASI],
+        10: [{ id: 'aura_of_courage', name: 'Aura de Coragem', desc: 'Ele e os aliados próximos não são amedrontados.' }]
       }
     },
     ranger: {
       name: 'Patrulheiro', hitDie: 10, saves: ['str', 'dex'],
       armor: ['light', 'medium', 'shield'], weapons: ['simple', 'martial'], tools: [],
       skillChoices: { count: 3, list: ['athletics', 'investigation', 'perception', 'stealth'] },
-      spellcasting: { ability: 'wis', type: 'half', startLevel: 2, mode: 'known_table', known: { 2: 2, 3: 3, 4: 3, 5: 4 } },
+      spellcasting: { ability: 'wis', type: 'half', startLevel: 2, mode: 'known_table', known: { 2: 2, 3: 3, 4: 3, 5: 4, 6: 4, 7: 5, 8: 5, 9: 6, 10: 6 } },
       features: {
         1: [
           { id: 'favored_enemy', name: 'Inimigo Favorito', desc: 'Vantagem para rastrear e conhecimento sobre um tipo de inimigo.' },
@@ -161,13 +183,18 @@ const CharacterRules = (function () {
           { id: 'primeval_awareness', name: 'Consciência Primitiva', desc: 'Gasta um espaço de magia para sentir criaturas por perto.' }
         ],
         4: [ASI],
-        5: [{ id: 'extra_attack', name: 'Ataque Extra', desc: 'Ataca duas vezes ao usar a ação de atacar.' }]
+        5: [{ id: 'extra_attack', name: 'Ataque Extra', desc: 'Ataca duas vezes ao usar a ação de atacar.' }],
+        6: [{ id: 'favored_enemy_2', name: 'Inimigo Favorito Maior', desc: 'Mais um tipo de inimigo favorito.' }],
+        8: [ASI, { id: 'lands_stride', name: 'Passo Pelas Terras', desc: 'Atravessa terreno difícil sem custo extra.' }],
+        10: [{ id: 'hide_in_plain_sight', name: 'Camuflagem', desc: 'Esconde-se melhor, sem se mexer.' }]
       }
     }
   };
 
-  const SLOTS_FULL = { 1: [2], 2: [3], 3: [4, 2], 4: [4, 3], 5: [4, 3, 2] };
-  const SLOTS_HALF = { 1: [], 2: [2], 3: [3], 4: [3], 5: [4, 2] };
+  const SLOTS_FULL = { 1: [2], 2: [3], 3: [4, 2], 4: [4, 3], 5: [4, 3, 2], 6: [4, 3, 3], 7: [4, 3, 3, 1], 8: [4, 3, 3, 2], 9: [4, 3, 3, 3, 1], 10: [4, 3, 3, 3, 2] };
+  const SLOTS_HALF = { 1: [], 2: [2], 3: [3], 4: [3], 5: [4, 2], 6: [4, 2], 7: [4, 3], 8: [4, 3], 9: [4, 3, 2], 10: [4, 3, 2] };
+  // Atributo principal de cada classe, e o que sobe no Aumento de Atributo AUTOMÁTICO (+2 no primeiro que ainda não chegou a 20; depois Constituição).
+  const ASI_PRIORITY = { fighter: ['str', 'con'], rogue: ['dex', 'con'], wizard: ['int', 'con'], cleric: ['wis', 'con'], paladin: ['str', 'cha', 'con'], ranger: ['dex', 'wis', 'con'] };
 
   function abilityMod(score) {
     return Math.floor((score - 10) / 2);
@@ -191,9 +218,32 @@ const CharacterRules = (function () {
     hp += racialPerLevel * level;
     return Math.max(level, hp);
   }
-  // Fadiga não existe no SRD: regra própria do jogo (proposta: Fadiga máxima = valor de Constituição).
-  function maxFatigue(conScore) {
-    return conScore;
+  // Fadiga não existe no SRD: regra própria do jogo. Fadiga máxima = valor de Constituição, +1 por nível acima do primeiro.
+  function maxFatigue(conScore, level) {
+    return conScore + Math.max(0, (level || 1) - 1);
+  }
+  // O nível de verdade do personagem: o que ele ganhou na partida (progress.level) ou, sem isso, o da identidade.
+  function levelOf(character) {
+    const p = character.progress;
+    return p && Number.isInteger(p.level) ? Math.max(p.level, character.identity.level) : character.identity.level;
+  }
+  // Os níveis em que a classe ganha Aumento de Atributo (os que têm o traço 'asi').
+  function asiLevels(classId) {
+    return Object.keys(CLASSES[classId].features).map(Number).filter(l => CLASSES[classId].features[l].some(f => f.id === 'asi')).sort((a, b) => a - b);
+  }
+  // Aumentos de atributo AUTOMÁTICOS ganhos ao subir de fromLevel (já somado nas pontuações base) até toLevel. scores: as pontuações finais em fromLevel. Devolve as novas.
+  function applyAutoAsi(classId, scores, fromLevel, toLevel) {
+    const out = Object.assign({}, scores);
+    for (const l of asiLevels(classId)) {
+      if (l <= fromLevel || l > toLevel) continue;
+      let points = 2;
+      for (const a of ASI_PRIORITY[classId]) {
+        if (points <= 0) break;
+        const add = Math.min(points, 20 - out[a]);
+        if (add > 0) { out[a] += add; points -= add; }
+      }
+    }
+    return out;
   }
   function spellSlots(classId, level) {
     const sc = CLASSES[classId].spellcasting;
@@ -221,10 +271,10 @@ const CharacterRules = (function () {
     const race = RACES[id.race];
     const subrace = race.subraces[id.subrace];
     const cls = CLASSES[id.class];
-    const level = id.level;
+    const level = levelOf(character);
     const pb = proficiencyBonus(level);
 
-    const scores = finalAbilities(character.base.abilities, id.race, id.subrace);
+    const scores = applyAutoAsi(id.class, finalAbilities(character.base.abilities, id.race, id.subrace), id.level, level);   // os aumentos até o nível da identidade já estão nas pontuações base
     const mods = {};
     for (const a of ABILITY_IDS) mods[a] = abilityMod(scores[a]);
 
@@ -275,7 +325,7 @@ const CharacterRules = (function () {
       proficiencyBonus: pb,
       abilities,
       maxHp: maxHp(id.class, level, scores.con, subrace.hpPerLevel),
-      maxFp: maxFatigue(scores.con),
+      maxFp: maxFatigue(scores.con, level),
       armorClass,
       initiative: mods.dex,
       speed: race.speed - penalty.speedPenalty,
@@ -300,5 +350,5 @@ const CharacterRules = (function () {
   }
 
   return { MIN_LEVEL, MAX_LEVEL, ABILITY_IDS, ABILITY_LABELS, SKILLS, TOOLS, RACES, CLASSES,
-    abilityMod, proficiencyBonus, finalAbilities, maxHp, maxFatigue, spellSlots, classSkillOptions, derive };
+    abilityMod, proficiencyBonus, finalAbilities, maxHp, maxFatigue, levelOf, asiLevels, applyAutoAsi, spellSlots, classSkillOptions, derive };
 })();

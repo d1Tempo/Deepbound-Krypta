@@ -65,7 +65,7 @@ const PartyDeath = (function () {
       else res = PartyInventory.receive(ref);
       if (res && res.ok) passed++; else lost++;
     }
-    fallen.push({ name: id.name, class: id.class, level: id.level, gender: id.gender, portrait: id.portrait, mapIndex: typeof currentMapIndex !== 'undefined' ? currentMapIndex : 1, lost });
+    fallen.push({ name: id.name, class: id.class, level: CharacterRules.levelOf(member.character), gender: id.gender, portrait: id.portrait, mapIndex: typeof currentMapIndex !== 'undefined' ? currentMapIndex : 1, lost });
     if (typeof Sfx !== 'undefined') Sfx.play('party_fall');
     if (!o.silent) toast(I18n.tg('combat.dead', id.gender, { name: id.name }), 'danger');
     {

@@ -10,6 +10,7 @@
  * "size" (padrão 1): quantas das 4 posições da casa o inimigo ocupa (a aranha gigante ocupa as 4). "damageBonus": soma ao dano. "poison": { dc } a mordida pode envenenar.
  * "vulnerable"/"resistant": tipos de dano (slashing, piercing, bludgeoning, fire, cold, lightning, radiant, force) que ferem em dobro / pela metade.
  * "sluggish" (só zumbi): age em turnos alternados. "undeadFortitude" + "con": Fortitude dos Mortos. "paralyze" { dc, turns } e "drain" { fatigue }: efeitos do golpe do inimigo sobre a equipe.
+ * "xp": pontos de experiência que a equipe ganha ao derrotá-lo (valores do ND do SRD; ver js/party/leveling.js).
  * "death" (opcional): folha da animação de morte (toca uma vez; o último quadro fica no chão por um instante e o corpo some). Sem ela, o inimigo derrotado desaba e some por efeito de código.
  * "ground" (0 a 1): a altura, no quadro, onde os pés tocam o chão (o desenho deixa uma folga embaixo); o jogo apoia esse ponto no chão da casa, para a sombra e o círculo do alvo ficarem sob os pés. Veja pelo último pixel opaco do idle: pé em y=117 de 128 dá 118/128 = 0,92.
  * "fps" é a velocidade de cada animação; "loop" repete. "scale" é a altura do quadro de 128x128 em alturas de parede (1 = o quadro tem a altura de uma parede); o boneco ocupa cerca de 70% do quadro.
@@ -18,49 +19,49 @@
 const EnemyCatalog = (function () {
   const FRAME = 128;
   const LIST = [
-    { id: 'goblin',   name: 'Goblin',   ac: 15, hp: 7,  attackBonus: 4, damage: '1d6', dex: 14, coins: [1, 3], scale: 1.0, ground: 0.92,
+    { id: 'goblin', xp: 50,   name: 'Goblin',   ac: 15, hp: 7,  attackBonus: 4, damage: '1d6', dex: 14, coins: [1, 3], scale: 1.0, ground: 0.92,
       idle:   { file: 'assets/enemies/goblin_idle.png',     frames: 10, fps: 8, loop: true },
       attack: { file: 'assets/enemies/goblin_attack.png',   frames: 10, fps: 15, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/goblin_death.png',    frames: 10, fps: 12, loop: false } },
-    { id: 'skeleton', name: 'Esqueleto', ac: 13, hp: 13, attackBonus: 4, damage: '1d6', dex: 14, coins: [2, 4], scale: 1.15, ground: 0.94,
+    { id: 'skeleton', xp: 50, name: 'Esqueleto', ac: 13, hp: 13, attackBonus: 4, damage: '1d6', dex: 14, coins: [2, 4], scale: 1.15, ground: 0.94,
       idle:   { file: 'assets/enemies/skeleton_idle.png',   frames: 10, fps: 7, loop: true },
       attack: { file: 'assets/enemies/skeleton_attack.png', frames: 10, fps: 13, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/skeleton_death.png',  frames: 10, fps: 11, loop: false },
       undead: true, immuneStatus: ['asleep'], vulnerable: ['bludgeoning'], resistant: ['piercing'] },
     // Animais (SRD 5.1). Não carregam dobrões (coins [0, 0]). "packTactics": o golpe tem vantagem (rola duas vezes e fica com o melhor) quando outro inimigo está na luta.
     // "moves": quantas casas anda por turno para chegar à equipe (o lobo é veloz: 2). Arte provisória gerada por tools/gerar_animais.py.
-    { id: 'giant_rat', name: 'Rato Gigante', ac: 12, hp: 7, attackBonus: 4, damage: '1d4', damageBonus: 2, dex: 15, coins: [0, 0], scale: 0.95, ground: 0.95, packTactics: true,
+    { id: 'giant_rat', xp: 25, name: 'Rato Gigante', ac: 12, hp: 7, attackBonus: 4, damage: '1d4', damageBonus: 2, dex: 15, coins: [0, 0], scale: 0.95, ground: 0.95, packTactics: true,
       figure: { w: 0.42, h: 0.5 },
       idle:   { file: 'assets/enemies/giant_rat_idle.png',   frames: 10, fps: 9, loop: true },
       attack: { file: 'assets/enemies/giant_rat_attack.png', frames: 10, fps: 16, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/giant_rat_death.png',  frames: 10, fps: 12, loop: false } },
-    { id: 'wolf', name: 'Lobo', ac: 13, hp: 11, attackBonus: 4, damage: '2d4', damageBonus: 2, dex: 15, coins: [0, 0], scale: 1.1, ground: 0.95, packTactics: true, moves: 2,
+    { id: 'wolf', xp: 50, name: 'Lobo', ac: 13, hp: 11, attackBonus: 4, damage: '2d4', damageBonus: 2, dex: 15, coins: [0, 0], scale: 1.1, ground: 0.95, packTactics: true, moves: 2,
       figure: { w: 0.52, h: 0.64 },
       idle:   { file: 'assets/enemies/wolf_idle.png',   frames: 10, fps: 8, loop: true },
       attack: { file: 'assets/enemies/wolf_attack.png', frames: 10, fps: 15, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/wolf_death.png',  frames: 10, fps: 11, loop: false } },
     // Mortos-vivos (SRD 5.1). Todos imunes a Sono. Arte provisória gerada por tools/gerar_mortos_vivos.py.
     // Zumbi: "sluggish" (age em turnos alternados) e "undeadFortitude" (Fortitude dos Mortos: ao cair a 0 de Vida, teste de Constituição (CD 5 + dano) para ficar com 1; não vale contra dano radiante nem contra a Punição Divina). "con" é o atributo usado no teste.
-    { id: 'zombie', name: 'Zumbi', ac: 8, hp: 22, attackBonus: 3, damage: '1d6', damageBonus: 1, dex: 6, con: 16, coins: [1, 3], scale: 1.1, ground: 0.95,
+    { id: 'zombie', xp: 50, name: 'Zumbi', ac: 8, hp: 22, attackBonus: 3, damage: '1d6', damageBonus: 1, dex: 6, con: 16, coins: [1, 3], scale: 1.1, ground: 0.95,
       sluggish: true, undeadFortitude: true, undead: true, immuneStatus: ['asleep'], vulnerable: [], resistant: [],
       idle:   { file: 'assets/enemies/zombie_idle.png',   frames: 10, fps: 6, loop: true },
       attack: { file: 'assets/enemies/zombie_attack.png', frames: 10, fps: 12, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/zombie_death.png',  frames: 10, fps: 10, loop: false } },
     // Carniçal: em grupo; as garras PARALISAM ("paralyze": { dc, turns }: teste de Constituição de quem foi ferido; quem falha perde as próximas "turns" vezes).
-    { id: 'ghoul', name: 'Carniçal', ac: 12, hp: 22, attackBonus: 4, damage: '2d4', damageBonus: 2, dex: 15, coins: [2, 5], scale: 1.1, ground: 0.95,
+    { id: 'ghoul', xp: 200, name: 'Carniçal', ac: 12, hp: 22, attackBonus: 4, damage: '2d4', damageBonus: 2, dex: 15, coins: [2, 5], scale: 1.1, ground: 0.95,
       paralyze: { dc: 10, turns: 1 }, undead: true, immuneStatus: ['asleep'],
       idle:   { file: 'assets/enemies/ghoul_idle.png',   frames: 10, fps: 8, loop: true },
       attack: { file: 'assets/enemies/ghoul_attack.png', frames: 10, fps: 14, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/ghoul_death.png',  frames: 10, fps: 11, loop: false } },
     // Sombra: resiste a golpes de arma comum (corte, perfuração e pancada; ainda não há armas mágicas) e é vulnerável ao dano radiante. O toque "drena" Fadiga ("drain": { fatigue }: tira esses pontos de Fadiga de quem foi ferido).
-    { id: 'shadow', name: 'Sombra', ac: 12, hp: 16, attackBonus: 4, damage: '1d8', damageBonus: 2, dex: 14, coins: [0, 0], scale: 1.1, ground: 0.95,
+    { id: 'shadow', xp: 100, name: 'Sombra', ac: 12, hp: 16, attackBonus: 4, damage: '1d8', damageBonus: 2, dex: 14, coins: [0, 0], scale: 1.1, ground: 0.95,
       drain: { fatigue: 2 }, undead: true, immuneStatus: ['asleep'], vulnerable: ['radiant'], resistant: ['slashing', 'piercing', 'bludgeoning'],
       idle:   { file: 'assets/enemies/shadow_idle.png',   frames: 10, fps: 8, loop: true },
       attack: { file: 'assets/enemies/shadow_attack.png', frames: 10, fps: 15, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/shadow_death.png',  frames: 10, fps: 11, loop: false } },
     // Aranha Gigante (SRD 5.1): ocupa a casa INTEIRA (size 4 = as quatro posições) e aparece grande, no centro. A mordida pode envenenar
     // (poison.dc: teste de Constituição de quem foi mordido). As teias queimam: vulnerável a fogo. "figure" é a parte do quadro que o corpo ocupa.
-    { id: 'giant_spider', name: 'Aranha Gigante', ac: 14, hp: 26, attackBonus: 5, damage: '1d8', damageBonus: 3, dex: 16, coins: [4, 8], scale: 1.2, size: 4, ground: 0.915,
+    { id: 'giant_spider', xp: 200, name: 'Aranha Gigante', ac: 14, hp: 26, attackBonus: 5, damage: '1d8', damageBonus: 3, dex: 16, coins: [4, 8], scale: 1.2, size: 4, ground: 0.915,
       figure: { w: 0.9, h: 0.62 }, poison: { dc: 11 }, vulnerable: ['fire'], resistant: [],
       idle:   { file: 'assets/enemies/giant_spider_idle.png',   frames: 10, fps: 8, loop: true },
       attack: { file: 'assets/enemies/giant_spider_attack.png', frames: 10, fps: 15, loop: false, impact: 4 },
@@ -68,7 +69,7 @@ const EnemyCatalog = (function () {
   ];
   const byId = {};
   for (const e of LIST) {
-    const copy = Object.assign({ ground: 1, size: 1, damageBonus: 0, vulnerable: [], resistant: [], immuneStatus: [], moves: 1, packTactics: false, sluggish: false, undeadFortitude: false, con: 10, paralyze: null, drain: null, figure: { w: 0.46, h: 0.74 } }, e);
+    const copy = Object.assign({ ground: 1, size: 1, damageBonus: 0, vulnerable: [], resistant: [], immuneStatus: [], xp: 0, moves: 1, packTactics: false, sluggish: false, undeadFortitude: false, con: 10, paralyze: null, drain: null, figure: { w: 0.46, h: 0.74 } }, e);
     Object.defineProperty(copy, 'name', { enumerable: true, get: () => I18n.t('enemy.' + e.id) });
     byId[e.id] = Object.freeze(copy);
   }

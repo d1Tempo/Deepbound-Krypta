@@ -20,6 +20,7 @@ function startRun(seed) {
 
 // opts.fromExit: a equipe veio pela porta de saída da masmorra anterior; chega junto à porta trancada, no corredor que leva à curva.
 function loadMap(mapIndex, opts) {
+  if (opts && opts.fromExit && typeof Leveling !== 'undefined') Leveling.awardMapCleared(mapIndex - 1);   // concluiu o mapa anterior: XP para quem está vivo
   currentMapIndex = mapIndex;
   // Na primeira masmorra (ou se ainda não existir personagem), gera aleatoriamente o vigor e as 6 habilidades de combate
   if (mapIndex === 1 || !player.character) {

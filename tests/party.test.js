@@ -179,7 +179,7 @@ eq('níveis de carga: leve, sobrecarregado, muito sobrecarregado (FOR 8: 40 e 80
 
 // 6) Validação: o que deve ser rejeitado (entrada externa é não confiável)
 rejects('nível 0', r => { r.identity.level = 0; });
-rejects('nível 6 (fora da faixa suportada)', r => { r.identity.level = 6; });
+rejects('nível 11 (fora da faixa suportada)', r => { r.identity.level = 11; });
 rejects('nível fracionário', r => { r.identity.level = 2.5; });
 rejects('nível em texto', r => { r.identity.level = '3'; });
 rejects('classe desconhecida', r => { r.identity.class = 'barbarian'; });
