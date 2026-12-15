@@ -4,6 +4,7 @@
  * presets, mas fora do grupo inicial), chegam em NÍVEL 2 e aparecem a partir do mapa 3, um por mapa, numa sala do MEIO PARA O FIM da
  * masmorra (longe da partida, nunca na sala da partida nem na da saída, de preferência sem inimigos e longe de portas, itens e armadilhas).
  * Quem não foi encontrado (o mapa acabou) volta a esperar no mapa seguinte; quem foi dispensado ("siga seu caminho") não volta mais.
+ * REGRA: todo recruta é uma versão melhorada de um personagem da MESMA CLASSE do grupo inicial (testada em tests/recruits.test.js); o paladino Cassian não tem par.
  * O sorteio da sala sai da semente do mapa (o mesmo mapa, a mesma sala); o que muda é só QUEM está lá (estado da partida: reset() ao recomeçar).
  * A equipe com vaga vazia recebe o recruta na primeira vaga; com a equipe cheia, o jogador escolhe quem sai (dispensado de vez: os itens dele
  * passam aos que ficam, como na morte; não existe elenco de reserva). Quem morreu na partida não volta como recruta.

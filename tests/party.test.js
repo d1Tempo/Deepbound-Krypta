@@ -39,7 +39,7 @@ const expected = {
   'preset-ladino-elfo-m':        { abil: [8, 17, 14, 14, 12, 10],  hp: 10, fp: 14, ac: 14 },
   'preset-mago-elfo-f':          { abil: [8, 16, 13, 16, 12, 10],  hp: 7,  fp: 13, ac: 13 },
   'preset-paladino-humano-m':    { abil: [16, 11, 14, 9, 13, 15],  hp: 12, fp: 14, ac: 18 },
-  'preset-ladino-humano-f':   { abil: [11, 16, 15, 13, 14, 9],  hp: 10, fp: 15, ac: 15 }
+  'preset-ladino-humano-f':   { abil: [11, 18, 15, 16, 14, 10],  hp: 10, fp: 15, ac: 16 }
 };
 for (const id of Object.keys(expected)) {
   const r = CharacterProviders.build(preset(id));

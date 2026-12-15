@@ -45,8 +45,8 @@ const CharacterPresets = (function () {
       schemaVersion: 1, id: 'preset-ladino-humano-f',
       source: { type: 'preset' },
       identity: { name: 'Elara Bosquefundo', race: 'human', subrace: 'standard', gender: 'female', class: 'rogue', level: 1, portrait: 'assets/portraits/elara.png' },
-      base: { abilities: { str: 10, dex: 15, con: 14, int: 12, wis: 13, cha: 8 }, skillProficiencies: ['stealth', 'investigation', 'perception', 'acrobatics'], expertise: ['thieves_tools', 'investigation'] },
-      progress: { hp: null, fp: null, hands: { right: 'shortsword', left: 'dagger' }, equipment: { torso: 'studded_leather' }, inventory: ['ration', 'shortbow', { id: 'arrow', count: 20 }, 'lockpicks'] }
+      base: { abilities: { str: 10, dex: 17, con: 14, int: 15, wis: 13, cha: 9 }, skillProficiencies: ['stealth', 'investigation', 'perception', 'sleight_of_hand'], expertise: ['thieves_tools', 'perception'] },
+      progress: { hp: null, fp: null, hands: { right: 'rapier', left: 'dagger' }, equipment: { torso: 'studded_leather' }, inventory: ['ration', 'shortbow', { id: 'arrow', count: 20 }, 'lockpicks'] }
     }
   ];
 

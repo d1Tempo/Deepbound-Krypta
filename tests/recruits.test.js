@@ -90,8 +90,8 @@ const files = ['core/rng.js', 'i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catal
   'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/party-death.js', 'party/death-scene.js', 'party/poison.js',
   'party/recruits.js', 'party/recruit-scene.js'];
 const source = 'const document = __doc;\nconst player = { keys: { iron: false, gold: false }, hasEnchantedMap: false, coins: 0, steps: 0, x: 5, y: 5 };\nconst TILE_WALL = 0, TILE_FREE = 1, TILE_DOOR = 2, TILE_ENTRANCE_DOOR = 3, TILE_SPECIAL_DOOR = 4;\nconst START_POS = { x: 1, y: 1 }, GOAL_POS = { x: 30, y: 30 }, ARRIVAL_POS = { x: 2, y: 30 };\nconst toasts = []; function showToast(m, k) { toasts.push({ m, k }); }\n' +
-  files.map(read).join('\n') + '\nreturn { player, toasts, PartyState, PartyInventory, PartyDeath, Recruits, RecruitScene, I18n };';
-const { PartyState, PartyInventory: PI, PartyDeath, Recruits, RecruitScene, I18n, toasts, player } = new Function('__doc', source)(doc);
+  files.map(read).join('\n') + '\nreturn { player, toasts, PartyState, PartyInventory, PartyDeath, Recruits, RecruitScene, I18n, CharacterPresets, CharacterProviders };';
+const { PartyState, PartyInventory: PI, PartyDeath, Recruits, RecruitScene, I18n, toasts, player, CharacterPresets, CharacterProviders } = new Function('__doc', source)(doc);
 const prog = i => PartyState.getMember(i).character.progress;
 const first = i => PartyState.getMember(i) ? PartyState.getMember(i).character.identity.name.split(' ')[0] : null;
 const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id));
@@ -107,6 +107,25 @@ const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id)
   eq('os dois são de nível 2', Recruits.ROSTER.map(r => r.level), [2, 2]);
   eq('Cassian é paladino humano e Elara ladina humana (presets)', [Recruits.makeCharacter({ presetId: 'preset-paladino-humano-m', level: 2 }).identity, Recruits.makeCharacter({ presetId: 'preset-ladino-humano-f', level: 2 }).identity].map(i => [i.name.split(' ')[0], i.class, i.race, i.level]),
     [['Cassian', 'paladin', 'human', 2], ['Elara', 'rogue', 'human', 2]]);
+
+  // Regra de design: um recruta é sempre uma versão MELHOR de um personagem da mesma classe do grupo inicial (atributos, perícias, ferramentas, Vida e armadura).
+  const base4 = CharacterPresets.all().filter(p => !Recruits.ROSTER.some(r => r.presetId === p.id));
+  for (const entry of Recruits.ROSTER) {
+    const rec = CharacterProviders.build(Recruits.makeCharacter({ presetId: entry.presetId, level: entry.level })).derived;
+    const cls = CharacterPresets.get(entry.presetId).identity.class;
+    const old = base4.find(p => p.identity.class === cls);
+    if (!old) continue;   // sem um antigo da mesma classe (Cassian, paladino): nada a comparar
+    const o = CharacterProviders.build(old).derived;
+    const worse = [];
+    for (const k in o.abilities) if (rec.abilities[k].score < o.abilities[k].score) worse.push('atributo ' + k);
+    for (const k in o.skills) if (rec.skills[k].bonus < o.skills[k].bonus && ['perception', 'investigation', 'stealth'].includes(k)) worse.push('perícia ' + k);
+    for (const k in o.tools) if (rec.tools[k].bonus <= o.tools[k].bonus) worse.push('ferramenta ' + k);
+    if (rec.maxHp <= o.maxHp) worse.push('Vida');
+    if (rec.ac < o.ac) worse.push('armadura');
+    eq('o recruta ' + entry.key + ' é melhor que o ' + old.identity.name + ' (mesma classe)', worse, []);
+    check(entry.key + ': a perícia de achar armadilhas e a de achar passagens são ESTRITAMENTE maiores', rec.skills.perception.bonus > o.skills.perception.bonus && rec.skills.investigation.bonus > o.skills.investigation.bonus,
+      JSON.stringify([rec.skills.perception.bonus, o.skills.perception.bonus, rec.skills.investigation.bonus, o.skills.investigation.bonus]));
+  }
 
   // prepara o mapa 3 numa grade pequena
   const grid = Array.from({ length: 32 }, () => new Array(32).fill(0));
