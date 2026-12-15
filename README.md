@@ -612,7 +612,7 @@ Decisão de 15/12/2026: os personagens **sobem de nível** (de 1 a **10**). Cód
 - **Magias evoluem com o nível** (`SpellCatalog.scaled`; o custo de Fadiga não muda): truques +1 dado nos níveis 5 e 11; Dardo Mágico +1 dardo a cada 2 níveis (até 7); Raio Guiador, Curar Ferimentos e Sono +1 dado a cada 2 níveis; Mãos Consagradas +1d6 a cada 3. O **mago aprende** Bola de Fogo (nível 5), Relâmpago (7) e Bola de Gelo (9).
 - **Onde o nível aparece:** um **selo dourado com o número do nível** no canto do retrato do cartão, "Classe · Nv N" abaixo do nome e, na ficha, uma barra roxa até o próximo nível (sem números de XP). Som `level_up` em `docs/sons.md`.
 - **Traços de classe com efeito** (`js/party/class-features.js`): **Ataque Extra** (guerreiro, paladino e patrulheiro no nível 5): a ação de atacar vale dois golpes; depois do primeiro só se pode atacar de novo ou passar a vez. **Ataque Furtivo** (ladino): uma vez por turno, o golpe que acerta com arma de acuidade ou de disparo causa dano extra (1d6, +1d6 a cada 2 níveis; crítico dobra) se o alvo estiver **distraído**: dormindo, atordoado, ou ferido neste ciclo por OUTRO personagem (golpe ou magia). A dica de batalha considera o furtivo.
-- **Ainda só em texto (próximos):** Surto de Ação, Retomar o Fôlego, Evasão, Esquiva Sobrenatural, Indomável, Canalizar Divindade, Recuperação Arcana e demais traços.
+- **Ainda só em texto (próximos):** Esquiva Sobrenatural, Indomável, Canalizar Divindade, Recuperação Arcana e demais traços.
 - Testes: `node tests/niveis.test.js` (níveis, XP, tela) e `node tests/tracos.test.js` (Ataque Extra e Furtivo).
 
 ## Recrutas (aventureiros que entram na equipe)

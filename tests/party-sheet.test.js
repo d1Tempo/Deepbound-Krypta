@@ -70,7 +70,7 @@ const titles = sheet => sections(sheet).map(s => byClass(s, 'sheet-section-title
   eq('armaduras', lineValue(sheet, 'Proficiências', 'Armaduras'), 'leves, médias, pesadas, escudos');
   eq('armas (categorias e as específicas do anão)', lineValue(sheet, 'Proficiências', 'Armas'), 'armas simples, armas marciais, Machado de batalha, Machadinha, Martelo leve, Martelo de guerra');
   const feats = byClass(sectionByTitle(sheet, 'Traços e características'), 'sheet-feature-name').map(n => n.textContent);
-  check('traços da raça e da classe', feats.includes('Robustez Anã') && feats.includes('Estilo de Luta  (nível 1)') && feats.includes('Retomar o Fôlego  (nível 1)') && !feats.some(f => f.includes('Ataque Extra')), feats.join('|'));
+  check('traços da raça e da classe', feats.includes('Robustez Anã') && feats.includes('Estilo de Luta  (nível 1)') && !feats.some(f => f.includes('Ataque Extra')), feats.join('|'));
   eq('estatísticas de jogo zeradas', lines(sectionByTitle(sheet, 'Estatísticas de jogo')).map(p => p[1]), ['0', '0', '0', '0', '0']);
   check('sem avisos de armadura', byClass(sheet, 'sheet-warning').length === 0);
   check('armadura pesada avisa sobre Furtividade', byClass(sheet, 'sheet-note').some(n => n.textContent.includes('Furtividade')));

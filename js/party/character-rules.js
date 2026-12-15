@@ -81,8 +81,7 @@ const CharacterRules = (function () {
       skillChoices: { count: 2, list: ['athletics', 'perception'] },
       spellcasting: null,
       features: {
-        1: [FIGHTING_STYLE, { id: 'second_wind', name: 'Retomar o Fôlego', desc: 'Uma vez por descanso, recupera Vida (1d10 + nível) como ação rápida.' }],
-        2: [{ id: 'action_surge', name: 'Surto de Ação', desc: 'Uma vez por descanso, faz uma ação extra no mesmo turno.' }],
+        1: [FIGHTING_STYLE],
         3: [{ id: 'martial_archetype', name: 'Arquétipo Marcial (Campeão)', desc: 'Crítico Aprimorado: acerta crítico com 19 ou 20 no dado.' }],
         4: [ASI],
         5: [{ id: 'extra_attack', name: 'Ataque Extra', desc: 'Ataca duas vezes ao usar a ação de atacar.' }],
@@ -108,7 +107,6 @@ const CharacterRules = (function () {
         4: [ASI],
         5: [{ id: 'uncanny_dodge', name: 'Esquiva Sobrenatural', desc: 'Reduz à metade o dano de um ataque que o ladino consegue ver.' }],
         6: [{ id: 'expertise_2', name: 'Especialização Maior', desc: 'Mais duas habilidades com o bônus de proficiência dobrado.' }],
-        7: [{ id: 'evasion', name: 'Evasão', desc: 'Em efeitos de área que pedem Destreza, não sofre dano se passa e só metade se falha.' }],
         8: [ASI],
         9: [{ id: 'supreme_sneak', name: 'Furtividade Suprema', desc: 'Vantagem em Furtividade se move devagar (Arquétipo Ladrão).' }],
         10: [ASI]
