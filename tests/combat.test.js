@@ -188,6 +188,11 @@ check('o mesmo instante se desenha sempre igual (sem sorteio a cada quadro)', JS
   eq('gelo: raio de gelo 3x (450x450), 8º quadro', [i1[1], i1[7], i1[8]], [1050, 450, 450]);
   check('o arquivo do gelo existe (10 quadros de 150x150)', (() => { const i = png(path.join(base, CombatFx.SHEETS.ice.file)); return i && i.w === 1500 && i.h === 150; })());
   CombatFx.setSheetState('ice', 'error');
+  CombatFx.setSheetState('lightning', 'ready');
+  CombatFx.drawOn(spy, 800, 600, { kind: 'lightning', start: 0, from: 'party', targets: [{ x: 0.5, y: 0.5 }], big: false, seed: 1 }, 300); const l1 = calls.pop();
+  eq('raio: 5º quadro, 3x, o ponto de impacto (80% da altura) fica no inimigo', [l1[1], l1[5], l1[6], l1[7], l1[8]], [600, -225, -360, 450, 450]);
+  check('o arquivo do raio existe (10 quadros de 150x150)', (() => { const i = png(path.join(base, CombatFx.SHEETS.lightning.file)); return i && i.w === 1500 && i.h === 150; })());
+  CombatFx.setSheetState('lightning', 'error');
   check('o arquivo da guilhotina existe (10 quadros de 150x150, 9 usados)', (() => { const i = png(path.join(base, CombatFx.SHEETS.guillotine.file)); return i && i.w === 1500 && i.h === 150; })());
   CombatFx.setSheetState('guillotine', 'error');
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Monta a fileira de quadros de um efeito de combate a partir da grade 2 linhas x 5 colunas (10 quadros) feita por IA.
-Uso:  python3 tools/montar_efeito.py <sangue|veneno|vento|guilhotina|dardos|arcano|fogo|gelo> [grade=assets/fx/<id>_grade.png] [largura=140] [altura=150]
+Uso:  python3 tools/montar_efeito.py <sangue|veneno|vento|guilhotina|dardos|arcano|fogo|gelo|raio> [grade=assets/fx/<id>_grade.png] [largura=140] [altura=150]
 Ex.:  python3 tools/montar_efeito.py sangue
 Gera assets/fx/<blood|venom|wind>.png: UMA fileira de 10 quadros (largura x altura cada).
 Cada célula da grade é cortada em partes iguais (largura/5 x altura/2) e reduzida para o quadro SEM deformar mais do que o necessário
@@ -12,10 +12,12 @@ import numpy as np
 from PIL import Image
 
 COLS, ROWS = 5, 2
+BORDA_SUAVE = {'lightning'}   # efeitos de fundo preto cujo clarão chega à borda do quadro: esmaece à esquerda, à direita e embaixo (o alto fica, é por onde o raio entra)
 EFEITOS = {'sangue': ('blood', 'magenta', 140, 150), 'veneno': ('venom', 'magenta', 140, 150), 'vento': ('wind', 'preto', 140, 150), 'guilhotina': ('guillotine', 'magenta', 150, 150), 'dardos': ('dart', 'magenta', 150, 150),
            'arcano': ('arcane', 'preto', 140, 150),
            'fogo': ('fire', 'magenta', 140, 150),
-           'gelo': ('ice', 'magenta', 150, 150)}
+           'gelo': ('ice', 'magenta', 150, 150),
+           'raio': ('lightning', 'preto', 150, 150)}
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 def tira_magenta(a):
@@ -29,7 +31,12 @@ def tira_preto(a):
     a[..., 3] = np.where(lum < 40, 0, np.clip(lum * 1.4, 0, 255)).astype(np.uint8)
     return a
 
-def montar(grade, saida, modo, w, h):
+def esmaece(peso, f=0.12):
+    h, w = peso.shape; yy, xx = np.mgrid[0:h, 0:w]
+    r = np.minimum(np.minimum(xx, w - 1 - xx) / (w * f), (h - 1 - yy) / (h * f))
+    return peso * np.clip(r, 0, 1)
+
+def montar(grade, saida, modo, w, h, suave=False):
     im = Image.open(grade).convert('RGBA'); W, H = im.size; cw, ch = W // COLS, H // ROWS
     folha = Image.new('RGBA', (w * COLS * ROWS, h), (0, 0, 0, 0))
     for i in range(COLS * ROWS):
@@ -42,6 +49,7 @@ def montar(grade, saida, modo, w, h):
         al = cel.getchannel('A').resize((w, h), Image.BOX)
         peso = np.array(al).astype(float) / 255.0
         cor = np.array(rgb).astype(float) / np.maximum(peso[..., None], 1e-3)
+        if suave: peso = esmaece(peso)
         q = np.zeros((h, w, 4), np.uint8)
         q[..., :3] = np.clip(cor, 0, 255)
         q[..., 3] = np.where(peso >= 0.4, 255, 0) if modo == 'magenta' else np.clip(peso * 255, 0, 255)   # fundo preto: meia-transparência mantida (brilho suave)
@@ -64,4 +72,4 @@ if __name__ == '__main__':
         else: print('Argumento desconhecido:', a); sys.exit(1)
     saida = os.path.join(RAIZ, 'assets', 'fx', ident + '.png')
     os.makedirs(os.path.dirname(saida), exist_ok=True)
-    print(saida, montar(grade, saida, modo, w, h))
+    print(saida, montar(grade, saida, modo, w, h, ident in BORDA_SUAVE))

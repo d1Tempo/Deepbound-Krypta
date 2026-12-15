@@ -28,6 +28,8 @@ const CombatFx = (function () {
     arcane: { file: 'assets/fx/arcane.png', w: 140, h: 150, frames: 10, spell: true, additive: true, scale: { enemy: 3, party: 3, big: 4 } },
     fire: { file: 'assets/fx/fire.png', w: 140, h: 150, frames: 10, spell: true, scale: { enemy: 3, party: 3, big: 4 } },
     ice: { file: 'assets/fx/ice.png', w: 150, h: 150, frames: 10, spell: true, scale: { enemy: 3, party: 3, big: 4 } },
+    // raio: o relâmpago cai do alto e o ponto de impacto está em ~80% da altura do quadro (anchor): é ali que fica o inimigo; o brilho soma luz
+    lightning: { file: 'assets/fx/lightning.png', w: 150, h: 150, frames: 10, spell: true, additive: true, anchor: { x: 0.5, y: 0.8 }, scale: { enemy: 3, party: 3, big: 3 } },
     wind:  { file: 'assets/fx/wind.png',  w: 140, h: 150, frames: 10, scale: { enemy: 4, party: 3 } },
   };
   const sheets = {};               // kind -> { state: 'loading' | 'ready' | 'error', img }
@@ -179,7 +181,7 @@ const CombatFx = (function () {
       c.save();
       c.translate(Math.round(p.x), Math.round(p.y));
       if (party && !sh.cover && !sh.spell) c.scale(-1, 1);
-      c.drawImage(sheets[fx.kind].img, i * sh.w, 0, sh.w, sh.h, -Math.round(dw / 2), -Math.round(dh / 2), dw, dh);
+      c.drawImage(sheets[fx.kind].img, i * sh.w, 0, sh.w, sh.h, -Math.round(dw * (sh.anchor ? sh.anchor.x : 0.5)), -Math.round(dh * (sh.anchor ? sh.anchor.y : 0.5)), dw, dh);
       c.restore();
     });
     c.restore();
