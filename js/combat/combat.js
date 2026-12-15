@@ -226,6 +226,7 @@ const Combat = (function () {
     const amount = Math.min(room, Math.max(1, PartyInventory.rollDice(spell.dice, o.rng) + mod));
     prog.hp += amount;
     const cured = typeof Poison !== 'undefined' ? Poison.cure(targetIndex, 'cleric') : false;
+    if (typeof PartyHud !== 'undefined' && PartyHud.sparkle) PartyHud.sparkle(targetIndex);      // estrelinhas no cartão de quem foi curado
     PartyState.touch();
     if (typeof Sfx !== 'undefined') Sfx.play('spell_heal');
     toast(I18n.t(amount > 0 ? 'spell.heal' : 'spell.heal.cure', { name: nameOf(member), spell: spell.name, target: nameOf(target) }), 'success');

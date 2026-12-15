@@ -388,6 +388,17 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   eq('equipe personalizada carrega', byClass(rootEl, 'party-name').map(n => n.textContent),
     ['Helga Forjaluz', 'Elara Bosquefundo', 'Cassian Valdoro', 'Aelindra Lúmen']);
   eq('ao recarregar a equipe, o primeiro volta a ser o selecionado', [PartyState.getSelectedIndex(), byClass(rootEl, 'party-slot').map(isSel)], [0, [true, false, false, false]]);
+  // Cura: estrelinhas brancas por 2 s sobre o cartão do curado (a marca sobrevive ao redesenho da equipe)
+  PartyHud.render();
+  check('sem cura, nenhum cartão tem estrelinhas', byClass(rootEl, 'party-sparkles').length === 0);
+  PartyHud.sparkle(2); PartyHud.render();
+  eq('depois da cura, só o cartão do curado tem estrelinhas (12 estrelas)', [byClass(byClass(rootEl, 'party-slot')[2], 'party-sparkles').length, byClass(rootEl, 'party-sparkles').length, byClass(rootEl, 'party-sparkles')[0].children.length], [1, 1, 12]);
+  PartyHud.render();
+  check('as estrelinhas continuam depois de um redesenho (dentro dos 2 s)', byClass(byClass(rootEl, 'party-slot')[2], 'party-sparkles').length === 1);
+  eq('duração das estrelinhas: 2 s', PartyHud.SPARKLE_MS, 2000);
+  const hudSrc = fs.readFileSync(path.join(root, 'party', 'party-hud.js'), 'utf8'), cmb = fs.readFileSync(path.join(root, 'combat', 'combat.js'), 'utf8'), inv = fs.readFileSync(path.join(root, 'party', 'party-inventory.js'), 'utf8');
+  const cssSrc = fs.readFileSync(path.join(__dirname, '..', 'css', 'party.css'), 'utf8');
+  check('Curar Ferimentos (magia e pergaminho) acende as estrelinhas no curado; CSS existe', /PartyHud\.sparkle\(targetIndex\)/.test(cmb) && /PartyHud\.sparkle\(target\)/.test(inv) && /\.party-sparkles i/.test(cssSrc) && /@keyframes partyTwinkle/.test(cssSrc));
   eq('init sem raiz devolve false', (function () { const old = PartyHud.init; return new Function('PartyHud', 'return PartyHud.init(null);')(PartyHud); })(), false);
 
   console.log('\nTestes do HUD aprovados: ' + passed + ' | falhas: ' + failures.length);

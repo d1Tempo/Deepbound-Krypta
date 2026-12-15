@@ -298,6 +298,7 @@ const PartyInventory = (function () {
       t.character.progress.hp += amount;
       let cured = false;
       if (cleric && t.character.progress.poison) cured = typeof Poison !== 'undefined' ? Poison.cure(target, 'cleric') : (t.character.progress.poison = false, true);
+      if (typeof PartyHud !== 'undefined' && PartyHud.sparkle) PartyHud.sparkle(target);          // estrelinhas no cartão de quem foi curado
       return { ok: true, result: { kind: 'hp', spell: e.spell, amount, targetIndex: target, curedPoison: cured } };
     }
     if (e.spell === 'restore_vigor') {

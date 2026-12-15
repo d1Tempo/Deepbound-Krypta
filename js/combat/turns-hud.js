@@ -60,11 +60,23 @@ const TurnsHud = (function () {
     fill.className = 'turn-bar-fill' + (fraction < 0.25 ? ' low' : '');
   }
 
+  const DEFEAT_IMAGE = 'assets/ui/defeat_scene.png';
+
   function showDefeat() {
     if (overlay) return;
     overlay = el('div', 'defeat-overlay');
     overlay.setAttribute('role', 'dialog');
-    overlay.appendChild(el('h2', null, I18n.t('combat.defeat.title')));
+    // a cena (assets/ui/defeat_scene.png, 640 x 400: os heróis caídos à luz da lanterna) com o título no alto; sem a imagem, só o texto
+    const stage = el('div', 'defeat-stage');
+    const img = el('img', 'defeat-image');
+    img.alt = '';
+    img.onerror = () => { stage.className = 'defeat-stage no-art'; };
+    img.src = DEFEAT_IMAGE;
+    stage.appendChild(img);
+    const top = el('div', 'defeat-top');
+    top.appendChild(el('h2', null, I18n.t('combat.defeat.title')));
+    stage.appendChild(top);
+    overlay.appendChild(stage);
     overlay.appendChild(el('p', null, I18n.t('combat.defeat.text')));
     const again = el('button', null, I18n.t('combat.defeat.again'));
     again.setAttribute('type', 'button');

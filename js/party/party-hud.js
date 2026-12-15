@@ -292,6 +292,28 @@ const PartyHud = (function () {
     return slot;
   }
 
+  // Cura: estrelinhas brancas cintilantes sobre o cartão por 2 s. A marca fica guardada (sparkleUntil) e é aplicada na hora de montar o
+  // cartão, porque a equipe é redesenhada logo depois da cura; a camada some sozinha no fim.
+  const SPARKLE_MS = 2000;
+  const SPARKLE_SPOTS = [[8, 12, 14, 0], [30, 58, 20, 0.15], [52, 18, 13, 0.3], [74, 46, 22, 0.05], [90, 14, 15, 0.4], [18, 82, 13, 0.25], [64, 78, 18, 0.5],
+    [42, 38, 12, 0.6], [86, 76, 13, 0.1], [4, 44, 12, 0.45], [58, 4, 12, 0.55], [36, 90, 15, 0.35]];     // [esquerda %, topo %, tamanho px, atraso s]
+  const sparkleUntil = {};
+  function nowMs() { return typeof Date !== 'undefined' ? Date.now() : 0; }
+  function sparkle(index) { sparkleUntil[index] = nowMs() + SPARKLE_MS; }
+  function sparkleLayer(index) {
+    const left = (sparkleUntil[index] || 0) - nowMs();
+    if (left <= 0) { delete sparkleUntil[index]; return null; }
+    const layer = el('div', 'party-sparkles');
+    SPARKLE_SPOTS.forEach(sp => {
+      const star = el('i');
+      star.style.left = sp[0] + '%'; star.style.top = sp[1] + '%'; star.style.width = sp[2] + 'px'; star.style.height = sp[2] + 'px';
+      star.style.animationDelay = sp[3] + 's';
+      layer.appendChild(star);
+    });
+    if (typeof setTimeout === 'function') setTimeout(() => { if (layer.parent && layer.parent.removeChild) layer.parent.removeChild(layer); else if (layer.parentNode) layer.parentNode.removeChild(layer); }, left);
+    return layer;
+  }
+
   function buildSlot(index, member) {
     const ch = member.character;
     const d = member.derived;
@@ -302,6 +324,9 @@ const PartyHud = (function () {
     if (ch.progress.poison) { slot.className += ' poisoned'; slot.appendChild(el('div', 'party-poison-tag', '☠')); slot.setAttribute('title', I18n.t('poison.tag.title')); }
     if (ch.progress.hp <= 0) { slot.className += ' fallen'; slot.appendChild(el('div', 'party-fallen-tag', I18n.t('combat.fallen.tag'))); }
     if (typeof Turns !== 'undefined' && Turns.activeIndex() === index) { slot.className += ' turn-active'; slot.appendChild(el('div', 'party-turn-tag', I18n.t('turn.tag'))); }
+
+    const sparkles = sparkleLayer(index);
+    if (sparkles) slot.appendChild(sparkles);
 
     // Rosto e nome: clicar (ou Enter/Espaço) seleciona o personagem.
     const top = el('div', 'party-slot-top');
@@ -588,7 +613,7 @@ const PartyHud = (function () {
     return true;
   }
 
-  return { init, render, bindTurns };
+  return { init, render, bindTurns, sparkle, SPARKLE_MS };
 })();
 
 if (typeof document !== 'undefined' && document.getElementById && document.getElementById('partyGrid')) {

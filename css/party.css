@@ -852,6 +852,12 @@ body.player-gui .workspace {
   text-shadow: 0 2px 6px #000;
 }
 
+/* Cura: estrelinhas brancas cintilantes sobre o cartão do personagem curado (2 s) */
+.party-sparkles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 6; border-radius: inherit; }
+.party-sparkles i { position: absolute; display: block; background: #fff; opacity: 0; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px rgba(190, 230, 255, 0.9));
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); animation: partyTwinkle 0.7s ease-in-out infinite; }
+@keyframes partyTwinkle { 0% { opacity: 0; transform: scale(0.2) rotate(0deg); } 45% { opacity: 1; transform: scale(1) rotate(45deg); } 100% { opacity: 0; transform: scale(0.3) rotate(90deg); } }
+
 /* Vaga livre na equipe */
 .party-slot-empty {
   display: flex;
@@ -979,6 +985,13 @@ body.player-gui .workspace {
 /* Derrota */
 .defeat-overlay { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
   padding: 24px; text-align: center; background: radial-gradient(ellipse at center, rgba(40, 0, 0, 0.82), rgba(0, 0, 0, 0.96)); animation: defeatIn 2.2s ease-out; }
+.defeat-stage { position: relative; width: min(94vw, 720px, calc((100vh - 230px) * 1.6)); }   /* cabe na tela junto do texto e do botão */
+.defeat-image { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 1px solid #5a2a2a; border-radius: 8px; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+.defeat-top { position: absolute; top: 0; left: 0; right: 0; padding: 14px 18px 42px; text-align: center; border-radius: 8px 8px 0 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0)); pointer-events: none; }
+.defeat-top h2 { text-shadow: 0 2px 8px #000; font-size: clamp(1.6rem, 5vw, 2.4rem); }
+.defeat-stage.no-art .defeat-image { display: none; }
+.defeat-stage.no-art .defeat-top { position: static; padding: 0; background: none; }
 .defeat-overlay h2 { margin: 0; font-family: 'IM Fell English', Georgia, serif; font-weight: 400; font-size: 2.6rem; color: #d24b4b; letter-spacing: 2px; }
 .defeat-overlay p { margin: 0; max-width: 460px; font-family: 'IM Fell English', Georgia, serif; font-size: 1.2rem; color: #d8c0c0; line-height: 1.5; }
 .defeat-overlay button { padding: 10px 22px; border: 1px solid #8a3b3b; border-radius: 8px; background: #2a0f0f; color: #ffd0c8; font-size: 1rem; cursor: pointer; }
