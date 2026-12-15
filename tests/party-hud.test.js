@@ -392,7 +392,7 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   PartyHud.render();
   check('sem cura, nenhum cartão tem estrelinhas', byClass(rootEl, 'party-sparkles').length === 0);
   PartyHud.sparkle(2); PartyHud.render();
-  eq('depois da cura, só o cartão do curado tem estrelinhas (12 estrelas)', [byClass(byClass(rootEl, 'party-slot')[2], 'party-sparkles').length, byClass(rootEl, 'party-sparkles').length, byClass(rootEl, 'party-sparkles')[0].children.length], [1, 1, 12]);
+  eq('depois da cura, só o cartão do curado tem estrelinhas (28 estrelas)', [byClass(byClass(rootEl, 'party-slot')[2], 'party-sparkles').length, byClass(rootEl, 'party-sparkles').length, byClass(rootEl, 'party-sparkles')[0].children.length], [1, 1, 28]);
   PartyHud.render();
   check('as estrelinhas continuam depois de um redesenho (dentro dos 2 s)', byClass(byClass(rootEl, 'party-slot')[2], 'party-sparkles').length === 1);
   eq('duração das estrelinhas: 2 s', PartyHud.SPARKLE_MS, 2000);

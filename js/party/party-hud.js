@@ -295,8 +295,9 @@ const PartyHud = (function () {
   // Cura: estrelinhas brancas cintilantes sobre o cartão por 2 s. A marca fica guardada (sparkleUntil) e é aplicada na hora de montar o
   // cartão, porque a equipe é redesenhada logo depois da cura; a camada some sozinha no fim.
   const SPARKLE_MS = 2000;
-  const SPARKLE_SPOTS = [[8, 12, 14, 0], [30, 58, 20, 0.15], [52, 18, 13, 0.3], [74, 46, 22, 0.05], [90, 14, 15, 0.4], [18, 82, 13, 0.25], [64, 78, 18, 0.5],
-    [42, 38, 12, 0.6], [86, 76, 13, 0.1], [4, 44, 12, 0.45], [58, 4, 12, 0.55], [36, 90, 15, 0.35]];     // [esquerda %, topo %, tamanho px, atraso s]
+  // 28 estrelas espalhadas pelo cartão (posição pela razão áurea, sem sorteio: sempre igual), de 18 a 42 px, com atrasos escalonados
+  const SPARKLE_SPOTS = Array.from({ length: 28 }, (_, i) => [Math.round(((i * 0.618034) % 1) * 92) + 2, Math.round(((i * 0.381966 + 0.17 * (i % 3)) % 1) * 88) + 2,
+    18 + (i * 7) % 25, Math.round(((i * 0.37) % 0.7) * 100) / 100]);     // [esquerda %, topo %, tamanho px, atraso s]
   const sparkleUntil = {};
   function nowMs() { return typeof Date !== 'undefined' ? Date.now() : 0; }
   function sparkle(index) { sparkleUntil[index] = nowMs() + SPARKLE_MS; }
