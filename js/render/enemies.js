@@ -152,15 +152,11 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
     const icons = Status.list(enemy).map(k => STATUS_ICON[k]);
     if (icons.length) {
       const size = Math.max(20, r.frameH * 0.17), bob = Math.sin(Date.now() / 300) * size * 0.1;
-      const cy = r.footY - figH - r.frameH * 0.2 + bob, bw = size * 1.35 * icons.length + size * 0.3, bh = size * 1.3;
+      const cy = r.footY - figH - r.frameH * 0.2 + bob;
       fpCtx.save();
-      // plaquinha escura com borda clara atrás do ícone, para contrastar com qualquer fundo
-      fpCtx.beginPath();
-      if (fpCtx.roundRect) fpCtx.roundRect(r.cx - bw / 2, cy - bh / 2, bw, bh, bh / 2); else fpCtx.rect(r.cx - bw / 2, cy - bh / 2, bw, bh);
-      fpCtx.fillStyle = 'rgba(10, 8, 24, 0.82)'; fpCtx.fill();
-      fpCtx.lineWidth = Math.max(2, size * 0.09); fpCtx.strokeStyle = '#ffd866'; fpCtx.stroke();
+      fpCtx.shadowColor = 'rgba(0, 0, 0, 0.9)'; fpCtx.shadowBlur = 5;
       fpCtx.font = size + 'px sans-serif'; fpCtx.textAlign = 'center'; fpCtx.textBaseline = 'middle';
-      fpCtx.fillText(icons.join(' '), r.cx, cy + size * 0.04);
+      fpCtx.fillText(icons.join(' '), r.cx, cy);
       fpCtx.restore();
     }
   }
