@@ -26,6 +26,7 @@ const CombatFx = (function () {
     dart: { file: 'assets/fx/dart.png', w: 150, h: 150, frames: 10, cover: true, scale: { enemy: 4, party: 4 } },
     // magias: a arte cai sobre cada inimigo atingido (spell), sem espelhar; a de brilho (fundo preto) soma luz (additive)
     arcane: { file: 'assets/fx/arcane.png', w: 140, h: 150, frames: 10, spell: true, additive: true, scale: { enemy: 3, party: 3, big: 4 } },
+    fire: { file: 'assets/fx/fire.png', w: 140, h: 150, frames: 10, spell: true, scale: { enemy: 3, party: 3, big: 4 } },
     wind:  { file: 'assets/fx/wind.png',  w: 140, h: 150, frames: 10, scale: { enemy: 4, party: 3 } },
   };
   const sheets = {};               // kind -> { state: 'loading' | 'ready' | 'error', img }

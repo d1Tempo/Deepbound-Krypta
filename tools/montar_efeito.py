@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Monta a fileira de quadros de um efeito de combate a partir da grade 2 linhas x 5 colunas (10 quadros) feita por IA.
-Uso:  python3 tools/montar_efeito.py <sangue|veneno|vento|guilhotina|dardos|arcano> [grade=assets/fx/<id>_grade.png] [largura=140] [altura=150]
+Uso:  python3 tools/montar_efeito.py <sangue|veneno|vento|guilhotina|dardos|arcano|fogo> [grade=assets/fx/<id>_grade.png] [largura=140] [altura=150]
 Ex.:  python3 tools/montar_efeito.py sangue
 Gera assets/fx/<blood|venom|wind>.png: UMA fileira de 10 quadros (largura x altura cada).
 Cada célula da grade é cortada em partes iguais (largura/5 x altura/2) e reduzida para o quadro SEM deformar mais do que o necessário
@@ -13,7 +13,8 @@ from PIL import Image
 
 COLS, ROWS = 5, 2
 EFEITOS = {'sangue': ('blood', 'magenta', 140, 150), 'veneno': ('venom', 'magenta', 140, 150), 'vento': ('wind', 'preto', 140, 150), 'guilhotina': ('guillotine', 'magenta', 150, 150), 'dardos': ('dart', 'magenta', 150, 150),
-           'arcano': ('arcane', 'preto', 140, 150)}
+           'arcano': ('arcane', 'preto', 140, 150),
+           'fogo': ('fire', 'magenta', 140, 150)}
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
 def tira_magenta(a):

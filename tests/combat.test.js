@@ -178,6 +178,11 @@ check('o mesmo instante se desenha sempre igual (sem sorteio a cada quadro)', JS
   eq('dardos mágicos em área: ampliados 4x', [a3[7], a3[8]], [560, 600]);
   check('o arquivo dos dardos mágicos existe (10 quadros de 140x150)', (() => { const i = png(path.join(base, CombatFx.SHEETS.arcane.file)); return i && i.w === 1400 && i.h === 150; })());
   CombatFx.setSheetState('arcane', 'error');
+  CombatFx.setSheetState('fire', 'ready');
+  CombatFx.drawOn(spy, 800, 600, { kind: 'fire', start: 0, from: 'party', targets: [{ x: 0.5, y: 0.5 }], big: true, seed: 1 }, 100); const f1 = calls.pop();
+  eq('fogo: bola de fogo (área) ampliada 4x, centrada no inimigo, 2º quadro', [f1[1], f1[7], f1[8]], [140, 560, 600]);
+  check('o arquivo do fogo existe (10 quadros de 140x150)', (() => { const i = png(path.join(base, CombatFx.SHEETS.fire.file)); return i && i.w === 1400 && i.h === 150; })());
+  CombatFx.setSheetState('fire', 'error');
   check('o arquivo da guilhotina existe (10 quadros de 150x150, 9 usados)', (() => { const i = png(path.join(base, CombatFx.SHEETS.guillotine.file)); return i && i.w === 1500 && i.h === 150; })());
   CombatFx.setSheetState('guillotine', 'error');
 }
