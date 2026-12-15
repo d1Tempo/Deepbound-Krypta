@@ -123,6 +123,11 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
       }
       const squash = dying === null || deathFrame !== null ? 1 : 1 - 0.55 * dying;   // sem animação de morte, o inimigo derrotado desaba
       const dh = r.frameH * squash;
+      if (dying === null && typeof BattleHints !== 'undefined' && BattleHints.recommendedTargetId() === enemy.id) {   // dica de batalha: contorno dourado que pulsa no inimigo recomendado
+        const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 260);
+        fpCtx.shadowColor = 'rgba(255, 214, 90, ' + (0.65 + 0.35 * pulse).toFixed(2) + ')';
+        fpCtx.shadowBlur = Math.max(4, r.frameW * (0.025 + 0.03 * pulse));
+      }
       fpCtx.drawImage(enemyScratch, 0, 0, F, F, r.cx - r.frameW / 2 + shake, r.footY - dh * type.ground, r.frameW, dh);       // os pés (type.ground) ficam em cima do ponto do chão
       fpCtx.restore();
     }

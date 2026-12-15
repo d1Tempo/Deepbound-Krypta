@@ -1065,3 +1065,18 @@ body.player-gui .workspace {
 .party-spell-option.recommended, .party-attack-btn.recommended { border-color: #f2d98a; color: #fff3c4; animation: hintPulse 1.6s ease-in-out infinite; }
 @keyframes hintPulse { 0%, 100% { box-shadow: 0 0 3px rgba(255, 214, 90, 0.35); } 50% { box-shadow: 0 0 12px 2px rgba(255, 214, 90, 0.95); } }
 @media (prefers-reduced-motion: reduce) { .party-spell-option.recommended, .party-attack-btn.recommended { animation: none; box-shadow: 0 0 8px 1px rgba(255, 214, 90, 0.8); } }
+
+/* Configurações: botão ⚙ no canto do painel da Equipe e a janelinha com as opções */
+.party-panel { position: relative; }
+.settings-gear { position: absolute; top: 6px; right: 8px; width: 28px; height: 28px; padding: 0; border: 1px solid #3a3320; border-radius: 6px; background: #14110a; color: #e6dcc0; font-size: 1rem; line-height: 1; cursor: pointer; }
+.settings-gear:hover { border-color: #f2d98a; color: #fff3c4; }
+.settings-overlay { display: none; position: fixed; inset: 0; z-index: 2200; align-items: center; justify-content: center; padding: 16px; background: rgba(2, 3, 6, 0.8); }
+.settings-overlay.visible { display: flex; }
+.settings-box { width: min(94vw, 420px); padding: 18px; border: 1px solid #5c4a1c; border-radius: 10px; background: #14110a; color: #e6dcc0; font-family: 'IM Fell English', Georgia, serif; }
+.settings-title { margin-bottom: 14px; font-family: 'Uncial Antiqua', 'IM Fell English', Georgia, serif; font-size: 1.3rem; color: #f2d98a; text-align: center; }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.settings-name { font-size: 1.05rem; }
+.settings-help { margin-top: 2px; font-size: 0.85rem; opacity: 0.75; }
+.settings-toggle, .settings-close { min-height: 40px; padding: 6px 14px; border: 2px solid #3a3320; border-radius: 8px; background: #0e0c07; color: #e6dcc0; font: inherit; cursor: pointer; }
+.settings-toggle.on { border-color: #f2d98a; color: #fff3c4; }
+.settings-close { display: block; width: 100%; }

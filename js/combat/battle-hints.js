@@ -14,7 +14,7 @@
  *   - CURA em emergência (aliado com Vida baixa, ou envenenado e já machucado) passa na frente de tudo.
  * Só ilumina quando há MAIS DE UMA opção e a melhor é claramente melhor (CLEAR_MARGIN) ou derruba alguém; a cura de emergência sempre ilumina.
  * Para magias de controle (enfraquecer, atordoar, confundir), quando existirem: declare no SpellCatalog `control: { enemies: n }` e o valor entra na conta
- * em controlValue() (ainda sem magias assim). Pode ser desligada por setEnabled(false) (opção de Configurações, a ser feita).
+ * em controlValue() (ainda sem magias assim). Pode ser desligada por setEnabled(false) (opção de Configurações, js/ui/settings.js).
  * Depende de PartyState, SpellCatalog, CombatRules, EnemyCatalog, Enemies, Turns, PartyFatigue (opcional), DIRECTIONS e player.
  */
 const BattleHints = (function () {
@@ -152,6 +152,7 @@ const BattleHints = (function () {
   // Quem pode receber a dica agora: em batalha por turnos, só quem está na vez; senão, quem estiver com inimigo à vista (o selecionado, escolhido por quem chama).
   function canAdvise(index) {
     if (!enabled || typeof Enemies === 'undefined' || !alive().length) return false;
+    if (typeof PartyState !== 'undefined' && PartyState.getSelectedIndex && PartyState.getSelectedIndex() !== index) return false;   // só o personagem selecionado recebe a dica
     if (typeof Turns !== 'undefined' && Turns.isActive()) return Turns.activeIndex() === index;
     return typeof Turns !== 'undefined' && Turns.inFight ? Turns.inFight() : true;
   }
@@ -171,5 +172,17 @@ const BattleHints = (function () {
     return null;
   }
 
-  return { CLEAR_MARGIN, setEnabled: v => { enabled = Boolean(v); }, isEnabled: () => enabled, options, forMember, avg, pHit };
+  // O inimigo que a dica recomenda atacar (id) para o personagem selecionado, ou null. Guarda o resultado por 150 ms: o desenho chama isto a cada quadro.
+  let cache = { at: -1e9, id: null };
+  function recommendedTargetId() {
+    const now = Date.now();
+    if (now - cache.at < 150) return cache.id;
+    let id = null;
+    const sel = typeof PartyState !== 'undefined' && PartyState.getSelectedIndex ? PartyState.getSelectedIndex() : null;
+    if (enabled && sel !== null && sel !== undefined) { const rec = forMember(sel); if (rec && rec.targetId) id = rec.targetId; }
+    cache = { at: now, id };
+    return id;
+  }
+
+  return { CLEAR_MARGIN, setEnabled: v => { enabled = Boolean(v); cache = { at: -1e9, id: null }; }, isEnabled: () => enabled, options, forMember, recommendedTargetId, avg, pHit };
 })();

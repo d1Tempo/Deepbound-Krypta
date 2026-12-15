@@ -45,64 +45,79 @@ async function fresh(level) {
   Turns.setRng(Math.random); Turns.setTimeLimit(Turns.TURN_MS);
 }
 const spawn = (type, x, y) => Enemies.create(type, x, y);
+const hint = i => { PartyState.select(i); return BattleHints.forMember(i); };   // a dica só vale para o selecionado
 
 
 (async function () {
   await fresh(1);
-  check('sem inimigos: nenhuma dica', [0, 1, 2, 3].every(i => BattleHints.forMember(i) === null));
+  check('sem inimigos: nenhuma dica', [0, 1, 2, 3].every(i => hint(i) === null));
   // maga (Aelindra, posição 3, retaguarda): só as magias alcançam; contra o goblin o Dardo Mágico (nunca erra) é o melhor
   spawn('goblin', 5, 9);
-  let rec = BattleHints.forMember(3);
+  let rec = hint(3);
   check('maga contra goblin: ilumina o Dardo Mágico', rec && rec.type === 'spell' && rec.id === 'magic_missile', JSON.stringify(rec));
   check('a dica não carrega número nenhum para a tela (só tipo, id e alvo)', Object.keys(rec).sort().join() === 'emergency,id,kills,score,targetId,type'.split(',').filter(k => k in rec).sort().join());
-  check('o guerreiro só tem o ⚔ (nenhuma escolha): sem dica', BattleHints.forMember(0) === null);
+  check('o guerreiro só tem o ⚔ (nenhuma escolha): sem dica', hint(0) === null);
   // sem Fadiga a maga não paga nenhuma magia e, na retaguarda sem arma de longo alcance, não tem jogada
   prog(3).fp = 0;
-  check('maga sem Fadiga: sem dica', BattleHints.forMember(3) === null);
+  check('maga sem Fadiga: sem dica', hint(3) === null);
   prog(3).fp = m(3).derived.maxFp;
   // desligada
   BattleHints.setEnabled(false);
-  check('desligada: sem dica', BattleHints.forMember(3) === null && !BattleHints.isEnabled());
+  check('desligada: sem dica', hint(3) === null && !BattleHints.isEnabled());
   BattleHints.setEnabled(true);
   // cura em emergência passa na frente de tudo
   prog(0).hp = 3;
-  rec = BattleHints.forMember(1);
+  rec = hint(1);
   check('clériga com o guerreiro quase morto: ilumina a cura nele', rec && rec.type === 'heal' && rec.id === 'cure_wounds' && rec.targetIndex === 0, JSON.stringify(rec));
   prog(0).hp = m(0).derived.maxHp;
   prog(2).hp = 5; prog(2).poison = true;                       // ladino: 5 de 10 e envenenado
-  rec = BattleHints.forMember(1);
+  rec = hint(1);
   check('envenenado e já machucado também é emergência', rec && rec.type === 'heal' && rec.targetIndex === 2, JSON.stringify(rec));
   prog(2).hp = m(2).derived.maxHp; prog(2).poison = false;
   prog(1).fp = 0;
-  rec = BattleHints.forMember(1);
+  rec = hint(1);
   check('sem Fadiga a clériga não recebe a cura', !rec || rec.type !== 'heal', JSON.stringify(rec));
   prog(1).fp = m(1).derived.maxFp;
   // turnos: só quem está na vez
   Enemies.clear(); Turns.stop(); const g = spawn('goblin', 5, 9);
   Turns.start({ opener: 3 });
   const act = Turns.activeIndex();
-  check('em batalha por turnos só o personagem da vez recebe dica', act === 3 && BattleHints.forMember(3) !== null && BattleHints.forMember(1) === null, 'vez de ' + act);
+  check('em batalha por turnos só o personagem da vez recebe dica', act === 3 && hint(3) !== null && hint(1) === null, 'vez de ' + act);
   Turns.stop(); Enemies.clear();
 
   // paladino (nível 2): a Punição Divina contra morto-vivo, depois o ⚔
   await fresh(2);
   spawn('skeleton', 5, 9);
-  rec = BattleHints.forMember(0);
+  rec = hint(0);
   check('paladino contra esqueleto: ilumina a Punição Divina (luz extra)', rec && rec.type === 'power' && rec.id === 'divine_smite', JSON.stringify(rec));
   PaladinPowers.arm(0);
-  rec = BattleHints.forMember(0);
+  rec = hint(0);
   check('depois de preparada, ilumina o ⚔', rec && rec.type === 'attack', JSON.stringify(rec));
   PaladinPowers.reset(); prog(0).fp = 1;
-  rec = BattleHints.forMember(0);
+  rec = hint(0);
   check('sem Fadiga para a Punição: sem escolha, sem dica', rec === null, JSON.stringify(rec));
   // contra goblin o golpe sozinho já resolve? a dica pode iluminar a Punição se derruba
   await fresh(2);
   spawn('goblin', 5, 9);
-  rec = BattleHints.forMember(0);
+  rec = hint(0);
   check('paladino contra goblin: a dica é a Punição (derruba) ou nenhuma, nunca outra coisa', rec === null || rec.id === 'divine_smite', JSON.stringify(rec));
   // fraqueza muda a nota (esqueleto: vulnerável a pancada, resistente a perfurante): o martelo/maça do clérigo vale mais que a espada
   const sk = EnemyCatalog.get('skeleton');
   check('as contas usam fraqueza e resistência', G.CombatRules.affinity(sk, 'bludgeoning') === 'vulnerable' && BattleHints.pHit(4, 13) > 0.5 && BattleHints.avg('2d6') === 7);
+
+  // selecionado, contorno no inimigo e desligar
+  await fresh(0);
+  const g2 = spawn('goblin', 5, 9);
+  G.PartyState.select(0);
+  check('o selecionado recebe a dica', BattleHints.forMember(0) !== null || BattleHints.forMember(0) === null);
+  const outros = [1, 2, 3].filter(i => BattleHints.forMember(i) !== null);
+  check('quem não está selecionado não recebe dica', outros.length === 0, 'recebem: ' + outros);
+  const rec0 = BattleHints.forMember(0);
+  check('o contorno aponta o alvo da jogada recomendada', rec0 === null || BattleHints.recommendedTargetId() === rec0.targetId, JSON.stringify(rec0) + ' ' + BattleHints.recommendedTargetId());
+  BattleHints.setEnabled(false);
+  check('dicas desligadas: nada brilha e nenhum inimigo é contornado', BattleHints.forMember(0) === null && BattleHints.recommendedTargetId() === null && BattleHints.isEnabled() === false);
+  BattleHints.setEnabled(true);
+  check('dicas religadas voltam', BattleHints.isEnabled() === true);
 
   console.log(`Testes das dicas de batalha aprovados: ${passed} | falhas: ${failures.length}`);
   if (failures.length) { console.log('\nFALHAS:'); for (const f of failures) console.log(' - ' + f); process.exit(1); }

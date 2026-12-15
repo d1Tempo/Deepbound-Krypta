@@ -553,11 +553,13 @@ Arte provisória da runa: `python3 tools/gerar_runa_perigo.py` gera `assets/wall
 ## Dica de batalha (brilho no botão da melhor jogada)
 
 Código em `js/combat/battle-hints.js` (módulo `BattleHints`); o brilho dourado pulsante está em `css/party.css` (`.recommended`) e o painel de magias e o ⚔ em `js/party/party-hud.js`. Serve para incentivar o uso das magias, **sem mostrar número nenhum**: só um botão ilumina.
-- **Quem recebe:** em batalha por turnos, só o personagem da vez; antes do primeiro golpe, o selecionado. Só com inimigos.
+- **Quem recebe:** só o personagem **selecionado** e, em batalha por turnos, só se for também o da vez (a seleção acompanha a vez). Só com inimigos. O ⚔ (arma) e a cura em emergência também acendem quando são a melhor jogada, para a dica nunca empurrar uma magia que não é a melhor.
+- **Contorno no inimigo:** o inimigo que a jogada recomendada atinge ganha um contorno dourado pulsante (`BattleHints.recommendedTargetId()`, desenhado em `js/render/enemies.js`).
+- **Desligar:** botão ⚙ no canto do painel da Equipe → Configurações → Dicas de batalha (ligadas por padrão; fica guardado no navegador). Código em `js/ui/settings.js` (`GameSettings`).
 - **Como escolhe:** valor esperado de cada jogada (acerto contra a CA, teste de resistência do inimigo, dano médio, dardos, fraqueza e resistência). As magias de área **somam todos os inimigos que atingem**. Cada inimigo conta no máximo a Vida dele e ganha bônus se a jogada o derruba. Magias que a Fadiga não paga ficam fora e as caras perdem nota quando sobra pouca Fadiga. A **Punição Divina** do paladino ganha o golpe mais a luz extra; depois de preparada, o ⚔ ilumina.
 - **Cura primeiro:** aliado com Vida baixa (ou envenenado e machucado) faz brilhar o botão do aliado na magia de cura de quem está na vez.
 - **Quando não ilumina:** sem escolha (o guerreiro só tem o ⚔), sem Fadiga, fora da vez, ou quando nenhuma opção é claramente melhor (20% a mais) nem derruba alguém.
-- **Controle (a fazer):** o gancho para magias de enfraquecer, atordoar e confundir já está em `controlValue()` (`spell.control = { enemies: n }`); falta criar essas magias e os estados nos inimigos. Falta também a opção de Configurações para desligar (`BattleHints.setEnabled`).
+- **Controle (a fazer):** o gancho para magias de enfraquecer, atordoar e confundir já está em `controlValue()` (`spell.control = { enemies: n }`); falta criar essas magias e os estados nos inimigos.
 - Teste: `node tests/dicas.test.js`.
 
 ## Poderes do paladino (Cassian, nível 2 em diante)
