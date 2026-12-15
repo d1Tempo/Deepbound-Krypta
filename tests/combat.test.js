@@ -183,6 +183,11 @@ check('o mesmo instante se desenha sempre igual (sem sorteio a cada quadro)', JS
   eq('fogo: bola de fogo (área) ampliada 4x, centrada no inimigo, 2º quadro', [f1[1], f1[7], f1[8]], [140, 560, 600]);
   check('o arquivo do fogo existe (10 quadros de 140x150)', (() => { const i = png(path.join(base, CombatFx.SHEETS.fire.file)); return i && i.w === 1400 && i.h === 150; })());
   CombatFx.setSheetState('fire', 'error');
+  CombatFx.setSheetState('ice', 'ready');
+  CombatFx.drawOn(spy, 800, 600, { kind: 'ice', start: 0, from: 'party', targets: [{ x: 0.5, y: 0.5 }], big: false, seed: 1 }, 700); const i1 = calls.pop();
+  eq('gelo: raio de gelo 3x (450x450), 8º quadro', [i1[1], i1[7], i1[8]], [1050, 450, 450]);
+  check('o arquivo do gelo existe (10 quadros de 150x150)', (() => { const i = png(path.join(base, CombatFx.SHEETS.ice.file)); return i && i.w === 1500 && i.h === 150; })());
+  CombatFx.setSheetState('ice', 'error');
   check('o arquivo da guilhotina existe (10 quadros de 150x150, 9 usados)', (() => { const i = png(path.join(base, CombatFx.SHEETS.guillotine.file)); return i && i.w === 1500 && i.h === 150; })());
   CombatFx.setSheetState('guillotine', 'error');
 }
