@@ -19,7 +19,7 @@ const Recruits = (function () {
   // Quem pode ser recrutado, na ordem. key: nome dos arquivos de arte (assets/recruits/<key>.png e assets/ui/recruit_<key>.png) e dos textos (recruit.<key>.*).
   const ROSTER = [
     { key: 'cassian', presetId: 'preset-paladino-humano-m', level: 2, minMap: 3 },
-    { key: 'elara', presetId: 'preset-patrulheiro-humano-f', level: 2, minMap: 4 }
+    { key: 'elara', presetId: 'preset-ladino-humano-f', level: 2, minMap: 4 }
   ];
 
   let resolved = new Set();        // quem já entrou na equipe ou foi dispensado nesta partida

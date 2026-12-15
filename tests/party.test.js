@@ -39,7 +39,7 @@ const expected = {
   'preset-ladino-elfo-m':        { abil: [8, 17, 14, 14, 12, 10],  hp: 10, fp: 14, ac: 14 },
   'preset-mago-elfo-f':          { abil: [8, 16, 13, 16, 12, 10],  hp: 7,  fp: 13, ac: 13 },
   'preset-paladino-humano-m':    { abil: [16, 11, 14, 9, 13, 15],  hp: 12, fp: 14, ac: 18 },
-  'preset-patrulheiro-humano-f': { abil: [13, 16, 14, 11, 15, 9],  hp: 12, fp: 14, ac: 15 }
+  'preset-ladino-humano-f':   { abil: [11, 16, 15, 13, 14, 9],  hp: 10, fp: 15, ac: 15 }
 };
 for (const id of Object.keys(expected)) {
   const r = CharacterProviders.build(preset(id));
@@ -55,7 +55,7 @@ for (const id of Object.keys(expected)) {
 eq('são 6 predefinidos', CharacterPresets.all().length, 6);
 eq('2 de cada raça', ['human', 'dwarf', 'elf'].map(x => CharacterPresets.all().filter(p => p.identity.race === x).length), [2, 2, 2]);
 eq('3 de cada gênero', ['male', 'female'].map(x => CharacterPresets.all().filter(p => p.identity.gender === x).length), [3, 3]);
-eq('as 6 classes', CharacterPresets.all().map(p => p.identity.class).sort(), ['cleric', 'fighter', 'paladin', 'ranger', 'rogue', 'wizard']);
+eq('as 6 personagens (duas ladinas)', CharacterPresets.all().map(p => p.identity.class).sort(), ['cleric', 'fighter', 'paladin', 'rogue', 'rogue', 'wizard']);
 
 // 2) Bônus de proficiência e Vida por nível (cálculo independente, feito aqui à mão)
 eq('bônus de proficiência 1 a 5', [1, 2, 3, 4, 5].map(CharacterRules.proficiencyBonus), [2, 2, 2, 2, 3]);
@@ -161,8 +161,8 @@ check('todo item tem peso numérico não negativo', ItemCatalog.all().every(i =>
 eq('pesos do SRD (cota de malha, montante, escudo, poção de cura, adaga, placas)', ['chain_mail', 'greatsword', 'shield', 'potion_healing', 'dagger', 'plate'].map(id => ItemCatalog.get(id).weight), [55, 6, 6, 0.5, 1, 65]);
 eq('efeitos de poções e comida', ['potion_healing', 'potion_vigor', 'ration'].map(id => ItemCatalog.get(id).effect), [{ kind: 'heal', dice: '2d4', bonus: 2 }, { kind: 'restore_fp', amount: 10 }, { kind: 'restore_fp', amount: 6 }]);
 eq('só poções, comida e pergaminhos têm efeito', ItemCatalog.all().filter(i => i.effect).map(i => i.id).sort(), ['potion_antidote', 'potion_healing', 'potion_vigor', 'ration', 'scroll_detect', 'scroll_fireball', 'scroll_healing', 'scroll_ice', 'scroll_lightning', 'scroll_missile', 'scroll_vigor']);
-eq('peso carregado dos 6 personagens iniciais (mãos + corpo + bolsa, com a ração de 2 lb, o arco ou a besta e a aljava de 20)', CharacterPresets.all().map(p => CharacterProviders.build(p).derived.load.weight), [66, 60.5, 18.5, 13.5, 69, 20]);
-eq('limites de carga (5 × FOR e 10 × FOR)', CharacterPresets.all().map(p => { const l = CharacterProviders.build(p).derived.load; return l.lightLimit + '/' + l.heavyLimit; }), ['75/150', '65/130', '40/80', '40/80', '80/160', '65/130']);
+eq('peso carregado dos 6 personagens iniciais (mãos + corpo + bolsa, com a ração de 2 lb, o arco ou a besta e a aljava de 20)', CharacterPresets.all().map(p => CharacterProviders.build(p).derived.load.weight), [66, 60.5, 18.5, 13.5, 69, 21.5]);
+eq('limites de carga (5 × FOR e 10 × FOR)', CharacterPresets.all().map(p => { const l = CharacterProviders.build(p).derived.load; return l.lightLimit + '/' + l.heavyLimit; }), ['75/150', '65/130', '40/80', '40/80', '80/160', '55/110']);
 eq('todos começam sem sobrecarga', CharacterPresets.all().map(p => CharacterProviders.build(p).derived.load.level), ['light', 'light', 'light', 'light', 'light', 'light']);
 eq('moedas pesam 0,02 cada (50 por libra) e a pilha multiplica', [EquipmentRules.itemWeight({ id: 'gold_coin', count: 50 }), EquipmentRules.itemWeight('gold_coin'), EquipmentRules.itemWeight('lightsaber')], [1, 0.02, 0]);
 eq('níveis de carga: leve, sobrecarregado, muito sobrecarregado (FOR 8: 40 e 80)', [40, 40.1, 80, 80.1].map(w => EquipmentRules.loadLevel(w, 8).level), ['light', 'encumbered', 'encumbered', 'heavy']);

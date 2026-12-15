@@ -217,7 +217,7 @@ I18n.register('pt-BR', {
   "recruit.cassian.1": 'Um homem de armadura de malha, apoiado na espada, ergue os olhos ao ouvir os seus passos.',
   "recruit.cassian.2": '— Sou Cassian Valdoro, paladino. Vim limpar estas catacumbas e fiquei isolado dos meus. Deixem-me seguir com vocês.',
   "recruit.elara.1": 'Uma mulher de arco em punho vigia o corredor, imóvel como uma sombra entre as colunas.',
-  "recruit.elara.2": '— Elara Bosquefundo, patrulheira. Segui rastros até aqui e perdi o meu grupo. Conheço bem o escuro. Posso ir com vocês?',
+  "recruit.elara.2": '— Elara Bosquefundo, ladina. Entrei sozinha nestas catacumbas atrás de tesouros e perdi o meu grupo. O escuro me conhece, e fechaduras não me param. Posso ir com vocês?',
   "recruit.join": 'Juntar-se à equipe',
   "recruit.decline": 'Seguir seu caminho',
   "recruit.full": 'A equipe está completa. Quem deixa o grupo para dar lugar a {name}?',

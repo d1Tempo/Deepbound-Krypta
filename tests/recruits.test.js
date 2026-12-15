@@ -105,8 +105,8 @@ const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id)
   eq('mapa 3: Cassian', Recruits.candidateFor(3).key, 'cassian');
   eq('mapa 4 com o Cassian ainda disponível: ele de novo (quem não foi achado volta)', Recruits.candidateFor(4).key, 'cassian');
   eq('os dois são de nível 2', Recruits.ROSTER.map(r => r.level), [2, 2]);
-  eq('Cassian é paladino humano e Elara patrulheira humana (presets)', [Recruits.makeCharacter({ presetId: 'preset-paladino-humano-m', level: 2 }).identity, Recruits.makeCharacter({ presetId: 'preset-patrulheiro-humano-f', level: 2 }).identity].map(i => [i.name.split(' ')[0], i.class, i.race, i.level]),
-    [['Cassian', 'paladin', 'human', 2], ['Elara', 'ranger', 'human', 2]]);
+  eq('Cassian é paladino humano e Elara ladina humana (presets)', [Recruits.makeCharacter({ presetId: 'preset-paladino-humano-m', level: 2 }).identity, Recruits.makeCharacter({ presetId: 'preset-ladino-humano-f', level: 2 }).identity].map(i => [i.name.split(' ')[0], i.class, i.race, i.level]),
+    [['Cassian', 'paladin', 'human', 2], ['Elara', 'rogue', 'human', 2]]);
 
   // prepara o mapa 3 numa grade pequena
   const grid = Array.from({ length: 32 }, () => new Array(32).fill(0));
@@ -171,7 +171,7 @@ const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id)
   eq('quem já está na equipe não é oferecido (Cassian): vem a Elara', rec5.key, 'elara');
   Recruits.onEnter(rec5.x, rec5.y);
   doc.body.children[0].find(e => e.tagName === 'button' && e.textContent === 'Juntar-se à equipe')[0].click();
-  eq('Elara ocupou a vaga 1 direto', [first(1), PartyState.getMember(1).character.identity.level, PartyState.getMember(1).character.identity.class], ['Elara', 2, 'ranger']);
+  eq('Elara ocupou a vaga 1 direto', [first(1), PartyState.getMember(1).character.identity.level, PartyState.getMember(1).character.identity.class], ['Elara', 2, 'rogue']);
   check('com vaga livre não houve pergunta de quem sai', !toasts.some(t => t.m.includes('deixou a equipe') && t.m.includes('Elara')));
 
   // quem morreu na partida não volta como recruta

@@ -216,7 +216,7 @@ const ambush = (watchIndex, outcome) => ({ ok: true, completed: false, watchesDo
   eq('a imagem acompanha o tamanho da equipe (1, 2 e 3 pessoas têm a sua; 4 usa a de sempre)', [1, 2, 3, 4].map(n => RS.sceneImageFor(n)), ['assets/ui/rest_scene_1.png', 'assets/ui/rest_scene_2.png', 'assets/ui/rest_scene_3.png', 'assets/ui/rest_scene.png']);
   runAll(c);
   check('a Helga ausente não recebeu nada', PartyState.getMember(1) === null);
-  const entering = CharacterPresets.get('preset-patrulheiro-humano-f');
+  const entering = CharacterPresets.get('preset-ladino-humano-f');
   eq('entra a Elara no lugar da Helga', [PartyState.replaceMember(1, entering).ok, PartyState.getMember(1).character.identity.name], [true, 'Elara Bosquefundo']);
   c = clock();
   rr = PF.startRest({ rng: seq(), sceneSchedule: c.schedule });

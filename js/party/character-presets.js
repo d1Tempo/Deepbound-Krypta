@@ -42,11 +42,11 @@ const CharacterPresets = (function () {
       progress: { hp: null, fp: null, hands: { right: 'longsword', left: 'shield' }, equipment: { torso: 'chain_mail' }, inventory: ['ration', 'longbow', { id: 'arrow', count: 20 }] }
     },
     {
-      schemaVersion: 1, id: 'preset-patrulheiro-humano-f',
+      schemaVersion: 1, id: 'preset-ladino-humano-f',
       source: { type: 'preset' },
-      identity: { name: 'Elara Bosquefundo', race: 'human', subrace: 'standard', gender: 'female', class: 'ranger', level: 1, portrait: 'assets/portraits/elara.png' },
-      base: { abilities: { str: 12, dex: 15, con: 13, int: 10, wis: 14, cha: 8 }, skillProficiencies: ['perception', 'stealth', 'investigation'] },
-      progress: { hp: null, fp: null, hands: { right: 'longbow', left: null }, equipment: { torso: 'studded_leather' }, inventory: ['shortsword', 'ration', { id: 'arrow', count: 20 }] }
+      identity: { name: 'Elara Bosquefundo', race: 'human', subrace: 'standard', gender: 'female', class: 'rogue', level: 1, portrait: 'assets/portraits/elara.png' },
+      base: { abilities: { str: 10, dex: 15, con: 14, int: 12, wis: 13, cha: 8 }, skillProficiencies: ['stealth', 'investigation', 'perception', 'acrobatics'], expertise: ['thieves_tools', 'investigation'] },
+      progress: { hp: null, fp: null, hands: { right: 'shortsword', left: 'dagger' }, equipment: { torso: 'studded_leather' }, inventory: ['ration', 'shortbow', { id: 'arrow', count: 20 }, 'lockpicks'] }
     }
   ];
 

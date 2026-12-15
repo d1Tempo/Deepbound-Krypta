@@ -259,9 +259,9 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   eq('trocar duas vagas vazias, ou posição inválida, não faz nada', [PartyState.swap(1, 1), PartyState.swap(1, 9)], [false, false]);
   eq('mover um personagem para a vaga vazia: ele vai para lá e a vaga dele fica livre; a seleção acompanha', [PartyState.swap(2, 1), PartyState.getMember(1) && PartyState.getMember(1).character.identity.name.split(' ')[0], PartyState.getMember(2), PartyState.getSelectedIndex()], [true, 'Sylvar', null, 1]);
   eq('e a vaga volta para o lugar de antes', [PartyState.swap(1, 2), PartyState.getMember(1), PartyState.getMember(2).character.identity.name.split(' ')[0]], [true, null, 'Sylvar']);
-  const elara = CharacterPresets.get('preset-patrulheiro-humano-f');
+  const elara = CharacterPresets.get('preset-ladino-humano-f');
   eq('entrar um herói numa vaga: valida os dados e mostra o nome dele', [PartyState.replaceMember(1, elara).ok, byClass(rootEl, 'party-name').map(n => n.textContent.split(' ')[0]), byClass(rootEl, 'party-slot-empty').length], [true, ['Durgan', 'Elara', 'Sylvar', 'Aelindra'], 0]);
-  const bad = CharacterPresets.get('preset-patrulheiro-humano-f'); bad.identity.class = 'astronauta';
+  const bad = CharacterPresets.get('preset-ladino-humano-f'); bad.identity.class = 'astronauta';
   eq('herói com dados inválidos é recusado e nada muda', [PartyState.replaceMember(1, bad).ok, PartyState.getMember(1).character.identity.name], [false, 'Elara Bosquefundo']);
   eq('posição inválida ao pôr herói', [PartyState.replaceMember(7, elara).ok, PartyState.replaceMember(-1, elara).ok], [false, false]);
   PartyState.openSheet(1);
@@ -384,7 +384,7 @@ const byClass = (node, cls) => node.find(n => (' ' + n.className + ' ').includes
   await PartyState.init(['a', 'b', 'c', 'd']);
   eq('ids inexistentes são erro', PartyState.getStatus(), 'error');
   eq('com erro, nada fica selecionado e selecionar falha', [PartyState.getSelectedIndex(), PartyState.getSelectedMember(), PartyState.select(0)], [null, null, false]);
-  await PartyState.init(['preset-clerigo-anao-f', 'preset-patrulheiro-humano-f', 'preset-paladino-humano-m', 'preset-mago-elfo-f']);
+  await PartyState.init(['preset-clerigo-anao-f', 'preset-ladino-humano-f', 'preset-paladino-humano-m', 'preset-mago-elfo-f']);
   eq('equipe personalizada carrega', byClass(rootEl, 'party-name').map(n => n.textContent),
     ['Helga Forjaluz', 'Elara Bosquefundo', 'Cassian Valdoro', 'Aelindra Lúmen']);
   eq('ao recarregar a equipe, o primeiro volta a ser o selecionado', [PartyState.getSelectedIndex(), byClass(rootEl, 'party-slot').map(isSel)], [0, [true, false, false, false]]);
