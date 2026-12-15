@@ -41,7 +41,7 @@ const Poison = (function () {
     delete counters[nameOf(m)];
     PartyState.touch();
     if (typeof Sfx !== 'undefined') Sfx.play('poison_cured');
-    toast(I18n.tg('poison.cured.' + (how === 'cleric' ? 'cleric' : 'antidote'), genderOf(m), { name: nameOf(m) }), 'success');
+    toast(I18n.tg('poison.cured.' + (how === 'cleric' ? 'cleric' : (how === 'paladin' ? 'paladin' : 'antidote')), genderOf(m), { name: nameOf(m) }), 'success');
     return true;
   }
 

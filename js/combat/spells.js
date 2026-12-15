@@ -18,6 +18,12 @@ const SpellCatalog = (function () {
     { id: 'magic_missile',  level: 1, roll: 'auto',   dice: '1d4',  bonus: 1, darts: 3, area: 'single', element: 'arcane', classes: ['wizard'] },
     { id: 'guiding_bolt',   level: 1, roll: 'attack', dice: '4d6',  area: 'single', element: 'holy',      classes: ['cleric'] },
     { id: 'cure_wounds',    level: 1, roll: 'heal',   dice: '1d8',  area: 'ally',   element: 'holy',      classes: ['cleric'], heal: true },
+    // Poderes do PALADINO (gastam Fadiga como as magias; não são pergaminho). lay_on_hands: cura um aliado (2d6 + Carisma) e cessa o veneno;
+    // divine_smite (power 'smite'): prepara o próximo golpe corpo a corpo, que causa dano radiante extra (2d8, +1d8 contra mortos-vivos) e gasta a Fadiga ao acertar;
+    // divine_sense (power 'sense'): sente a presença profana (mortos-vivos) por perto, fora de batalha. Ver js/party/paladin-powers.js.
+    { id: 'lay_on_hands',   level: 1, roll: 'heal', dice: '2d6', area: 'ally', element: 'holy', classes: ['paladin'], heal: true, cost: 2 },
+    { id: 'divine_smite',   level: 1, power: 'smite', element: 'holy', classes: ['paladin'], cost: 2 },
+    { id: 'divine_sense',   level: 1, power: 'sense', element: 'holy', classes: ['paladin'], cost: 1 },
     { id: 'fireball',       level: 3, roll: 'save',   dice: '8d6',  area: 'cell',   element: 'fire',      classes: [], onSave: 'half', scrollOnly: true },
     { id: 'ice_ball',       level: 3, roll: 'save',   dice: '6d6',  area: 'cell',   element: 'ice',       classes: [], onSave: 'half', scrollOnly: true },
     { id: 'lightning_bolt', level: 3, roll: 'save',   dice: '8d6',  area: 'line',   element: 'lightning', classes: [], onSave: 'half', scrollOnly: true }
@@ -35,7 +41,7 @@ const SpellCatalog = (function () {
   function get(id) { return has(id) ? byId[id] : null; }
   function all() { return Object.values(byId); }
   // Magia de ataque (acerta inimigos); as de cura (heal) são outra coisa: acertam aliados.
-  function isAttack(id) { return has(id) && !byId[id].heal; }
+  function isAttack(id) { return has(id) && !byId[id].heal && !byId[id].power; }
   // Magias de ataque que o personagem conhece: da classe, e só se ele conjura (truques e magias de 1º nível).
   function forMember(member) {
     const sc = member && member.derived && member.derived.spellcasting;

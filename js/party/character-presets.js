@@ -24,7 +24,7 @@ const CharacterPresets = (function () {
       schemaVersion: 1, id: 'preset-ladino-elfo-m',
       source: { type: 'preset' },
       identity: { name: 'Sylvar Ventofino', race: 'elf', subrace: 'high', gender: 'male', class: 'rogue', level: 1, portrait: 'assets/portraits/sylvar.png' },
-      base: { abilities: { str: 8, dex: 15, con: 14, int: 13, wis: 12, cha: 10 }, skillProficiencies: ['stealth', 'investigation', 'sleight_of_hand', 'acrobatics'], expertise: ['thieves_tools', 'perception'] },
+      base: { abilities: { str: 8, dex: 15, con: 14, int: 13, wis: 12, cha: 10 }, skillProficiencies: ['stealth', 'investigation', 'sleight_of_hand', 'athletics'], expertise: ['thieves_tools', 'perception'] },
       progress: { hp: null, fp: null, hands: { right: 'rapier', left: 'dagger' }, equipment: { torso: 'leather' }, inventory: ['ration', 'shortbow', { id: 'arrow', count: 20 }, 'lockpicks'] }
     },
     {

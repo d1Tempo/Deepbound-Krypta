@@ -441,6 +441,22 @@ const PartyHud = (function () {
           allies.appendChild(btn);
         });
         row.appendChild(allies);
+      } else if (sp.power) {
+        // poderes do paladino: Punição Divina (prepara o golpe, só em luta) e Sentido Divino (só fora da batalha)
+        const smite = sp.power === 'smite';
+        const armedNow = smite && typeof PaladinPowers !== 'undefined' && PaladinPowers.isArmed(member);
+        const btn = el('button', 'party-spell-option party-spell-attack' + (armedNow ? ' armed' : ''), sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost + (armedNow ? ' · ' + I18n.t('power.smite.ready') : ''));
+        btn.setAttribute('type', 'button');
+        btn.setAttribute('title', sp.description);
+        btn.disabled = fallen || (smite ? !inFight : (typeof Turns !== 'undefined' && Turns.isActive && Turns.isActive()));
+        btn.addEventListener('click', ev => {
+          if (ev && ev.stopPropagation) ev.stopPropagation();
+          if (typeof PaladinPowers === 'undefined') return;
+          if (smite) PaladinPowers.arm(index); else PaladinPowers.sense(index);
+          renderSpellPanel();
+        });
+        row.appendChild(btn);
+        row.appendChild(el('div', 'party-spell-desc', sp.description));
       } else {
         const btn = el('button', 'party-spell-option party-spell-attack', sp.name + ' · ' + I18n.t('spell.menu.cost') + ' ' + sp.cost);
         btn.setAttribute('type', 'button');

@@ -63,9 +63,9 @@ const titles = sheet => sections(sheet).map(s => byClass(s, 'sheet-section-title
   eq('resistências: FOR e CON proficientes', chips(sectionByTitle(sheet, 'Testes de resistência')), [['FOR ●', '+4'], ['DES', '+2'], ['CON ●', '+4'], ['INT', '-1'], ['SAB', '+1'], ['CAR', '+0']]);
   eq('Atletismo proficiente (FOR +2, prof +2)', lineValue(sheet, 'Habilidades', 'Atletismo (FOR) ●'), '+4');
   eq('Percepção proficiente (SAB +1, prof +2)', lineValue(sheet, 'Habilidades', 'Percepção (SAB) ●'), '+3');
-  eq('Acrobacia sem proficiência', lineValue(sheet, 'Habilidades', 'Acrobacia (DES)'), '+2');
+  eq('Acrobacia não existe mais', lineValue(sheet, 'Habilidades', 'Acrobacia (DES)'), undefined);
   eq('Percepção passiva', lineValue(sheet, 'Habilidades', 'Percepção passiva'), '13');
-  eq('só habilidades de masmorra (9 + 2 passivas, sem sociais)', lines(sectionByTitle(sheet, 'Habilidades')).length, 11);
+  eq('só habilidades de masmorra (8 + 2 passivas, sem sociais)', lines(sectionByTitle(sheet, 'Habilidades')).length, 10);
   check('nenhuma habilidade social aparece', !sheet.textContent.match(/Persuasão|Enganação|Intimidação|Atuação/));
   eq('armaduras', lineValue(sheet, 'Proficiências', 'Armaduras'), 'leves, médias, pesadas, escudos');
   eq('armas (categorias e as específicas do anão)', lineValue(sheet, 'Proficiências', 'Armas'), 'armas simples, armas marciais, Machado de batalha, Machadinha, Martelo leve, Martelo de guerra');

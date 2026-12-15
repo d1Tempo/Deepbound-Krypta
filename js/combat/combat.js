@@ -84,8 +84,11 @@ const Combat = (function () {
     if (typeof Sfx !== 'undefined') Sfx.play(prof.unarmed ? 'swing_unarmed' : ({ arrow: 'bow_shot', bolt: 'crossbow_shot', sling_bullet: 'sling_shot' }[prof.ammoType] || 'swing_melee'));
     let killed = false, wear = null, ammoLeft = null;
     if (prof.ammoType) ammoLeft = PartyInventory.spendAmmo(memberIndex, prof.ammoType).left;   // o disparo gasta a munição, acertando ou não
+    let smite = null;
+    if (res.hit && typeof PaladinPowers !== 'undefined') smite = PaladinPowers.consume(memberIndex, prof, type, rng);   // Punição Divina preparada: dano radiante extra
+    const damage = res.damage + (smite ? smite.damage : 0);
     if (res.hit) {
-      const r = Enemies.damage(target, res.damage);
+      const r = Enemies.damage(target, damage);
       killed = r.killed;
       if (prof.weapon) wear = PartyInventory.wearWeapon(memberIndex, prof.handId, 1);
     }
@@ -93,15 +96,17 @@ const Combat = (function () {
     if (typeof CombatFx !== 'undefined') {
       const at = target.screen || { x: 0.5, y: 0.5 };
       CombatFx.play(res.hit ? 'blood' : 'wind', { from: 'party', ox: at.x, oy: at.y });
+      if (smite) CombatFx.play('holy', { from: 'party', targets: [at], ox: at.x, oy: at.y });
     }
 
     // o resultado em palavras
     if (res.hit) {
-      const sev = CombatRules.severity(res.damage, type.hp);
+      const sev = CombatRules.severity(damage, type.hp);
       let msg = I18n.t(res.crit ? 'combat.hit.crit' : 'combat.hit', p);
       if (!killed) msg += ' ' + I18n.t('combat.wound.' + sev, p);
       else msg += ' ' + I18n.t('combat.kill', p);
       if (res.affinity) msg += ' ' + I18n.t('combat.affinity.' + res.affinity, p);
+      if (smite) msg += ' ' + I18n.t('power.smite.hit', p);
       toast(msg, killed ? 'success' : 'info');
     } else {
       toast(I18n.t(res.fumble ? 'combat.miss.fumble' : 'combat.miss', p), 'info');
@@ -111,7 +116,7 @@ const Combat = (function () {
     if (wear && wear.broken) { if (typeof Sfx !== 'undefined') Sfx.play('weapon_break'); toast(I18n.t('combat.weapon.broke', p), 'danger'); }
     else if (wear && wear.low) toast(I18n.t('combat.weapon.low', p), 'warn');
 
-    const result = { ok: true, hit: res.hit, crit: res.crit, fumble: res.fumble, killed, damage: res.damage, enemyId: target.id, weaponBroken: Boolean(wear && wear.broken), ammoLeft };
+    const result = { ok: true, hit: res.hit, crit: res.crit, fumble: res.fumble, killed, damage, smite: Boolean(smite), enemyId: target.id, weaponBroken: Boolean(wear && wear.broken), ammoLeft };
     for (const fn of listeners) fn(memberIndex, result);
     if (turnBased) Turns.actionDone(memberIndex);                 // atacar gasta o turno
     if (typeof renderFirstPerson === 'function') renderFirstPerson();
@@ -225,7 +230,7 @@ const Combat = (function () {
     const mod = member.derived.abilities[member.derived.spellcasting.ability].mod;
     const amount = Math.min(room, Math.max(1, PartyInventory.rollDice(spell.dice, o.rng) + mod));
     prog.hp += amount;
-    const cured = typeof Poison !== 'undefined' ? Poison.cure(targetIndex, 'cleric') : false;
+    const cured = typeof Poison !== 'undefined' ? Poison.cure(targetIndex, spell.id === 'lay_on_hands' ? 'paladin' : 'cleric') : false;
     if (typeof PartyHud !== 'undefined' && PartyHud.sparkle) PartyHud.sparkle(targetIndex);      // estrelinhas no cartão de quem foi curado
     PartyState.touch();
     if (typeof Sfx !== 'undefined') Sfx.play('spell_heal');

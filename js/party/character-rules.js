@@ -15,7 +15,6 @@ const CharacterRules = (function () {
   // Somente as habilidades úteis em uma masmorra (as sociais ficam de fora).
   const SKILLS = {
     athletics:       { name: 'Atletismo',       ability: 'str' },
-    acrobatics:      { name: 'Acrobacia',       ability: 'dex' },
     stealth:         { name: 'Furtividade',     ability: 'dex' },
     sleight_of_hand: { name: 'Prestidigitação', ability: 'dex' },
     perception:      { name: 'Percepção',       ability: 'wis' },
@@ -77,7 +76,7 @@ const CharacterRules = (function () {
     fighter: {
       name: 'Guerreiro', hitDie: 10, saves: ['str', 'con'],
       armor: ['light', 'medium', 'heavy', 'shield'], weapons: ['simple', 'martial'], tools: [],
-      skillChoices: { count: 2, list: ['acrobatics', 'athletics', 'perception'] },
+      skillChoices: { count: 2, list: ['athletics', 'perception'] },
       spellcasting: null,
       features: {
         1: [FIGHTING_STYLE, { id: 'second_wind', name: 'Retomar o Fôlego', desc: 'Uma vez por descanso, recupera Vida (1d10 + nível) como ação rápida.' }],
@@ -90,7 +89,7 @@ const CharacterRules = (function () {
     rogue: {
       name: 'Ladino', hitDie: 8, saves: ['dex', 'int'],
       armor: ['light'], weapons: ['simple', 'hand_crossbow', 'longsword', 'rapier', 'shortsword'], tools: ['thieves_tools'],
-      skillChoices: { count: 4, list: ['acrobatics', 'athletics', 'investigation', 'perception', 'sleight_of_hand', 'stealth'] },
+      skillChoices: { count: 4, list: ['athletics', 'investigation', 'perception', 'sleight_of_hand', 'stealth'] },
       spellcasting: null,
       features: {
         1: [
@@ -134,10 +133,10 @@ const CharacterRules = (function () {
       spellcasting: { ability: 'cha', type: 'half', startLevel: 2, mode: 'prepared_half_level_plus_mod' },
       features: {
         1: [
-          { id: 'divine_sense', name: 'Sentido Divino', desc: 'Detecta celestiais, ínferos e mortos-vivos próximos.' },
-          { id: 'lay_on_hands', name: 'Mãos Consagradas', desc: 'Reserva de cura (5 × nível pontos de Vida) para curar por toque.' }
+          { id: 'divine_sense', name: 'Sentido Divino', desc: 'Sente mortos-vivos por perto, sem vê-los (poder Sentido Divino; gasta Fadiga).' },
+          { id: 'lay_on_hands', name: 'Mãos Consagradas', desc: 'Cura um aliado por toque e cessa o veneno (poder Mãos Consagradas; gasta Fadiga).' }
         ],
-        2: [FIGHTING_STYLE, { id: 'divine_smite', name: 'Punição Divina', desc: 'Gasta um espaço de magia para causar dano radiante extra ao acertar.' }],
+        2: [FIGHTING_STYLE, { id: 'divine_smite', name: 'Punição Divina', desc: 'Prepara o próximo golpe para causar dano radiante extra ao acertar (poder Punição Divina; gasta Fadiga).' }],
         3: [
           { id: 'divine_health', name: 'Saúde Divina', desc: 'Imune a doenças.' },
           { id: 'sacred_oath', name: 'Juramento Sagrado (Devoção)', desc: 'Arma Sagrada e Expulsar os Ímpios.' }

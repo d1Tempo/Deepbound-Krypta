@@ -255,7 +255,7 @@ const PartyInventory = (function () {
   // ou { ok:true, result } com o efeito já aplicado. O leitor é o dono da bolsa.
   // TESTE DE CONJURAÇÃO das magias fora de combate (Curar Ferimentos, Pergaminhos de Cura, Vigor e Detectar o Oculto): d20 + bônus de ataque de
   // magia do conjurador (proficiência + atributo de conjuração) contra a CD da magia. Valores em proposta. Falhar com pergaminho gasta o pergaminho.
-  const CAST_DC = { cure_wounds: 8, restore_vigor: 9, detect_hidden: 12 };
+  const CAST_DC = { lay_on_hands: 2, cure_wounds: 8, restore_vigor: 9, detect_hidden: 12 };
   const FUMBLE_FP = 3;            // 1 natural no teste de conjuração: a magia sai pela culatra e drena a Fadiga do conjurador
   let forcedCastD20 = null;       // só para testes: fixa o d20 do teste
   function castCheck(member, spellId, rng) {

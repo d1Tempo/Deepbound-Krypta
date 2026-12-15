@@ -1057,3 +1057,6 @@ body.player-gui .workspace {
 .recruit-btn.join { border-color: #8a7b2d; background: #2c2508; }
 .recruit-btn:hover:not([disabled]), .recruit-btn:focus-visible { background: #4a3d12; color: #fff; }
 .recruit-btn[disabled] { opacity: 0.4; cursor: default; }
+
+/* Punição Divina preparada */
+.party-spell-option.armed { border-color: #f2d98a; box-shadow: 0 0 8px rgba(255, 214, 90, 0.7); color: #fff3c4; }

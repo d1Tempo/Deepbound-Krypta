@@ -202,7 +202,7 @@ rejects('atributo 2', r => { r.base.abilities.dex = 2; });
 rejects('atributo fracionário', r => { r.base.abilities.con = 12.5; });
 rejects('atributo ausente', r => { delete r.base.abilities.wis; });
 rejects('soma de atributos acima do orçamento', r => { for (const a of Object.keys(r.base.abilities)) r.base.abilities[a] = 14; });
-rejects('habilidades demais', r => { r.base.skillProficiencies = ['athletics', 'perception', 'acrobatics']; });
+rejects('habilidades demais', r => { r.base.skillProficiencies = ['athletics', 'perception', 'stealth']; });
 rejects('habilidades de menos', r => { r.base.skillProficiencies = ['athletics']; });
 rejects('habilidade fora da classe', r => { r.base.skillProficiencies = ['athletics', 'arcana']; });
 rejects('habilidade repetida', r => { r.base.skillProficiencies = ['athletics', 'athletics']; });
