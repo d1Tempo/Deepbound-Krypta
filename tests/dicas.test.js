@@ -119,6 +119,14 @@ const hint = i => { PartyState.select(i); return BattleHints.forMember(i); };   
   BattleHints.setEnabled(true);
   check('dicas religadas voltam', BattleHints.isEnabled() === true);
 
+  // o ⚔ usa o custo real do golpe: arco (duas mãos) custa 2 de Fadiga, então a reserva baixa a nota quando a Fadiga está no fim
+  await fresh(0);
+  spawn('goblin', 5, 9);
+  const atk = i => { const o = BattleHints.options(i).find(x => x.type === 'attack'); return o ? o.score : null; };
+  prog(2).fp = 10; const rich = atk(2);
+  prog(2).fp = 2; const poor = atk(2);
+  check('arco (duas mãos, custo 2): com a Fadiga no fim a nota do ⚔ cai (reserva)', rich !== null && poor !== null && Math.abs(poor / rich - 0.6) < 0.02, rich + ' ' + poor);
+
   console.log(`Testes das dicas de batalha aprovados: ${passed} | falhas: ${failures.length}`);
   if (failures.length) { console.log('\nFALHAS:'); for (const f of failures) console.log(' - ' + f); process.exit(1); }
 })();

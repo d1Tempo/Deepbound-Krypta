@@ -89,7 +89,7 @@ const BattleHints = (function () {
         const w = worth(exp, e);
         if (!best || w.value > best.value) best = { value: w.value, kills: w.kills, targetId: e.id };
       }
-      if (best) out.push({ type: 'attack', id: 'attack', score: best.value * costFactor(member, 1), kills: best.kills, targetId: best.targetId });
+      if (best) out.push({ type: 'attack', id: 'attack', score: best.value * costFactor(member, typeof PartyFatigue !== 'undefined' ? PartyFatigue.attackCost(prof.weapon) : 1), kills: best.kills, targetId: best.targetId });   // o custo real do golpe (2 com arma pesada ou de duas mãos)
       // Punição Divina ainda por preparar: o golpe com a luz extra (arma corpo a corpo, e Fadiga para o custo)
       const smite = SpellCatalog.get('divine_smite');
       if (best && knowsSmite && !armed && !prof.ranged && !prof.unarmed && fatigueOf(member) >= smite.cost) {
