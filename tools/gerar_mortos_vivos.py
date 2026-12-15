@@ -44,11 +44,10 @@ def zombie(bob=0, sway=0, jaw=0.0, lunge=0.0):
 def ghoul(bob=0, sway=0, jaw=0.0, lunge=0.0):
     return humanoid((150, 150, 158, 255), (104, 104, 114, 255), (70, 60, 70, 255), (46, 40, 48, 255), (250, 210, 60, 255), bob, sway, jaw, lunge, claws=True, hunch=3)
 
-def shadow(bob=0, sway=0, jaw=0.0, lunge=0.0):
+def shadow(bob=0, sway=0, jaw=0.0, lunge=0.0, body=(44, 40, 74, 235), body_d=(26, 22, 48, 235), eye=(150, 255, 240, 255)):
     """vulto escuro e translúcido: cabeça encapuzada, olhos brilhantes e uma cauda de fumaça no lugar das pernas"""
     im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     cx = 24 + sway; hy = 12 + bob + int(lunge * 3)
-    body, body_d = (44, 40, 74, 235), (26, 22, 48, 235)
     d.polygon([(cx - 11, 22 + bob), (cx + 11, 22 + bob), (cx + 9, 36), (cx + 4, 47), (cx + 1, 41), (cx - 3, 47), (cx - 7, 38)], fill=body)
     d.polygon([(cx - 6, 26 + bob), (cx + 6, 26 + bob), (cx + 4, 38), (cx - 4, 38)], fill=body_d)
     reach = int(lunge * 6)
@@ -58,10 +57,23 @@ def shadow(bob=0, sway=0, jaw=0.0, lunge=0.0):
     d.ellipse([cx - 8, hy - 8, cx + 8, hy + 9], fill=body)                                                             # capuz
     d.ellipse([cx - 5, hy - 4, cx + 5, hy + 7], fill=(10, 8, 20, 245))
     for sx in (-1, 1):
-        d.rectangle([cx + sx * 3 - 1, hy, cx + sx * 3 + 1, hy + 1], fill=(150, 255, 240, 255))
-    if jaw > 0.4: d.rectangle([cx - 2, hy + 4, cx + 2, hy + 4 + int(jaw * 2)], fill=(150, 255, 240, 255))
+        d.rectangle([cx + sx * 3 - 1, hy, cx + sx * 3 + 1, hy + 1], fill=eye)
+    if jaw > 0.4: d.rectangle([cx - 2, hy + 4, cx + 2, hy + 4 + int(jaw * 2)], fill=eye)
     return outline(im, (10, 8, 22, 255))
 
+def ogre(bob=0, sway=0, jaw=0.0, lunge=0.0):
+    return humanoid((176, 146, 92, 255), (130, 104, 64, 255), (96, 70, 44, 255), (66, 48, 30, 255), (230, 70, 50, 255), bob, sway, jaw, lunge, hunch=2)
+
+def mummy(bob=0, sway=0, jaw=0.0, lunge=0.0):
+    return humanoid((206, 192, 156, 255), (160, 146, 112, 255), (190, 176, 140, 255), (140, 126, 96, 255), (255, 150, 40, 255), bob, sway, jaw, lunge, hunch=1)
+
+def wight(bob=0, sway=0, jaw=0.0, lunge=0.0):
+    return humanoid((130, 150, 142, 255), (90, 108, 102, 255), (46, 54, 66, 255), (28, 34, 44, 255), (255, 70, 70, 255), bob, sway, jaw, lunge, hunch=0)
+
+def wraith(bob=0, sway=0, jaw=0.0, lunge=0.0):
+    return shadow(bob, sway, jaw, lunge, body=(96, 136, 160, 215), body_d=(54, 84, 106, 215), eye=(255, 255, 255, 255))
+
 if __name__ == '__main__':
+    make('ogre', ogre); make('mummy', mummy); make('wight', wight); make('wraith', wraith)
     make('zombie', zombie); make('ghoul', ghoul); make('shadow', shadow)
-    print('Sprites do zumbi, do carniçal e da sombra gerados em assets/enemies/')
+    print('Sprites dos mortos-vivos e dos monstros fundos gerados em assets/enemies/')

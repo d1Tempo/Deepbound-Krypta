@@ -49,7 +49,16 @@ const SpawnTable = (function () {
       size: { room: [2, 3], ambush: [2, 3] } },
     // Sombra: 1 ou 2, do mapa 5 (só se luta bem contra ela com magia ou poder radiante).
     { id: 'shadow', kind: 'pack', type: 'shadow', weight: 2, minMap: 5, places: ['room', 'dead_end', 'ambush'],
-      size: { room: [1, 2], dead_end: [1, 1], ambush: [1, 2] } }
+      size: { room: [1, 2], dead_end: [1, 1], ambush: [1, 2] } },
+    // SEGUNDA LEVA (masmorras fundas): Ogro sozinho (ocupa a casa inteira), do mapa 6; Múmia, do mapa 7; Espectro (drena Vida máxima), do mapa 8; Aparição (2 ações), do mapa 9.
+    { id: 'ogre', kind: 'pack', type: 'ogre', weight: 2, minMap: 6, places: ['room', 'dead_end', 'ambush'],
+      size: { room: [1, 1], dead_end: [1, 1], ambush: [1, 1] } },
+    { id: 'mummy', kind: 'pack', type: 'mummy', weight: 2, minMap: 7, places: ['room', 'dead_end', 'ambush'],
+      size: { room: [1, 2], dead_end: [1, 1], ambush: [1, 2] } },
+    { id: 'wraith', kind: 'pack', type: 'wraith', weight: 2, minMap: 8, places: ['room', 'ambush'],
+      size: { room: [1, 2], ambush: [1, 2] } },
+    { id: 'wight', kind: 'pack', type: 'wight', weight: 2, minMap: 9, places: ['room', 'dead_end', 'ambush'],
+      size: { room: [1, 2], dead_end: [1, 1], ambush: [1, 1] } }
   ];
 
   function pickWeighted(list, rng) {

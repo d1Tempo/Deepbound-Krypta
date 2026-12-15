@@ -305,6 +305,17 @@ const Turns = (function () {
     if (typeof Sfx !== 'undefined') { if (crit) Sfx.play('impact_crit'); if (prog.hp === 0) Sfx.play('party_fall'); }
     if (prog.hp === 0) toast(I18n.t('combat.fallen', p), 'danger');     // cai (fica no slot, escurecido); morre de vez no fim da batalha (DeathScene)
   }
+  // Dreno de vida (espectro, aparição): o golpe que acerta tira Vida MÁXIMA (metade do dano, ao menos 1) até o próximo descanso completo.
+  function lifeDrain(index, amount) {
+    const m = PartyState.getMember(index);
+    if (!m) return;
+    const prog = m.character.progress;
+    prog.maxHpLoss = (prog.maxHpLoss || 0) + Math.max(1, Math.ceil(amount / 2));
+    PartyState.touch();
+    if (prog.hp > m.derived.maxHp) prog.hp = m.derived.maxHp;
+    PartyState.touch();
+    toast(I18n.tg('enemy.lifeDrain', m.character.identity.gender, { name: nameOf(m) }), 'warn');
+  }
   // Tática de matilha: o inimigo com packTactics tem vantagem quando há outro inimigo vivo na luta.
   function packTacticsApplies(e, type) { return Boolean(type.packTactics) && foes().some(o => o !== e); }
   // Um inimigo que chega no meio da luta (chamado pelo chefe): entra já engajado, logo depois de quem está agindo.
@@ -364,6 +375,7 @@ const Turns = (function () {
         hurt(target.index, amount, crit, type.name);
         if (venom) Poison.apply(target.index);
         else if (resisted) toast(I18n.tg('poison.resisted', target.member.character.identity.gender, { name: nameOf(target.member) }), 'info');
+        if (type.lifeDrain) lifeDrain(target.index, amount);                // o toque drena a Vida máxima até o descanso
         if (type.drain && typeof PartyFatigue !== 'undefined' && PartyFatigue.drain(target.index, type.drain.fatigue) > 0) toast(I18n.t('enemy.drain', p), 'warn');   // o toque da sombra suga a Fadiga
         if (paralyzes && typeof Paralysis !== 'undefined') Paralysis.apply(target.index, type.paralyze.turns);
         else if (paralysisResisted) toast(I18n.tg('paralysis.resisted', target.member.character.identity.gender, { name: nameOf(target.member) }), 'info');

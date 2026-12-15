@@ -141,7 +141,7 @@ const CharacterSchema = (function () {
   }
 
   function validateProgress(raw, errors) {
-    const progress = { hp: null, fp: null, hands: { right: null, left: null }, equipment: {}, inventory: [], stats: {}, poison: false, level: null, xp: 0 };
+    const progress = { hp: null, fp: null, hands: { right: null, left: null }, equipment: {}, inventory: [], stats: {}, poison: false, level: null, xp: 0, maxHpLoss: 0 };
     for (const s of EquipmentRules.BODY_SLOTS) progress.equipment[s] = null;
     for (const k of STAT_KEYS) progress.stats[k] = 0;
     if (raw === undefined || raw === null) return progress;
@@ -160,6 +160,10 @@ const CharacterSchema = (function () {
     if (raw.xp !== undefined && raw.xp !== null) {
       if (!isInt(raw.xp) || raw.xp < 0 || raw.xp > 1e9) errors.push('progress.xp: inteiro de 0 a 1e9');
       else progress.xp = raw.xp;
+    }
+    if (raw.maxHpLoss !== undefined && raw.maxHpLoss !== null) {      // Vida máxima perdida para o dreno de vida (espectro, aparição) até o próximo descanso
+      if (!isInt(raw.maxHpLoss) || raw.maxHpLoss < 0 || raw.maxHpLoss > 9999) errors.push('progress.maxHpLoss: inteiro de 0 a 9999');
+      else progress.maxHpLoss = raw.maxHpLoss;
     }
     if (raw.poison !== undefined && raw.poison !== null) {
       if (typeof raw.poison !== 'boolean') errors.push('progress.poison: verdadeiro ou falso');

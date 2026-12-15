@@ -322,7 +322,7 @@ const CharacterRules = (function () {
       level,
       proficiencyBonus: pb,
       abilities,
-      maxHp: maxHp(id.class, level, scores.con, subrace.hpPerLevel),
+      maxHp: Math.max(1, maxHp(id.class, level, scores.con, subrace.hpPerLevel) - ((character.progress && character.progress.maxHpLoss) || 0)),   // o dreno de vida (espectro, aparição) tira Vida máxima até o descanso
       maxFp: maxFatigue(scores.con, level),
       armorClass,
       initiative: mods.dex,

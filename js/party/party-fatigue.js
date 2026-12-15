@@ -189,6 +189,8 @@ const PartyFatigue = (function () {
       watchesDone++;
     }
     if (!ambush) {
+      present.forEach(({ m }) => { m.character.progress.maxHpLoss = 0; });     // o descanso devolve a Vida máxima drenada (antes de recuperar a Vida)
+      PartyState.touch();
       present.forEach(({ m, i }) => {
         const prog = m.character.progress;
         if (solo) {

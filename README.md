@@ -575,6 +575,13 @@ Primeira leva da Legião do Submundo (`docs/plano_inimigos_chefes_historia.md`),
 - **Sombra** (CA 12, 16 de Vida): resiste a corte, perfuração e pancada (armas comuns) e é vulnerável a radiante; o toque **suga 2 de Fadiga** (o recurso único do jogo, sem reserva nova).
 Teste: `tests/mortos-vivos.test.js`.
 
+### Segunda leva (masmorras fundas)
+- **Ogro** (a partir do mapa 6): sozinho, ocupa a casa inteira, bate muito forte.
+- **Múmia** (mapa 7): morto-vivo que paraliza com o olhar; queima fácil (vulnerável a fogo).
+- **Espectro** (mapa 8): resiste a armas comuns, vulnerável a radiante; cada golpe que acerta **drena a Vida máxima** do alvo (`progress.maxHpLoss`) até o próximo descanso completo (descansar sem emboscada devolve tudo).
+- **Aparição** (mapa 9): 2 ações por turno e também drena a Vida máxima.
+- Arte provisória (`tools/gerar_mortos_vivos.py`, prompts em `docs/arte_mortos_vivos.md`); sons reaproveitados. Teste: `node tests/segunda-leva.test.js`.
+
 ## Configurações (botão ⚙)
 
 O ⚙ no canto do painel da Equipe abre: **Dicas de batalha** (ligadas por padrão), **Som** (liga e desliga, como a tecla M) e os **volumes** geral, da música e dos efeitos. Com a janela aberta o teclado do jogo fica parado e o relógio do turno para. Código em `js/ui/settings.js`.

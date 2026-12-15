@@ -66,6 +66,28 @@ const EnemyCatalog = (function () {
       idle:   { file: 'assets/enemies/giant_spider_idle.png',   frames: 10, fps: 8, loop: true },
       attack: { file: 'assets/enemies/giant_spider_attack.png', frames: 10, fps: 15, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/giant_spider_death.png',  frames: 10, fps: 11, loop: false } },
+    // SEGUNDA LEVA de inimigos fortes (masmorras fundas). Arte provisória (tools/gerar_mortos_vivos.py); sons: reaproveitam os de outros inimigos (campo "sound").
+    // Ogro: ocupa a casa inteira, bate forte. Múmia: o olhar paralisa e queima fácil. Espectro e Aparição: o toque drena a Vida MÁXIMA (lifeDrain) até o descanso.
+    { id: 'ogre', xp: 450, name: 'Ogro', ac: 11, hp: 59, attackBonus: 6, damage: '2d8', damageBonus: 4, dex: 8, coins: [8, 16], scale: 1.45, size: 4, ground: 0.94, sound: 'zombie',
+      figure: { w: 0.7, h: 0.8 }, resistant: [], vulnerable: [],
+      idle:   { file: 'assets/enemies/ogre_idle.png',   frames: 10, fps: 6, loop: true },
+      attack: { file: 'assets/enemies/ogre_attack.png', frames: 10, fps: 12, loop: false, impact: 4 },
+      death:  { file: 'assets/enemies/ogre_death.png',  frames: 10, fps: 10, loop: false } },
+    { id: 'mummy', xp: 450, name: 'Múmia', ac: 11, hp: 58, attackBonus: 5, damage: '2d6', damageBonus: 3, dex: 8, wis: 8, coins: [4, 10], scale: 1.2, ground: 0.94, sound: 'zombie',
+      paralyze: { dc: 11, turns: 1 }, undead: true, immuneStatus: ['asleep'], vulnerable: ['fire'], resistant: ['necrotic'],
+      idle:   { file: 'assets/enemies/mummy_idle.png',   frames: 10, fps: 6, loop: true },
+      attack: { file: 'assets/enemies/mummy_attack.png', frames: 10, fps: 12, loop: false, impact: 4 },
+      death:  { file: 'assets/enemies/mummy_death.png',  frames: 10, fps: 10, loop: false } },
+    { id: 'wraith', xp: 450, name: 'Espectro', ac: 13, hp: 36, attackBonus: 6, damage: '2d6', damageBonus: 2, dex: 16, coins: [0, 0], scale: 1.15, ground: 0.95, sound: 'shadow',
+      lifeDrain: true, undead: true, immuneStatus: ['asleep'], vulnerable: ['radiant'], resistant: ['slashing', 'piercing', 'bludgeoning', 'necrotic'],
+      idle:   { file: 'assets/enemies/wraith_idle.png',   frames: 10, fps: 8, loop: true },
+      attack: { file: 'assets/enemies/wraith_attack.png', frames: 10, fps: 15, loop: false, impact: 4 },
+      death:  { file: 'assets/enemies/wraith_death.png',  frames: 10, fps: 11, loop: false } },
+    { id: 'wight', xp: 450, name: 'Aparição', ac: 14, hp: 45, attackBonus: 6, damage: '1d8', damageBonus: 3, dex: 14, coins: [6, 14], scale: 1.2, ground: 0.94, sound: 'skeleton',
+      actions: 2, lifeDrain: true, undead: true, immuneStatus: ['asleep'], vulnerable: ['radiant'], resistant: ['necrotic'],
+      idle:   { file: 'assets/enemies/wight_idle.png',   frames: 10, fps: 7, loop: true },
+      attack: { file: 'assets/enemies/wight_attack.png', frames: 10, fps: 13, loop: false, impact: 4 },
+      death:  { file: 'assets/enemies/wight_death.png',  frames: 10, fps: 11, loop: false } },
     // CHEFES (js/combat/bosses.js): um a cada 5 masmorras, na sala do fim; a saída só abre quando caem. Ocupam a casa inteira. Três, do mais fraco ao mais forte.
     // "actions": ações por turno. "phase": ao chegar à metade da Vida mudam (rage = mais dano; summon = chama sombras). "ranged": acerta também a fileira de trás.
     // "heal": se cura ao ficar abaixo da metade (dice + bonus, "times" vezes). "ward": escudo mágico que absorve dano (amount), renovado de tempos em tempos.
