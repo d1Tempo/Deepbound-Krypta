@@ -58,11 +58,11 @@ const hp0 = i => prog(i).hp;
   await fresh();
   // ---------- qual chefe, onde e quão forte
   eq('só os mapas 5, 10, 15... têm chefe', [1, 4, 5, 9, 10, 15].map(n => Bosses.isBossMap(n)), [false, false, true, false, true, true]);
-  eq('5 Clérigo, 10 General, 15 Arquimago, 20 Clérigo de novo', [5, 10, 15, 20].map(n => Bosses.pick(n).id), ['clerigo_sombrio', 'general_espectral', 'arquimago_espectral', 'clerigo_sombrio']);
+  eq('5 Clérigo, 10 General, 15 Feiticeira, 20 Clérigo de novo', [5, 10, 15, 20].map(n => Bosses.pick(n).id), ['clerigo_sombrio', 'general_espectral', 'feiticeira_dos_mortos', 'clerigo_sombrio']);
   eq('voltas: 5, 10 e 15 são a primeira; 20, 25 e 30 a segunda; 35 a terceira', [5, 10, 15, 20, 25, 30, 35].map(n => Bosses.pick(n).returns), [0, 0, 0, 1, 1, 1, 2]);
   eq('cada volta soma Vida e dano', [Bosses.strength(0), Bosses.strength(2)], [{ hpBonus: 0, dmgBonus: 0 }, { hpBonus: 30, dmgBonus: 2 }]);
   check('mapa sem chefe não tem chefe', Bosses.pick(7) === null);
-  const Cl = EnemyCatalog.get('clerigo_sombrio'), Gn = EnemyCatalog.get('general_espectral'), Ar = EnemyCatalog.get('arquimago_espectral');
+  const Cl = EnemyCatalog.get('clerigo_sombrio'), Gn = EnemyCatalog.get('general_espectral'), Ar = EnemyCatalog.get('feiticeira_dos_mortos');
   check('os três ocupam a casa inteira, são chefes e crescem em Vida, XP e força', [Cl, Gn, Ar].every(t => t.size === 4 && t.boss) && Cl.xp < Gn.xp && Gn.xp < Ar.xp && Cl.hp < Gn.hp);
   check('clérigo se cura; general: 2 ações; arquimago: alcança a fileira de trás, escudo e explosão', Cl.heal && Gn.actions === 2 && Ar.ranged && Ar.ward && Ar.blast);
 

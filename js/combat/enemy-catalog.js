@@ -80,7 +80,7 @@ const EnemyCatalog = (function () {
       idle:   { file: 'assets/enemies/skeleton_idle.png',   frames: 10, fps: 7, loop: true },
       attack: { file: 'assets/enemies/skeleton_attack.png', frames: 10, fps: 13, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/skeleton_death.png',  frames: 10, fps: 11, loop: false } },
-    { id: 'arquimago_espectral', boss: true, sound: 'shadow', xp: 1000, name: 'Arquimago Espectral', ac: 14, hp: 55, attackBonus: 7, damage: '2d10', damageBonus: 0, dex: 14, coins: [40, 70], scale: 1.6, size: 4, ground: 0.95,
+    { id: 'feiticeira_dos_mortos', boss: true, sound: 'shadow', xp: 1000, name: 'Feiticeira dos Mortos', ac: 14, hp: 55, attackBonus: 7, damage: '2d10', damageBonus: 0, dex: 14, coins: [40, 70], scale: 1.6, size: 4, ground: 0.95,
       figure: { w: 0.6, h: 0.8 }, actions: 1, ranged: true, ward: { amount: 14 }, blast: { every: 3, dice: '2d6' }, phase: { summon: 'shadow' }, paralyze: { dc: 13, turns: 1 },
       undead: true, immuneStatus: ['asleep'], vulnerable: ['radiant'], resistant: ['necrotic'],
       idle:   { file: 'assets/enemies/shadow_idle.png',   frames: 10, fps: 8, loop: true },

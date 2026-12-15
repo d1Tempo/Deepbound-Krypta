@@ -2,7 +2,7 @@
 """
 tools/gerar_cenas_chefes.py
 Gera a arte PROVISÓRIA das cenas dos chefes (640 x 400): assets/ui/boss_<id>.png (a chegada) e assets/ui/boss_<id>_fall.png (a queda), para
-clerigo_sombrio, general_espectral e arquimago_espectral: uma câmara escura com a silhueta do chefe. O alto da imagem fica escuro (o jogo escreve o título e as falas).
+clerigo_sombrio, general_espectral e feiticeira_dos_mortos: uma câmara escura com a silhueta do chefe. O alto da imagem fica escuro (o jogo escreve o título e as falas).
 Para trocar pela sua arte: docs/arte_chefes.md.   Uso:  python3 tools/gerar_cenas_chefes.py
 """
 from PIL import Image, ImageDraw, ImageFilter
@@ -45,17 +45,18 @@ def figure(kind, alpha):
         d.rectangle([cx - 24, 84, cx + 24, 150], fill=body); d.polygon([(cx - 6, 60), (cx + 6, 60), (cx + 10, 90), (cx - 10, 90)], fill=body)
         d.polygon([(cx + 88, 392), (cx + 96, 60), (cx + 104, 392)], fill=(60, 70, 90, a)); d.rectangle([cx + 74, 230, cx + 118, 240], fill=(60, 70, 90, a))
         eyes = (110, 170, 255)
-    else:                                     # arquimago: chapéu pontudo, túnica, cajado com orbe
-        d.polygon([(cx - 80, 392), (cx - 34, 160), (cx + 34, 160), (cx + 80, 392)], fill=body)
-        d.polygon([(cx - 46, 120), (cx, 20), (cx + 46, 120)], fill=body); d.ellipse([cx - 58, 108, cx + 58, 132], fill=body)
-        d.ellipse([cx - 28, 118, cx + 28, 176], fill=body)
+    else:                                     # feiticeira: capuz com cabelos longos, vestido esvoaçante, cajado com orbe
+        d.polygon([(cx - 90, 392), (cx - 30, 160), (cx + 30, 160), (cx + 90, 392)], fill=body)
+        d.polygon([(cx - 40, 112), (cx, 78), (cx + 40, 112), (cx + 62, 300), (cx - 62, 300)], fill=body)   # capuz e cabelos longos
+        d.ellipse([cx - 28, 110, cx + 28, 176], fill=body)
+        d.polygon([(cx - 20, 92), (cx, 56), (cx + 20, 92)], fill=body); d.polygon([(cx - 26, 84), (cx - 12, 72), (cx - 6, 92)], fill=body); d.polygon([(cx + 26, 84), (cx + 12, 72), (cx + 6, 92)], fill=body)   # coroa de espinhos
         d.line([(cx + 100, 392), (cx + 100, 120)], fill=(40, 30, 50, a), width=6)
         eyes = (200, 120, 255)
     ex = [(cx - 12, 150 if kind != 'general_espectral' else 112), (cx + 12, 150 if kind != 'general_espectral' else 112)]
     return f, ex, eyes
 
 def scene(kind, fall):
-    tint = {'clerigo_sombrio': (0, 40, 10), 'general_espectral': (10, 20, 60), 'arquimago_espectral': (40, 0, 60)}[kind]
+    tint = {'clerigo_sombrio': (0, 40, 10), 'general_espectral': (10, 20, 60), 'feiticeira_dos_mortos': (40, 0, 60)}[kind]
     img = room(hash(kind) & 0xffff, tint)
     f, ex, eyes = figure(kind, 90 if fall else 255)
     if fall:
@@ -64,7 +65,7 @@ def scene(kind, fall):
     img = Image.alpha_composite(img, f)
     col = eyes + (255,)
     if not fall: img = glow(img, ex, col, 9)
-    if kind == 'arquimago_espectral': img = glow(img, [(W // 2 + 100, 110)], (190, 110, 255, 255) if not fall else (190, 110, 255, 90), 16)
+    if kind == 'feiticeira_dos_mortos': img = glow(img, [(W // 2 + 100, 110)], (190, 110, 255, 255) if not fall else (190, 110, 255, 90), 16)
     if kind == 'clerigo_sombrio': img = glow(img, [(W // 2 + 90, 158)], (80, 255, 120, 200 if not fall else 60), 18)
     d = ImageDraw.Draw(img)
     if fall:                                   # o corpo se desfaz em fagulhas que sobem
@@ -78,5 +79,5 @@ def scene(kind, fall):
     name = 'boss_%s%s.png' % (kind, '_fall' if fall else '')
     img.save(os.path.join(OUT, name)); print('gerado', name)
 
-for k in ('clerigo_sombrio', 'general_espectral', 'arquimago_espectral'):
+for k in ('clerigo_sombrio', 'general_espectral', 'feiticeira_dos_mortos'):
     scene(k, False); scene(k, True)

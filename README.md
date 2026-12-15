@@ -609,7 +609,7 @@ A cada 5 masmorras (5, 10, 15...) um chefe guarda a sala do fim, de frente para 
 
 - **Clérigo Sombrio** (masmorras 5, 20, 35...): se cura (2 vezes) ao ficar abaixo da metade da Vida.
 - **General Espectral** (10, 25, 40...): guerreiro muito forte, 2 ações por turno, resiste a armas cortantes e perfurantes (vulnerável a radiante), suga Fadiga; na metade da Vida entra em fúria (+dano).
-- **Arquimago Espectral** (15, 30, 45...): feitiços de ataque e de defesa: raio que alcança também a fileira de trás, escudo mágico que absorve dano, explosão que fere toda a equipe a cada 3 turnos, paralisia, e na metade da Vida chama duas sombras.
+- **Feiticeira dos Mortos** (15, 30, 45...): feitiços de ataque e de defesa: raio que alcança também a fileira de trás, escudo mágico que absorve dano, explosão que fere toda a equipe a cada 3 turnos, paralisia, e na metade da Vida chama duas sombras.
 - A cada volta do mesmo chefe: +15 de Vida e +1 de dano.
 - Ocupam a casa inteira (como a aranha). Ao cair, dão XP (400, 700 e 1000) e moedas (100 + 25 por masmorra).
 - Ao chegar e ao cair, uma **cena com arte** (`js/party/boss-scene.js`; arte em `docs/arte_chefes.md`); a luta espera enquanto a cena está aberta.

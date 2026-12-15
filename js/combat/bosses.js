@@ -4,7 +4,7 @@
  * Três chefes se alternam, do mais fraco ao mais forte, e cada volta deles é mais forte (mais Vida e dano):
  *   masmorras 5, 20, 35...  Clérigo Sombrio (se cura quando ferido);
  *   masmorras 10, 25, 40... General Espectral (guerreiro muito forte: 2 ações por turno, fúria na metade da Vida);
- *   masmorras 15, 30, 45... Arquimago Espectral (feitiços de ataque e de defesa: raio que alcança a fileira de trás, escudo mágico, explosão que fere todos, sombras chamadas).
+ *   masmorras 15, 30, 45... Feiticeira dos Mortos (feitiços de ataque e de defesa: raio que alcança a fileira de trás, escudo mágico, explosão que fere todos, sombras chamadas).
  * Ao chegar e ao cair, uma cena com arte (BossScene) conta o encontro.
  * O plano sai da semente do mapa (o mesmo mapa sempre tem o chefe no mesmo lugar) e é montado em loadMap, não no gerador de masmorras.
  * Depende de Enemies, EnemyCatalog, Rng, PartyInventory, I18n (tudo opcional na hora de avisar). Os textos estão em js/i18n/pt-BR.js (boss.*).
@@ -17,7 +17,7 @@ const Bosses = (function () {
 
   function isBossMap(mapIndex) { return mapIndex >= EVERY && mapIndex % EVERY === 0; }
   // Qual chefe e quantas vezes ele já voltou. n = mapa / 5: 1, 4, 7... clérigo; 2, 5, 8... general; 3, 6, 9... arquimago.
-  const CYCLE = ['clerigo_sombrio', 'general_espectral', 'arquimago_espectral'];
+  const CYCLE = ['clerigo_sombrio', 'general_espectral', 'feiticeira_dos_mortos'];
   function pick(mapIndex) {
     if (!isBossMap(mapIndex)) return null;
     const n = mapIndex / EVERY - 1;
