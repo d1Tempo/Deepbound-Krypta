@@ -137,13 +137,14 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
   if (dying !== null) return;
 
   // barra de vida: só quando está ferido ou é o alvo (sem números)
-  if (enemy.hp < type.hp || Enemies.getTarget() === enemy) {
+  const maxHp = enemy.maxHp || type.hp;
+  if (enemy.hp < maxHp || Enemies.getTarget() === enemy) {
     const bw = r.frameW * 0.34, bh = Math.max(3, r.frameH * 0.026), bx = r.cx - bw / 2, by = r.footY - figH - r.frameH * 0.09;
     fpCtx.save();
     fpCtx.fillStyle = 'rgba(8, 10, 14, 0.85)';
     fpCtx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-    fpCtx.fillStyle = enemy.hp / type.hp > 0.5 ? '#3fb950' : (enemy.hp / type.hp > 0.25 ? '#d29922' : '#f85149');
-    fpCtx.fillRect(bx, by, bw * Math.max(0, enemy.hp / type.hp), bh);
+    fpCtx.fillStyle = enemy.hp / maxHp > 0.5 ? '#3fb950' : (enemy.hp / maxHp > 0.25 ? '#d29922' : '#f85149');
+    fpCtx.fillRect(bx, by, bw * Math.max(0, enemy.hp / maxHp), bh);
     fpCtx.restore();
   }
 

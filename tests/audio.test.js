@@ -128,7 +128,7 @@ function fakeContext() {
   check('todo som do catálogo é usado em algum lugar do jogo', unusedCat.length === 0, unusedCat.join(','));
   // inimigos e magias
   const EC = new Function(read('js/i18n/i18n.js') + read('js/i18n/pt-BR.js') + read('js/combat/enemy-catalog.js') + 'return EnemyCatalog;')();
-  const missingEnemy = EC.all().flatMap(e => ['enemy_attack_', 'enemy_die_'].map(p => p + e.id)).filter(id => !SFX_CATALOG[id]);
+  const missingEnemy = EC.all().flatMap(e => ['enemy_attack_', 'enemy_die_'].map(p => p + (e.sound || e.id))).filter(id => !SFX_CATALOG[id]);
   check('todo inimigo tem som de ataque e de morte', missingEnemy.length === 0, missingEnemy.join(','));
   const SC = new Function(read('js/i18n/i18n.js') + read('js/i18n/pt-BR.js') + read('js/combat/spells.js') + 'return SpellCatalog;')();
   const missingSpell = SC.all().filter(s => !s.heal).map(s => 'spell_' + { arcane: 'arcane', fire: 'fire', ice: 'ice', lightning: 'lightning', holy: 'holy' }[s.element]).filter(id => !SFX_CATALOG[id]);

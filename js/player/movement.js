@@ -53,6 +53,7 @@ function tryMoveTo(targetX, targetY) {
     }
   }
 
+  if (dungeonMap[targetY][targetX] === TILE_SPECIAL_DOOR && typeof Bosses !== 'undefined' && Bosses.locked()) { Bosses.warnSealed(); return; }   // o chefe ainda guarda a saída
   if (!isBlockedForMove(targetX, targetY)) {
     const prevX = player.x;
     const prevY = player.y;

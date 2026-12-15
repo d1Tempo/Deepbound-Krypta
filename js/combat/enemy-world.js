@@ -38,7 +38,7 @@ const Enemies = (function () {
     if (type.size >= MAX_PER_CELL) { if (used.size > 0) return null; slot = 0; }       // o gigante precisa da casa inteira
     if (slot === undefined) { slot = 0; while (used.has(slot) && slot < MAX_PER_CELL) slot++; }
     if (!Number.isInteger(slot) || slot < 0 || slot >= MAX_PER_CELL || used.has(slot)) return null;   // casa cheia ou posição ocupada
-    const e = { id: 'enemy-' + (++counter), typeId, x, y, slot, hp: type.hp, state: 'idle', stateSince: clock(),
+    const e = { id: 'enemy-' + (++counter), typeId, x, y, slot, hp: type.hp + (o.hpBonus || 0), maxHp: type.hp + (o.hpBonus || 0), dmgBonus: o.dmgBonus || 0, state: 'idle', stateSince: clock(),
       phase: o.phase !== undefined ? o.phase : (counter * 0.37) % 1,   // fase própria: dois inimigos não balançam em uníssono
       outcome: null, fxFired: false, hurtSince: null, diedAt: null };
     list.push(e);
@@ -46,6 +46,8 @@ const Enemies = (function () {
     changed();
     return e;
   }
+  // Os chefes usam, por enquanto, os sons do esqueleto (general) e da sombra (feiticeira): type.sound.
+  function soundOf(e) { const t = EnemyCatalog.get(e.typeId); return t && t.sound ? t.sound : e.typeId; }
   function changed() { dirty = true; for (const fn of listeners) fn(); }
   function all() { return list.filter(e => e.hp > 0); }
   // Para desenhar: os vivos e os que ainda estão caindo (somem depois de DYING_MS).
@@ -79,7 +81,7 @@ const Enemies = (function () {
     e.hp = Math.max(0, e.hp - amount);
     e.hurtSince = clock();
     if (typeof Status !== 'undefined') Status.onDamage(e);                 // dano acorda quem dorme
-    if (e.hp === 0) { if (typeof Sfx !== 'undefined') Sfx.play('enemy_die_' + e.typeId); e.diedAt = clock(); e.state = 'idle'; e.pending = null; if (target === e) target = null; ensureTimer(); changed(); return { killed: true, hp: 0 }; }
+    if (e.hp === 0) { if (typeof Sfx !== 'undefined') Sfx.play('enemy_die_' + soundOf(e)); e.diedAt = clock(); e.state = 'idle'; e.pending = null; if (target === e) target = null; ensureTimer(); changed(); return { killed: true, hp: 0 }; }
     ensureTimer();
     return { killed: false, hp: e.hp, fortified };
   }
@@ -107,7 +109,7 @@ const Enemies = (function () {
     return true;
   }
   function begin(e, outcome, t) {
-    if (typeof Sfx !== 'undefined') Sfx.play('enemy_attack_' + e.typeId);
+    if (typeof Sfx !== 'undefined') Sfx.play('enemy_attack_' + soundOf(e));
     e.state = 'attack'; e.stateSince = t; e.outcome = outcome; e.fxFired = false; e.pending = null;
   }
 

@@ -85,6 +85,7 @@ const Turns = (function () {
 
   // Começa o combate. opts.opener: posição de quem atacou primeiro (age no primeiro turno). opts.surprise: 'enemies' (os inimigos foram
   // pegos de surpresa: perdem o primeiro turno) ou 'party' (a equipe foi pega de surpresa e perde o primeiro turno de cada um).
+  function enemyOf2(id) { const e = typeof Enemies !== 'undefined' ? Enemies.all().find(x => x.id === id) : null; return e ? e.typeId : null; }
   function start(opts) {
     if (active) return false;
     const foes = engageable();
@@ -99,6 +100,10 @@ const Turns = (function () {
       const k = rolled.findIndex(r => r.kind === 'party' && r.name === nameOf(opener));
       if (k > 0) rolled.unshift(rolled.splice(k, 1)[0]);
     }
+    for (let i = 0; i < rolled.length; i++) {                  // chefe com 2 ações: a segunda vez dele vem logo depois da primeira
+      const r = rolled[i], t = r.kind === 'enemy' ? EnemyCatalog.get(enemyOf2(r.id)) : null;
+      if (t && t.actions > 1) { for (let k = 1; k < t.actions; k++) rolled.splice(i + k, 0, { kind: 'enemy', id: r.id, total: r.total, party: 0 }); i += t.actions - 1; }
+    }
     const surprise = opts && opts.surprise;
     if (surprise === 'enemies' || surprise === 'party') for (const r of rolled) if ((surprise === 'enemies') === (r.kind === 'enemy')) r.skip = true;
     for (const e of foes) e.engaged = true;
@@ -108,6 +113,8 @@ const Turns = (function () {
     if (typeof PartyState.setBattle === 'function') PartyState.setBattle(true);     // em batalha não se troca a formação
     if (typeof Sfx !== 'undefined') Sfx.play('battle_start');
     toast(I18n.t('turn.start'), 'danger');
+    const bossFoe = foes.find(e => EnemyCatalog.get(e.typeId).boss);
+    if (bossFoe) toast(I18n.t('boss.intro.' + bossFoe.typeId), 'danger');
     beginTurn();
     if (active && typeof setInterval === 'function' && timer === null) timer = setInterval(() => tick(clock()), TICK_MS);
     return true;
@@ -268,7 +275,8 @@ const Turns = (function () {
   function pickTarget(e) {
     const alive = members().filter(x => !isDown(x.member));
     const front = alive.filter(x => x.index < CombatRules.FRONT_ROW_SIZE);
-    const pool = front.length ? front : alive;
+    const ranged = e && EnemyCatalog.get(e.typeId).ranged;
+    const pool = front.length && !ranged ? front : alive;
     return pool.length ? pool[Math.floor(rng() * pool.length)] : null;
   }
   function open(x, y) { return typeof dungeonMap !== 'undefined' && y >= 0 && y < dungeonMap.length && x >= 0 && x < dungeonMap[y].length && dungeonMap[y][x] === TILE_FREE; }
@@ -298,6 +306,12 @@ const Turns = (function () {
   }
   // Tática de matilha: o inimigo com packTactics tem vantagem quando há outro inimigo vivo na luta.
   function packTacticsApplies(e, type) { return Boolean(type.packTactics) && foes().some(o => o !== e); }
+  // Um inimigo que chega no meio da luta (chamado pelo chefe): entra já engajado, logo depois de quem está agindo.
+  function addFoe(e) {
+    if (!active || !e) return;
+    e.engaged = true; fighters.push(e.typeId);
+    order.splice(pos + 1, 0, { kind: 'enemy', id: e.id, total: 0, party: 0 });
+  }
   function act(now) {
     acted = true;
     const e = enemyOf(current.id);
@@ -314,6 +328,10 @@ const Turns = (function () {
       if (typeof renderFirstPerson === 'function') renderFirstPerson();
       return;
     }
+    if (type.boss && !e.phased && e.hp <= (e.maxHp || type.hp) / 2 && typeof Bosses !== 'undefined') {     // chegou à metade da Vida: o chefe muda
+      e.phased = true;
+      if (Bosses.enterPhase(e, type, { toast, add: addFoe })) { doneAt = now + 1100; return; }
+    }
     const target = pickTarget(e);
     if (!target) { doneAt = now; return; }
     let natural = d20();
@@ -324,7 +342,7 @@ const Turns = (function () {
     const ac = target.member.derived.armorClass;
     const hit = crit || (!fumble && natural + type.attackBonus >= ac);
     let amount = 0;
-    if (hit) { amount = PartyInventory.rollDice(type.damage, rng) + (crit ? PartyInventory.rollDice(type.damage, rng) : 0) + (type.damageBonus || 0); amount = Math.max(1, amount); }
+    if (hit) { amount = PartyInventory.rollDice(type.damage, rng) + (crit ? PartyInventory.rollDice(type.damage, rng) : 0) + (type.damageBonus || 0) + (e.dmgBonus || 0); amount = Math.max(1, amount); }
     const p = { enemy: type.name, name: nameOf(target.member) };
     // a mordida venenosa: o teste de resistência (Constituição, oculto) é rolado agora, para a animação já mostrar a gosma verde
     let venom = false, resisted = false;
@@ -396,6 +414,7 @@ const Turns = (function () {
       toast(I18n.t('combat.defeat.toast'), 'danger');
     }
     notify();
+    if (typeof Bosses !== 'undefined') Bosses.onBattleEnd(result);          // o chefe caiu? a saída se abre
     for (const fn of endListeners) fn(result, coins);
   }
 

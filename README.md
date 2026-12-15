@@ -603,6 +603,16 @@ Todos **gastam Fadiga**, como as magias, sem reserva nova de pontos. Estão no p
 - **Sentido Divino** (1 de Fadiga): fora de batalha, sente mortos-vivos (os inimigos com `undead: true`, hoje o esqueleto) a até 8 casas em qualquer direção, e diz em palavras a direção (à frente, atrás, à esquerda, à direita) e a distância (bem perto, não muito longe, ao longe) do mais próximo. Não depende do Mapa Encantado.
 - Teste: `node tests/paladino.test.js`. A **Acrobacia** saiu do jogo (nenhuma habilidade a usava).
 
+## Chefes
+
+A cada 5 masmorras (5, 10, 15...) um chefe guarda a sala do fim, de frente para a Porta Especial, que **não abre enquanto ele estiver vivo** (aviso: "A Porta Especial não se abre..."). O plano é montado em `loadMap` por `js/combat/bosses.js`, sem mexer no gerador de masmorras.
+
+- **General Espectral** (masmorras 5, 15, 25...): guerreiro, 2 ações por turno, resiste a armas cortantes e perfurantes (vulnerável a radiante), suga Fadiga; na metade da Vida entra em fúria (+dano).
+- **Feiticeira dos Mortos** (10, 20, 30...): feitiço que alcança também a fileira de trás, paraliza; na metade da Vida chama duas sombras para a luta.
+- A cada volta do mesmo chefe: +15 de Vida e +1 de dano.
+- Ocupam a casa inteira (como a aranha); dão 600 de XP e moedas (100 + 25 por masmorra) ao cair.
+- Arte e sons provisórios: reaproveitam o esqueleto e a sombra (`sound` no catálogo). Teste: `node tests/chefes.test.js`.
+
 ## Níveis e experiência
 
 Decisão de 15/12/2026: os personagens **sobem de nível** (de 1 a **10**). Código em `js/party/leveling.js` (`Leveling`) e nas tabelas de `js/party/character-rules.js`.

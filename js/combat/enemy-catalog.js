@@ -65,7 +65,20 @@ const EnemyCatalog = (function () {
       figure: { w: 0.9, h: 0.62 }, poison: { dc: 11 }, vulnerable: ['fire'], resistant: [],
       idle:   { file: 'assets/enemies/giant_spider_idle.png',   frames: 10, fps: 8, loop: true },
       attack: { file: 'assets/enemies/giant_spider_attack.png', frames: 10, fps: 15, loop: false, impact: 4 },
-      death:  { file: 'assets/enemies/giant_spider_death.png',  frames: 10, fps: 11, loop: false } }
+      death:  { file: 'assets/enemies/giant_spider_death.png',  frames: 10, fps: 11, loop: false } },
+    // CHEFES (js/combat/bosses.js): um a cada 5 masmorras, na sala do fim; a saída só abre quando caem. Ocupam a casa inteira.
+    // "actions": ações por turno. "phase": ao chegar à metade da Vida mudam (rage = mais dano; summon = chama sombras). "ranged": acerta também a fileira de trás.
+    // Arte provisória: reaproveitam as folhas do esqueleto e da sombra, até a arte própria chegar.
+    { id: 'general_espectral', boss: true, sound: 'skeleton', xp: 600, name: 'General Espectral', ac: 15, hp: 60, attackBonus: 6, damage: '2d6', damageBonus: 2, dex: 12, coins: [30, 50], scale: 1.7, size: 4, ground: 0.94,
+      figure: { w: 0.7, h: 0.8 }, actions: 2, phase: { rage: 3 }, drain: { fatigue: 2 }, undead: true, immuneStatus: ['asleep'], vulnerable: ['radiant'], resistant: ['slashing', 'piercing'],
+      idle:   { file: 'assets/enemies/skeleton_idle.png',   frames: 10, fps: 7, loop: true },
+      attack: { file: 'assets/enemies/skeleton_attack.png', frames: 10, fps: 13, loop: false, impact: 4 },
+      death:  { file: 'assets/enemies/skeleton_death.png',  frames: 10, fps: 11, loop: false } },
+    { id: 'feiticeira_dos_mortos', boss: true, sound: 'shadow', xp: 600, name: 'Feiticeira dos Mortos', ac: 12, hp: 45, attackBonus: 6, damage: '2d8', damageBonus: 0, dex: 14, coins: [30, 50], scale: 1.6, size: 4, ground: 0.95,
+      figure: { w: 0.6, h: 0.8 }, actions: 1, ranged: true, phase: { summon: 'shadow' }, paralyze: { dc: 12, turns: 1 }, undead: true, immuneStatus: ['asleep'], vulnerable: ['radiant'], resistant: ['necrotic'],
+      idle:   { file: 'assets/enemies/shadow_idle.png',   frames: 10, fps: 8, loop: true },
+      attack: { file: 'assets/enemies/shadow_attack.png', frames: 10, fps: 15, loop: false, impact: 4 },
+      death:  { file: 'assets/enemies/shadow_death.png',  frames: 10, fps: 11, loop: false } }
   ];
   const byId = {};
   for (const e of LIST) {

@@ -83,6 +83,14 @@ function loadMap(mapIndex, opts) {
     for (const e of enemyCells) taken.add(e);
     Recruits.setupForMap({ grid: dungeonMap, rooms: currentRooms, mapIndex, taken, enemyCells, seed: Rng.mapSeed(Rng.gameSeed(), mapIndex) });
   }
+  if (typeof Bosses !== 'undefined') {                                      // a cada 5 masmorras, um chefe guarda a sala do fim
+    const taken = new Set(enemySpawns.map(e => `${e.x},${e.y}`));
+    for (const k of keysOnFloor) taken.add(`${k.x},${k.y}`);
+    for (const it of itemsOnFloor) taken.add(`${it.x},${it.y}`);
+    for (const t of trapPlan) taken.add(`${t.x},${t.y}`);
+    for (const d of generated.doorList) taken.add(`${d.x},${d.y}`);
+    Bosses.setupForMap({ grid: dungeonMap, rooms: currentRooms, mapIndex, goal: GOAL_POS, taken });
+  }
   initFog();
   if (typeof showToast === 'function') {
     showToast(`Você adentrou ${currentTheme.name} (Mapa ${currentMapIndex}).`, 'portal');

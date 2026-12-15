@@ -1,0 +1,126 @@
+/**
+ * tests/chefes.test.js
+ * Chefes (General Espectral, Feiticeira dos Mortos): qual chefe em cada mapa, força que cresce a cada volta, saída trancada, duas ações,
+ * fase da metade da Vida, queda e recompensa. Usa os arquivos reais. Rode:   node tests/chefes.test.js
+ */
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..', 'js');
+const base = path.join(__dirname, '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
+  'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/paralysis.js', 'combat/spells.js',
+  'combat/enemy-catalog.js', 'combat/enemy-world.js', 'combat/status.js', 'combat/combat-rules.js', 'combat/turns.js', 'combat/combat.js', 'dungeon/spawn-table.js', 'combat/bosses.js'];
+const source = `
+const TILE_FREE = 0, TILE_SPECIAL_DOOR = 4, MAP_SIZE = 40;
+const dungeonMap = []; for (let y = 0; y < 40; y++) { dungeonMap.push(new Array(40).fill(0)); }
+const player = { x: 5, y: 10, dir: 0, keys: { iron: false, gold: false }, hasEnchantedMap: false, coins: 0 };
+const DIRECTIONS = [{ dx: 0, dy: -1 }, { dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }];
+const toasts = []; function showToast(m, k) { toasts.push({ m, k }); }
+function renderFirstPerson() {}
+const fxPlayed = []; const CombatFx = { play(kind, opts) { fxPlayed.push({ kind, opts }); }, stop() {} };
+const document = { hidden: false };
+const Rng = { random: Math.random };
+const fatigueCalls = []; const PartyFatigue = { drain(i, n) { const p = PartyState.getMember(i).character.progress; const l = Math.min(n, p.fp); p.fp -= l; return l; }, strikeCost: item => (item && item.twoHanded ? 0.25 : 0.2), weaponStrike(i, w) { fatigueCalls.push([i, w && w.twoHanded ? 2 : 1]); return { ok: true }; }, spendForAction(i, c) { fatigueCalls.push([i, c]); return { ok: true }; } };
+function setInterval() { return 1; } function clearInterval() {}
+${files.map(read).join('\n')}
+return { dungeonMap, Bosses, player, PartyState, PartyInventory, ItemCatalog, Enemies, EnemyCatalog, CombatRules, SpellCatalog, Combat, Turns, Status, Paralysis, SpawnTable, I18n, toasts, fxPlayed, fatigueCalls };`;
+const G = new Function(source)();
+const { dungeonMap, Bosses, Status, Paralysis, SpawnTable, player, PartyState, PartyInventory: PI, ItemCatalog, Enemies, EnemyCatalog, CombatRules, SpellCatalog, Combat, Turns, toasts, fxPlayed, fatigueCalls } = G;
+
+let passed = 0; const failures = [];
+function check(name, cond, detail) { if (cond) passed++; else failures.push(name + (detail !== undefined ? ' -> ' + detail : '')); }
+const eq = (name, a, b) => check(name, JSON.stringify(a) === JSON.stringify(b), 'obtido ' + JSON.stringify(a) + ', esperado ' + JSON.stringify(b));
+const nat = n => (n - 0.5) / 20;
+const queue = (...vals) => { let i = 0; return () => vals[Math.min(i++, vals.length - 1)]; };
+const m = i => PartyState.getMember(i);
+const prog = i => m(i).character.progress;
+const last = () => toasts[toasts.length - 1] && toasts[toasts.length - 1].m;
+const allText = () => toasts.map(t => t.m).join(' | ');
+let now = 5000000;
+Enemies.setClock(() => now); Turns.setClock(() => now); Combat.setClock(() => now);
+async function fresh() {
+  await PartyState.init();
+  Turns.stop(); Enemies.clear();
+  player.x = 5; player.y = 10; player.dir = 0;
+  toasts.length = 0; fxPlayed.length = 0; fatigueCalls.length = 0; now += 100000;
+  Turns.setRng(Math.random); Turns.setTimeLimit(Turns.TURN_MS);
+}
+const spawn = (type, d, opts) => Enemies.create(type, 5, 10 - d, opts);
+
+function run(ms) { const end = now + ms; while (now < end) { now += 50; Enemies.update(now); Turns.tick(now); } }
+const initFoesFirst = n => queue(...Array(4).fill(nat(1)), ...Array(n).fill(nat(20)));
+const hp0 = i => prog(i).hp;
+
+
+
+(async function () {
+  await fresh();
+  // ---------- qual chefe, onde e quão forte
+  eq('só os mapas 5, 10, 15... têm chefe', [1, 4, 5, 9, 10, 15].map(n => Bosses.isBossMap(n)), [false, false, true, false, true, true]);
+  eq('5 General, 10 Feiticeira, 15 General, 20 Feiticeira', [5, 10, 15, 20].map(n => Bosses.pick(n).id), ['general_espectral', 'feiticeira_dos_mortos', 'general_espectral', 'feiticeira_dos_mortos']);
+  eq('voltas: 5 e 10 são a primeira; 15 e 20 a segunda; 25 a terceira', [5, 10, 15, 20, 25].map(n => Bosses.pick(n).returns), [0, 0, 1, 1, 2]);
+  eq('cada volta soma Vida e dano', [Bosses.strength(0), Bosses.strength(2)], [{ hpBonus: 0, dmgBonus: 0 }, { hpBonus: 30, dmgBonus: 2 }]);
+  check('mapa sem chefe não tem chefe', Bosses.pick(7) === null);
+  const Gn = EnemyCatalog.get('general_espectral'), Fe = EnemyCatalog.get('feiticeira_dos_mortos');
+  check('os dois ocupam a casa inteira e são chefes com XP', Gn.size === 4 && Fe.size === 4 && Gn.boss && Fe.boss && Gn.xp >= 500 && Fe.xp >= 500);
+  check('general: 2 ações; feiticeira: alcança a fileira de trás', Gn.actions === 2 && Fe.ranged === true);
+
+  // ---------- montagem no mapa
+  const rooms = [{ x0: 2, y0: 20, x1: 6, y1: 24 }, { x0: 2, y0: 5, x1: 6, y1: 9 }];
+  const goal = { x: 4, y: 2 };
+  const e = Bosses.setupForMap({ grid: dungeonMap, rooms, mapIndex: 5, goal, taken: new Set() });
+  check('o chefe nasce na sala mais perto da saída, no centro', e && e.x === 4 && e.y === 7 && e.boss && e.typeId === 'general_espectral', e && (e.x + ',' + e.y));
+  check('com a Vida do tipo no primeiro mapa de chefe', e.hp === Gn.hp && e.maxHp === Gn.hp && e.dmgBonus === 0);
+  check('a saída está trancada', Bosses.locked());
+  Enemies.clear();
+  const e2 = Bosses.setupForMap({ grid: dungeonMap, rooms, mapIndex: 15, goal, taken: new Set(['4,7']) });
+  check('casa ocupada: usa a vizinha, mais forte na segunda volta', e2 && !(e2.x === 4 && e2.y === 7) && e2.hp === Gn.hp + 15 && e2.dmgBonus === 1);
+  Enemies.clear();
+  check('mapa comum: sem chefe e a saída não está trancada', Bosses.setupForMap({ grid: dungeonMap, rooms, mapIndex: 7, goal, taken: new Set() }) === null && !Bosses.locked());
+
+  // ---------- duas ações por turno
+  await fresh();
+  const boss = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 5, goal: { x: 5, y: 2 }, taken: new Set() });
+  boss.x = 5; boss.y = 9;
+  Turns.setRng(initFoesFirst(2));
+  check('a luta começa com o chefe adjacente', Turns.start() === true);
+  const mine = Turns.order().filter(o => o.id === boss.id);
+  check('o chefe aparece duas vezes na ordem de iniciativa', mine.length === 2, mine.length);
+  check('a chegada do chefe é anunciada', toasts.some(t => /Armadura vazia|armadura vazia/.test(t.m)), allText());
+  Turns.stop();
+
+  // ---------- fúria na metade da Vida (general) e dano com bônus
+  await fresh();
+  const gen = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 5, goal: { x: 5, y: 2 }, taken: new Set() });
+  gen.x = 5; gen.y = 9; gen.hp = Math.floor(gen.maxHp / 2);
+  Turns.setRng(initFoesFirst(2));
+  Turns.start();
+  run(6000);
+  check('na metade da Vida a fúria aumenta o dano do general', gen.phased === true && gen.dmgBonus === 3, gen.dmgBonus);
+  check('a fase é avisada', /fúria/.test(allText()), allText());
+  Turns.stop();
+
+  // ---------- feiticeira chama sombras
+  await fresh();
+  const fei = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 10, goal: { x: 5, y: 2 }, taken: new Set() });
+  fei.x = 5; fei.y = 9; fei.hp = Math.floor(fei.maxHp / 2);
+  const before = Enemies.all().length;
+  Turns.setRng(initFoesFirst(2));
+  Turns.start();
+  run(6000);
+  check('na metade da Vida a feiticeira chama sombras para a luta', Enemies.all().length > before && Enemies.all().filter(x => x.typeId === 'shadow' && x.engaged).length >= 1, Enemies.all().map(x => x.typeId).join());
+  Turns.stop();
+
+  // ---------- queda: a saída se abre e vem a recompensa
+  await fresh();
+  const b3 = Bosses.setupForMap({ grid: dungeonMap, rooms: [{ x0: 5, y0: 6, x1: 5, y1: 8 }], mapIndex: 5, goal: { x: 5, y: 2 }, taken: new Set() });
+  check('com o chefe vivo, o fim da luta não destrava', Bosses.onBattleEnd('victory') === false && Bosses.locked());
+  const coinsBefore = PI.coinCount ? PI.coinCount() : 0;
+  Enemies.damage(b3, 9999, { noFortitude: true });
+  check('chefe caído: a vitória destrava a saída', Bosses.onBattleEnd('victory') === 'general_espectral' && !Bosses.locked());
+  check('o aviso de queda e de saída aberta aparecem', /desfaz em poeira/.test(allText()) && /saída está aberta/.test(allText()), allText());
+
+  console.log(`Testes dos chefes aprovados: ${passed} | falhas: ${failures.length}`);
+  if (failures.length) { console.log('FALHAS:'); for (const f of failures) console.log(' - ' + f); process.exit(1); }
+})();
