@@ -20,7 +20,14 @@ function startRun(seed) {
 
 // opts.fromExit: a equipe veio pela porta de saída da masmorra anterior; chega junto à porta trancada, no corredor que leva à curva.
 function loadMap(mapIndex, opts) {
-  if (opts && opts.fromExit && typeof Leveling !== 'undefined') Leveling.awardMapCleared(mapIndex - 1);   // concluiu o mapa anterior: XP para quem está vivo
+  if (opts && opts.fromExit && !opts.afterLevelUp && typeof Leveling !== 'undefined') {
+    Leveling.awardMapCleared(mapIndex - 1);                                   // concluiu o mapa anterior: XP para quem está vivo
+    const ups = Leveling.pending();                                           // quem juntou XP para subir de nível: sobe AGORA, entre as masmorras, atrás da tela da subida
+    if (ups.length) {
+      if (typeof LevelUpScene !== 'undefined' && LevelUpScene.play(ups, { onFull: () => loadMap(mapIndex, Object.assign({}, opts, { afterLevelUp: true })) })) return;
+      Leveling.applyPending();                                                // sem tela (testes): sobe direto
+    }
+  }
   currentMapIndex = mapIndex;
   // Na primeira masmorra (ou se ainda não existir personagem), gera aleatoriamente o vigor e as 6 habilidades de combate
   if (mapIndex === 1 || !player.character) {
@@ -94,7 +101,7 @@ function resetGame() {
   // nova partida: a equipe volta com Vida e Fadiga cheias (depois de uma derrota, todos estavam caídos)
   if (typeof PartyState !== 'undefined') {
     const refill = () => {
-      for (const m of PartyState.getMembers()) if (m) { m.character.progress.hp = m.derived.maxHp; m.character.progress.fp = m.derived.maxFp; }
+      for (const m of PartyState.getMembers()) if (m) { m.character.progress.level = null; m.character.progress.xp = 0; PartyState.touch(); m.character.progress.hp = m.derived.maxHp; m.character.progress.fp = m.derived.maxFp; }   // nova partida: volta ao nível de origem
       PartyState.touch();
     };
     if (typeof PartyDeath !== 'undefined') {

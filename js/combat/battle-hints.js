@@ -101,6 +101,8 @@ const BattleHints = (function () {
         const type = EnemyCatalog.get(e.typeId);
         const dmg = prof.unarmed ? prof.damageBonus : avg(prof.dice) + prof.damageBonus;
         let exp = pHit(prof.attackBonus, type.ac) * dmg * mult(type, prof.unarmed ? 'bludgeoning' : (prof.weapon && prof.weapon.damageType));
+        const sneak = typeof ClassFeatures !== 'undefined' ? ClassFeatures.sneakPreview(index, prof, e) : null;       // Ataque Furtivo do ladino: só se o alvo está distraído
+        if (sneak) exp += pHit(prof.attackBonus, type.ac) * ClassFeatures.sneakAverage(sneak.dice) * mult(type, prof.weapon && prof.weapon.damageType);
         if (armed && !prof.ammoType) exp += pHit(prof.attackBonus, type.ac) * (avg(smiteDice) + (type.undead ? 4.5 : 0)) * mult(type, 'radiant');
         const w = worth(exp, e);
         if (!best || w.value > best.value) best = { value: w.value, kills: w.kills, targetId: e.id };

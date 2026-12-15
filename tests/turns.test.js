@@ -297,7 +297,7 @@ const initPartyFirst = (nFoes) => queue(...Array(4).fill(nat(20)), ...Array(nFoe
   check('tela de derrota: a cena assets/ui/defeat_scene.png (640x400) existe e é usada', fs.existsSync(path.join(base, 'assets', 'ui', 'defeat_scene.png')) && /defeat_scene\.png/.test(read('combat/turns-hud.js')) && /\.defeat-top/.test(css));
   const hud = read('party/party-hud.js');
   check('o cartão marca o caído e de quem é a vez', /Turns\.activeIndex\(\) === index/.test(hud) && /party-fallen-tag/.test(hud) && /Turns\.onHit/.test(hud));
-  check('nova partida cura a equipe (depois da derrota todos estavam caídos)', /resetGame[\s\S]{0,400}progress\.hp = m\.derived\.maxHp/.test(fs.readFileSync(path.join(root, 'game.js'), 'utf8')));
+  check('nova partida cura a equipe (depois da derrota todos estavam caídos)', /resetGame[\s\S]{0,700}progress\.hp = m\.derived\.maxHp/.test(fs.readFileSync(path.join(root, 'game.js'), 'utf8')));
   check('trocar de mapa encerra a batalha', /Turns\.stop\(\)/.test(fs.readFileSync(path.join(root, 'game.js'), 'utf8')));
 
   // ---------- Animais: tática de matilha e o lobo veloz

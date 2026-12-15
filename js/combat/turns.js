@@ -24,6 +24,8 @@ const Turns = (function () {
   let order = [], pos = 0, current = null, phase = 'idle';     // phase: 'party' | 'enemy'
   let timeLimit = TURN_MS, turnEndsAt = null, turnStartedAt = 0, actAt = 0, doneAt = 0, acted = false, lastTick = 0;
   let timer = null;
+  let strikes = 0, strikesAllowed = 1, sneakUsed = false, turnSeq = 0;     // golpes da vez (Ataque Extra), furtivo gasto na vez, contador de turnos
+  const hitMarks = new Map();                                   // id do inimigo -> { seq, by }: quem o feriu por último (distrai para o Ataque Furtivo)
   let fighters = [];                                            // tipos dos inimigos do começo (para as moedas da vitória)
   const listeners = [], tickListeners = [], hitListeners = [], endListeners = [];
 
@@ -100,6 +102,7 @@ const Turns = (function () {
     const surprise = opts && opts.surprise;
     if (surprise === 'enemies' || surprise === 'party') for (const r of rolled) if ((surprise === 'enemies') === (r.kind === 'enemy')) r.skip = true;
     for (const e of foes) e.engaged = true;
+    hitMarks.clear(); turnSeq = 0; strikes = 0; sneakUsed = false;
     order = rolled; pos = 0; active = true; phase = 'idle'; current = null; fighters = foes.map(e => e.typeId);
     lastTick = clock();
     if (typeof PartyState.setBattle === 'function') PartyState.setBattle(true);     // em batalha não se troca a formação
@@ -146,7 +149,8 @@ const Turns = (function () {
         if (m && !isDown(m) && typeof Paralysis !== 'undefined' && Paralysis.consume(idx)) { pos = (pos + 1) % order.length; continue; }     // paralisado: perde a vez
         if (m && !isDown(m)) {
           current = { kind: 'party', index: idx, name: c.name };
-          phase = 'party';
+          phase = 'party'; strikes = 0; sneakUsed = false; turnSeq++;
+          strikesAllowed = typeof ClassFeatures !== 'undefined' ? ClassFeatures.attacksPerAction(m) : 1;
           turnStartedAt = clock();
           turnEndsAt = timeLimit === null ? null : turnStartedAt + timeLimit;
           if (PartyState.getSelectedIndex() !== idx) PartyState.select(idx);
@@ -157,7 +161,7 @@ const Turns = (function () {
         const e = enemyOf(c.id);
         if (e) {
           current = { kind: 'enemy', id: c.id };
-          phase = 'enemy'; acted = false;
+          phase = 'enemy'; acted = false; turnSeq++;
           Enemies.advanceRows();
           actAt = clock() + ENEMY_WAIT_MS; doneAt = 0;
           notify();
@@ -172,7 +176,8 @@ const Turns = (function () {
 
   // --- Turno da equipe ---------------------------------------------------------------------------------------------------------------
   // Este personagem pode agir agora? Fora do combate, sempre. Dentro: só o da vez, e só se não estiver caído.
-  function canAct(memberIndex) {
+  // kind: 'attack' (um golpe) ou outra coisa (magia, item, habilidade). Depois do primeiro golpe da vez (Ataque Extra) só se pode atacar de novo ou passar.
+  function canAct(memberIndex, kind) {
     const m = PartyState.getMember(memberIndex);
     if (!m) return { ok: false, reason: 'no_member' };
     if (isDown(m)) { toast(I18n.t('combat.fallen.cant', { name: nameOf(m) }), 'info'); return { ok: false, reason: 'down' }; }
@@ -182,8 +187,27 @@ const Turns = (function () {
       toast(I18n.t('turn.notYours', { name: nameOf(m), active: current.name }), 'info');
       return { ok: false, reason: 'not_turn' };
     }
+    if (strikes > 0 && kind !== 'attack') { toast(I18n.t('turn.mustAttack', { name: nameOf(m) }), 'info'); return { ok: false, reason: 'attacking' }; }
     return { ok: true };
   }
+  // Um golpe de arma da vez foi dado: com Ataque Extra a vez continua até esgotar os golpes; depois passa para o próximo. Devolve true se a vez acabou.
+  function strikeDone(memberIndex) {
+    if (!active || phase !== 'party' || !current || memberIndex !== current.index) return false;
+    strikes++;
+    if (strikes < strikesAllowed && foes().length) {
+      if (timeLimit !== null) turnEndsAt = clock() + timeLimit;
+      toast(I18n.t('feature.extraAttack', { name: current.name }), 'info');
+      notify();
+      return false;
+    }
+    return actionDone(memberIndex);
+  }
+  // O inimigo foi ferido por esse personagem agora (marca para o Ataque Furtivo dos outros). by: posição de quem feriu.
+  function noteHit(enemy, by) { if (enemy) hitMarks.set(enemy.id, { seq: turnSeq, by }); }
+  // Ferido neste ciclo (o último turno de cada combatente) por OUTRO personagem que não memberIndex?
+  function distractedBy(enemy, memberIndex) { const k = enemy && hitMarks.get(enemy.id); return Boolean(k && k.by !== memberIndex && turnSeq - k.seq <= Math.max(order.length, 1)); }
+  function sneakAvailable() { return active && !sneakUsed; }
+  function useSneak() { sneakUsed = true; }
   // O personagem da vez agiu: passa para o próximo (ou encerra se já não há inimigos).
   function actionDone(memberIndex) {
     if (!active || phase !== 'party' || !current || memberIndex !== current.index) return false;
@@ -376,7 +400,7 @@ const Turns = (function () {
   }
 
   return {
-    TURN_MS, ENEMY_WAIT_MS, start, check, stop, flee, stepToward, adjacent, isActive, inFight, engageable, visibleAhead, foes, ENGAGE_RANGE, activeIndex, canAct, actionDone, pass, tick, remaining, setTimeLimit,
+    TURN_MS, ENEMY_WAIT_MS, start, check, stop, flee, stepToward, adjacent, isActive, inFight, engageable, visibleAhead, foes, ENGAGE_RANGE, activeIndex, canAct, actionDone, strikeDone, noteHit, distractedBy, sneakAvailable, useSneak, pass, tick, remaining, setTimeLimit,
     phase: () => phase, order: () => order.slice(), current: () => current,
     onChange: fn => listeners.push(fn), onTick: fn => tickListeners.push(fn), onHit: fn => hitListeners.push(fn), onEnd: fn => endListeners.push(fn),
     setClock: fn => { clock = fn; }, setRng: fn => { rng = fn; }

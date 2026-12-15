@@ -233,7 +233,8 @@ const idsOf = i => prog(i).inventory.map(r => (typeof r === 'string' ? r : r.id)
   // 5) o nível do recruta acompanha a equipe, com Aumento de Atributo automático
   PartyDeath.reset(); Recruits.reset();
   await PartyState.init();
-  for (const i of [0, 1, 2]) Leveling.addXp(i, Leveling.xpToReach(6));      // três personagens no nível 6
+  for (const i of [0, 1, 2]) Leveling.addXp(i, Leveling.xpToReach(6));
+  Leveling.applyPending();                                                 // três personagens no nível 6
   PartyDeath.kill(3);
   check('equipe de nível 6, 6, 6 (e um nível 1 morto): média 6', Leveling.averageLevel() === 6, Leveling.averageLevel());
   const run6 = goUntilRecruit(3, 9);

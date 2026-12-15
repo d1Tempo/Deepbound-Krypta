@@ -3,6 +3,8 @@
  * Experiência (XP) e subida de nível dos personagens, de 1 a CharacterRules.MAX_LEVEL (10).
  *  - O XP vem dos inimigos derrotados (campo "xp" do catálogo; valores de ND do SRD) e de CONCLUIR uma masmorra (descer ao mapa seguinte).
  *    Cada total é dividido em partes iguais entre os personagens vivos (em pé) da equipe. Quem estava caído ao fim da luta não recebe.
+ *  - A subida só acontece ENTRE masmorras: o XP se acumula, e ao fim da masmorra (descer ao mapa seguinte) a tela da subida de nível (LevelUpScene) mostra quem subiu
+ *    e só então Leveling.applyPending sobe os níveis. (addXp só soma XP; levelUp/applyPending é que sobem.)
  *  - A subida é AUTOMÁTICA: Vida e Fadiga máximas crescem (a Vida e a Fadiga atuais sobem a mesma diferença, sem cura total), o bônus de proficiência, as magias e os
  *    traços da classe vêm do nível (CharacterRules.derive), e o Aumento de Atributo (+2) é aplicado sozinho nos níveis em que a classe o tem. Um aviso diz o que veio de novo.
  *  - O nível ganho fica em progress.level (nulo = o da identidade) e o XP em progress.xp. A matemática fica oculta: a ficha só mostra uma barra de progresso.
@@ -29,7 +31,8 @@ const Leveling = (function () {
   function onLevelUp(fn) { levelUpListeners.push(fn); }
 
   // Sobe o personagem UM nível. Devolve { level, features, spells } (o que veio de novo).
-  function levelUp(index) {
+  function levelUp(index, opts) {
+    const silent = Boolean(opts && opts.silent);
     const m = PartyState.getMember(index);
     if (!m || levelOf(m) >= CharacterRules.MAX_LEVEL) return null;
     const before = { maxHp: m.derived.maxHp, maxFp: m.derived.maxFp, spells: typeof SpellCatalog !== 'undefined' ? SpellCatalog.forMember(m).map(s => s.id) : [], features: m.derived.features.map(f => f.id), asi: JSON.parse(JSON.stringify(m.derived.abilities)) };
@@ -43,8 +46,7 @@ const Leveling = (function () {
     const raised = CharacterRules.ABILITY_IDS.filter(a => m.derived.abilities[a].score > before.asi[a].score).map(a => CharacterRules.ABILITY_LABELS[a]);
     const spells = typeof SpellCatalog !== 'undefined' ? SpellCatalog.forMember(m).filter(s => !before.spells.includes(s.id)) : [];
     PartyState.touch();
-    if (typeof Sfx !== 'undefined') Sfx.play('level_up');
-    toast(I18n.tg('level.up', m.character.identity.gender, { name: nameOf(m), level: prog.level }), 'success');
+    if (!silent) { if (typeof Sfx !== 'undefined') Sfx.play('level_up'); toast(I18n.tg('level.up', m.character.identity.gender, { name: nameOf(m), level: prog.level }), 'success'); }
     const news = features.map(f => f.name).concat(spells.map(s => s.name));
     if (news.length) toast(I18n.t('level.news', { name: nameOf(m), list: news.join(', ') }), 'info');
     if (raised.length) toast(I18n.t('level.asi', { name: nameOf(m), list: raised.join(' e ') }), 'info');
@@ -52,16 +54,35 @@ const Leveling = (function () {
     return { level: prog.level, features: features.map(f => f.name), spells: spells.map(s => s.name) };
   }
 
-  // Dá XP a um personagem (pela posição) e sobe de nível quantas vezes couber. Devolve quantos níveis subiu.
+  // Quantos níveis o XP do personagem já pagou e ainda não subiram.
+  function levelsDue(member) {
+    const lv = levelOf(member);
+    return Math.max(0, Math.min(CharacterRules.MAX_LEVEL, levelForXp(member.character.progress.xp || 0)) - lv);
+  }
+  // Dá XP a um personagem (pela posição). NÃO sobe de nível: isso acontece entre as masmorras (applyPending). Devolve o XP dado.
   function addXp(index, amount) {
     const m = PartyState.getMember(index);
     if (!m || !(amount > 0)) return 0;
     const prog = m.character.progress;
     prog.xp = (prog.xp || 0) + Math.floor(amount);
-    let ups = 0;
-    while (levelOf(m) < CharacterRules.MAX_LEVEL && prog.xp >= xpToReach(levelOf(m) + 1)) { if (!levelUp(index)) break; ups++; }
     PartyState.touch();
-    return ups;
+    return Math.floor(amount);
+  }
+  // Quem vai subir de nível na próxima passagem: [{ index, name, gender, portrait, class, from, to }].
+  function pending() {
+    const out = [];
+    PartyState.getMembers().forEach((m, index) => {
+      if (!m || m.character.progress.hp <= 0) return;
+      const n = levelsDue(m);
+      if (n > 0) { const id = m.character.identity; out.push({ index, name: id.name, gender: id.gender, portrait: id.portrait, class: id.class, from: levelOf(m), to: levelOf(m) + n }); }
+    });
+    return out;
+  }
+  // Sobe os níveis pendentes (um aviso por novidade, sem o som: a tela da subida toca o seu). Devolve a mesma lista de pending().
+  function applyPending() {
+    const list = pending();
+    for (const p of list) for (let k = p.from; k < p.to; k++) levelUp(p.index, { silent: true });
+    return list;
   }
   // Divide um total de XP entre os personagens vivos. Devolve a parte de cada um.
   function award(total) {
@@ -89,5 +110,5 @@ const Leveling = (function () {
     return Math.ceil(ms.reduce((n, m) => n + levelOf(m), 0) / ms.length);
   }
 
-  return { LEVEL_XP, MAP_BONUS, xpToReach, levelForXp, progressFraction, onLevelUp, levelUp, addXp, award, awardEnemies, awardMapCleared, averageLevel };
+  return { LEVEL_XP, MAP_BONUS, xpToReach, levelForXp, levelsDue, pending, applyPending, progressFraction, onLevelUp, levelUp, addXp, award, awardEnemies, awardMapCleared, averageLevel };
 })();

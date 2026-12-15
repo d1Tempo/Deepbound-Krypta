@@ -360,6 +360,9 @@ const PartyHud = (function () {
     });
     const portrait = buildPortrait(ch.identity.name, ch.identity.portrait);
     portrait.addEventListener('pointerdown', ev => onPointerDown(ev, index, ch.identity.portrait));
+    const badge = el('div', 'party-level-badge', String(d.level));          // o nível do personagem, no canto do retrato
+    badge.setAttribute('title', 'Nível ' + d.level);
+    portrait.appendChild(badge);
     top.appendChild(portrait);
     const info = el('div', 'party-info');
     info.appendChild(el('div', 'party-name', ch.identity.name));

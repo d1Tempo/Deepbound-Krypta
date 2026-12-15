@@ -49,7 +49,7 @@ const Combat = (function () {
     if (!Enemies.all().length) { toast(I18n.t('combat.noEnemy'), 'info'); return { ok: false, reason: 'no_enemy' }; }
     const turns = typeof Turns !== 'undefined';
     if (member.character.progress.hp <= 0) { toast(I18n.t('combat.fallen.cant', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'down' }; }
-    if (turns && Turns.isActive()) { const g = Turns.canAct(memberIndex); if (!g.ok) return g; }     // em combate: só o personagem da vez
+    if (turns && Turns.isActive()) { const g = Turns.canAct(memberIndex, 'attack'); if (!g.ok) return g; }     // em combate: só o personagem da vez
     const inTurns = turns && Turns.isActive();
     if (!inTurns && !isReady(member)) { toast(I18n.t('combat.busy', { name: nameOf(member) }), 'info'); return { ok: false, reason: 'busy' }; }
     const early = CombatRules.profile(member);
@@ -86,11 +86,13 @@ const Combat = (function () {
     if (prof.ammoType) ammoLeft = PartyInventory.spendAmmo(memberIndex, prof.ammoType).left;   // o disparo gasta a munição, acertando ou não
     let smite = null;
     if (res.hit && typeof PaladinPowers !== 'undefined') smite = PaladinPowers.consume(memberIndex, prof, type, rng);   // Punição Divina preparada: dano radiante extra
-    const damage = res.damage + (smite ? smite.damage : 0);
+    const sneak = res.hit && typeof ClassFeatures !== 'undefined' ? ClassFeatures.sneakAttack(memberIndex, prof, target, res, rng) : null;   // Ataque Furtivo do ladino
+    const damage = res.damage + (smite ? smite.damage : 0) + (sneak ? sneak.damage : 0);
     if (res.hit) {
       const r = Enemies.damage(target, damage, { rng, damageType: prof.unarmed ? 'bludgeoning' : (prof.weapon && prof.weapon.damageType), noFortitude: Boolean(smite) || res.crit });
       killed = r.killed;
       if (r.fortified) fortified = true;
+      if (typeof Turns !== 'undefined' && Turns.noteHit) Turns.noteHit(target, memberIndex);
       if (prof.weapon) wear = PartyInventory.wearWeapon(memberIndex, prof.handId, 1);
     }
     // efeito na tela, saindo do inimigo: sangue se acertou, vento se errou
@@ -108,6 +110,7 @@ const Combat = (function () {
       else msg += ' ' + I18n.t('combat.kill', p);
       if (res.affinity) msg += ' ' + I18n.t('combat.affinity.' + res.affinity, p);
       if (smite) msg += ' ' + I18n.t('power.smite.hit', p);
+      if (sneak) msg += ' ' + I18n.t('feature.sneak.hit', p);
       if (fortified) msg += ' ' + I18n.t('undead.fortitude', p);
       toast(msg, killed ? 'success' : 'info');
     } else {
@@ -118,9 +121,9 @@ const Combat = (function () {
     if (wear && wear.broken) { if (typeof Sfx !== 'undefined') Sfx.play('weapon_break'); toast(I18n.t('combat.weapon.broke', p), 'danger'); }
     else if (wear && wear.low) toast(I18n.t('combat.weapon.low', p), 'warn');
 
-    const result = { ok: true, hit: res.hit, crit: res.crit, fumble: res.fumble, killed, damage, smite: Boolean(smite), enemyId: target.id, weaponBroken: Boolean(wear && wear.broken), ammoLeft };
+    const result = { ok: true, hit: res.hit, crit: res.crit, fumble: res.fumble, killed, damage, smite: Boolean(smite), sneak: Boolean(sneak), enemyId: target.id, weaponBroken: Boolean(wear && wear.broken), ammoLeft };
     for (const fn of listeners) fn(memberIndex, result);
-    if (turnBased) Turns.actionDone(memberIndex);                 // atacar gasta o turno
+    if (turnBased) Turns.strikeDone(memberIndex);                 // atacar gasta o turno (com Ataque Extra, só o segundo golpe)
     if (typeof renderFirstPerson === 'function') renderFirstPerson();
     return result;
   }
@@ -179,6 +182,7 @@ const Combat = (function () {
       if (!r.hit) continue;
       hurtCount++;
       const dr = Enemies.damage(r.enemy, r.damage, { rng: o.rng, damageType: spell.damageType });
+      if (turns && Turns.noteHit) Turns.noteHit(r.enemy, memberIndex);
       if (dr.fortified) toast(I18n.t('undead.fortitude', { enemy: EnemyCatalog.get(r.enemy.typeId).name }), 'info');
       if (dr.killed) { killed++; r.killed = true; }
       else if (spell.control && typeof Status !== 'undefined' && Status.apply(r.enemy, spell.control.kind, spell.control.dur)) { affected++; r.controlled = true; }   // o Raio de Gelo também deixa lento

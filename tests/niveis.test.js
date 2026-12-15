@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..', 'js');
 const base = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
-  'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/leveling.js', 'combat/spells.js',
+  'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/leveling.js', 'party/levelup-scene.js', 'combat/spells.js',
   'combat/enemy-catalog.js', 'combat/enemy-world.js', 'combat/status.js', 'combat/combat-rules.js', 'combat/turns.js', 'combat/combat.js'];
 const source = `
 const TILE_FREE = 0, MAP_SIZE = 40;
@@ -24,9 +24,9 @@ const Rng = { random: Math.random };
 const fatigueCalls = []; const PartyFatigue = { strikeCost: item => (item && item.twoHanded ? 0.25 : 0.2), weaponStrike(i, w) { fatigueCalls.push([i, w && w.twoHanded ? 2 : 1]); return { ok: true }; }, spendForAction(i, c) { fatigueCalls.push([i, c]); return { ok: true }; } };
 function setInterval() { return 1; } function clearInterval() {}
 ${files.map(read).join('\n')}
-return { player, PartyState, PartyInventory, ItemCatalog, Enemies, EnemyCatalog, CombatRules, SpellCatalog, Combat, Turns, Status, Leveling, CharacterRules, CharacterProviders, CharacterPresets, I18n, toasts, fxPlayed, fatigueCalls };`;
+return { player, PartyState, PartyInventory, ItemCatalog, Enemies, EnemyCatalog, CombatRules, SpellCatalog, Combat, Turns, Status, Leveling, LevelUpScene, CharacterRules, CharacterProviders, CharacterPresets, I18n, toasts, fxPlayed, fatigueCalls };`;
 const G = new Function(source)();
-const { Status, Leveling, CharacterRules, CharacterProviders, CharacterPresets, player, PartyState, PartyInventory: PI, ItemCatalog, Enemies, EnemyCatalog, CombatRules, SpellCatalog, Combat, Turns, toasts, fxPlayed, fatigueCalls } = G;
+const { Status, Leveling, LevelUpScene, CharacterRules, CharacterProviders, CharacterPresets, player, PartyState, PartyInventory: PI, ItemCatalog, Enemies, EnemyCatalog, CombatRules, SpellCatalog, Combat, Turns, toasts, fxPlayed, fatigueCalls } = G;
 
 let passed = 0; const failures = [];
 function check(name, cond, detail) { if (cond) passed++; else failures.push(name + (detail !== undefined ? ' -> ' + detail : '')); }
@@ -102,20 +102,23 @@ const at = (n, level) => { const c = preset(n); c.progress = Object.assign({}, c
   check('todo inimigo do catálogo tem XP', EnemyCatalog.all().every(t => t.xp > 0));
   const hpBefore = m(0).derived.maxHp, fpBefore = m(0).derived.maxFp;
   prog(0).hp = 5;                                   // ferido: a subida não cura tudo
-  const ups = Leveling.addXp(0, 100);
-  eq('100 de XP: sobe para o nível 2', [ups, m(0).derived.level, prog(0).xp, prog(0).level], [1, 2, 100, 2]);
+  Leveling.addXp(0, 100);
+  eq('100 de XP: o XP entra mas o nível NÃO sobe sozinho (só entre masmorras)', [m(0).derived.level, prog(0).xp, Leveling.pending().map(p => [p.index, p.from, p.to])], [1, 100, [[0, 1, 2]]]);
+  const done = Leveling.applyPending();
+  eq('applyPending sobe: nível 2', [done.length, m(0).derived.level, prog(0).level, Leveling.pending().length], [1, 2, 2, 0]);
   check('Vida e Fadiga máximas aumentaram; a Vida atual subiu só o ganho (não ficou cheia)', m(0).derived.maxHp > hpBefore && m(0).derived.maxFp === fpBefore + 1 && prog(0).hp === 5 + (m(0).derived.maxHp - hpBefore) && prog(0).hp < m(0).derived.maxHp, JSON.stringify([prog(0).hp, m(0).derived.maxHp, hpBefore]));
-  check('o aviso diz quem subiu e para qual nível, sem números de jogo além do nível', /Durgan Pedraforte subiu para o nível 2!/.test(allText()), allText());
-  eq('vários níveis de uma vez', [Leveling.addXp(1, 1100), m(1).derived.level], [4, 5]);
-  eq('o nível máximo é 10 e o XP excedente não sobe mais', [Leveling.addXp(1, 100000), m(1).derived.level, Leveling.addXp(1, 5)], [5, 10, 0]);
+  Leveling.addXp(1, 1100); Leveling.applyPending();
+  eq('vários níveis de uma vez (1100 de XP = nível 5)', m(1).derived.level, 5);
+  Leveling.addXp(1, 100000); Leveling.applyPending(); Leveling.addXp(1, 5);
+  eq('o nível máximo é 10 e o XP excedente não sobe mais', [m(1).derived.level, Leveling.pending().length], [10, 0]);
   check('progressFraction: meio do caminho e nível máximo', (() => { const c = at('Sylvar', 1); const mem = { character: c.character, derived: c.derived }; mem.character.progress.xp = 50; return Math.abs(Leveling.progressFraction(mem) - 0.5) < 1e-9 && Leveling.progressFraction(m(1)) === 1; })());
-  check('no nível 4 o aviso do Aumento de Atributo aparece (e não como "aprendeu")', (() => { toasts.length = 0; Leveling.addXp(2, Leveling.xpToReach(4)); return /Sylvar Ventofino ficou mais forte: DES aumentou/.test(allText()) && !/aprendeu:[^|]*Aumento/.test(allText()); })(), allText());
+  check('no nível 4 o aviso do Aumento de Atributo aparece (e não como "aprendeu")', (() => { toasts.length = 0; Leveling.addXp(2, Leveling.xpToReach(4)); Leveling.applyPending(); return /Sylvar Ventofino ficou mais forte: DES aumentou/.test(allText()) && !/aprendeu:[^|]*Aumento/.test(allText()); })(), allText());
   // a maga nível 5 aprende a Bola de Fogo: o aviso lista as novidades
   toasts.length = 0;
-  Leveling.addXp(3, Leveling.xpToReach(5));
+  Leveling.addXp(3, Leveling.xpToReach(5)); Leveling.applyPending();
   check('a maga chega ao nível 5 e o aviso lista Bola de Fogo', m(3).derived.level === 5 && /aprendeu:.*Bola de Fogo/.test(allText()), allText());
   let seen = null; Leveling.onLevelUp((i, lv) => { seen = [i, lv]; });
-  Leveling.addXp(0, 200);
+  Leveling.addXp(0, 200); Leveling.applyPending();
   eq('ouvinte de subida de nível', seen, [0, 3]);
 
   // ---------- quem recebe XP
@@ -140,11 +143,13 @@ const at = (n, level) => { const c = preset(n); c.progress = Object.assign({}, c
   run(200);
   check('o goblin caiu e a luta acabou', hit.ok && hit.killed && !Turns.isActive(), JSON.stringify(hit));
   eq('vitória: 50 de XP / 4 = 12 para cada vivo', [0, 1, 2, 3].map(i => prog(i).xp), [12, 12, 12, 12]);
+  Leveling.award(4 * 100);
+  check('mesmo com XP de sobra, o nível só sobe entre as masmorras (pending lista os 4)', [0, 1, 2, 3].every(i => m(i).derived.level === 1) && Leveling.pending().length === 4);
   Turns.stop();
 
   // ---------- a maga de nível 5 conjura Bola de Fogo (aprendida); a de nível 1 não
   await fresh();
-  Leveling.addXp(3, Leveling.xpToReach(5));
+  Leveling.addXp(3, Leveling.xpToReach(5)); Leveling.applyPending();
   spawn('goblin', 2); spawn('goblin', 2, { slot: 1 });
   const fb = Combat.cast(3, 'fireball', null, { rng: () => 0.5 });
   check('Bola de Fogo aprendida no nível 5 funciona', fb.ok, JSON.stringify(fb));
@@ -154,6 +159,25 @@ const at = (n, level) => { const c = preset(n); c.progress = Object.assign({}, c
   const nofb = Combat.cast(3, 'fireball', null, { rng: () => 0.5 });
   check('a de nível 1 não conhece a Bola de Fogo', !nofb.ok && nofb.reason === 'unknown_spell', JSON.stringify(nofb));
   Turns.stop(); Enemies.clear();
+
+  // ---------- a tela da subida de nível
+  const T = LevelUpScene.textsFor;
+  const one = T([{ name: 'Durgan Pedraforte', gender: 'male' }]), oneF = T([{ name: 'Helga Forjaluz', gender: 'female' }]);
+  eq('texto de um personagem (masculino e feminino), sem números', [one.sub, oneF.sub, /\d/.test(one.title + one.sub + oneF.sub)], ['Durgan Pedraforte sente-se agora mais forte e poderoso.', 'Helga Forjaluz sente-se agora mais forte e poderosa.', false]);
+  eq('texto de vários: lista com "e"; só mulheres: feminino', [T([{ name: 'A', gender: 'male' }, { name: 'B', gender: 'female' }, { name: 'C', gender: 'male' }]).sub, T([{ name: 'A', gender: 'female' }, { name: 'B', gender: 'female' }]).sub],
+    ['A, B e C sentem-se agora mais fortes e poderosos.', 'A e B sentem-se agora mais fortes e poderosas.']);
+  class El { constructor(t) { this.tagName = t; this.children = []; this.style = {}; this.className = ''; this.attrs = {}; this.textContent = ''; this.offsetWidth = 1; }
+    appendChild(c) { this.children.push(c); return c; } setAttribute(k, v) { this.attrs[k] = v; } }
+  const docs = { body: new El('body'), createElement: t => new El(t), addEventListener() {}, removeEventListener() {} };
+  await fresh();
+  Leveling.addXp(0, 100); Leveling.addXp(3, 300);
+  const queueJobs = [], order = []; let fullCalled = 0;
+  const opened = LevelUpScene.play(Leveling.pending(), { document: docs, schedule: (fn, ms) => queueJobs.push({ fn, ms }), onFull: () => { fullCalled++; order.push('onFull:' + m(0).derived.level + m(3).derived.level); }, onDone: () => order.push('done') });
+  check('a tela abre e ainda não subiu ninguém (fade in)', opened === true && LevelUpScene.isPlaying() && m(0).derived.level === 1 && m(3).derived.level === 1 && /Durgan Pedraforte e Aelindra Lúmen sentem-se agora mais fortes e poderosos\./.test(docs.body.children[0].children[0].children[1].children[1].textContent));
+  check('segunda tela ao mesmo tempo não abre', LevelUpScene.play(Leveling.pending(), { document: docs, schedule: () => {} }) === false);
+  while (queueJobs.length) queueJobs.shift().fn();
+  eq('tela cheia: os níveis sobem ANTES de carregar o mapa (onFull vê os níveis novos) e depois a tela fecha', [order, m(0).derived.level, m(3).derived.level, LevelUpScene.isPlaying()], [['onFull:23', 'done'], 2, 3, false]);
+  check('sem documento, a tela não abre', LevelUpScene.play([{ name: 'X', gender: 'male' }], { document: {} }) === false);
 
   console.log('\nTestes dos níveis aprovados: ' + passed + ' | falhas: ' + failures.length);
   if (failures.length) { console.log('\nFALHAS:'); failures.forEach(f => console.log(' - ' + f)); process.exit(1); }
