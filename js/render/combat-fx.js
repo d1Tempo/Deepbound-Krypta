@@ -30,6 +30,8 @@ const CombatFx = (function () {
     ice: { file: 'assets/fx/ice.png', w: 150, h: 150, frames: 10, spell: true, scale: { enemy: 3, party: 3, big: 4 } },
     // raio: o relâmpago cai do alto e o ponto de impacto está em ~80% da altura do quadro (anchor): é ali que fica o inimigo; o brilho soma luz
     lightning: { file: 'assets/fx/lightning.png', w: 150, h: 150, frames: 10, spell: true, additive: true, anchor: { x: 0.5, y: 0.8 }, scale: { enemy: 3, party: 3, big: 3 } },
+    // luz: coluna de luz que desce do alto; o anel do impacto está em ~70% da altura do quadro (anchor)
+    holy: { file: 'assets/fx/holy.png', w: 150, h: 150, frames: 10, spell: true, additive: true, anchor: { x: 0.5, y: 0.7 }, scale: { enemy: 3, party: 3, big: 3 } },
     wind:  { file: 'assets/fx/wind.png',  w: 140, h: 150, frames: 10, scale: { enemy: 4, party: 3 } },
   };
   const sheets = {};               // kind -> { state: 'loading' | 'ready' | 'error', img }

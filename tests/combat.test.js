@@ -193,6 +193,11 @@ check('o mesmo instante se desenha sempre igual (sem sorteio a cada quadro)', JS
   eq('raio: 5º quadro, 3x, o ponto de impacto (80% da altura) fica no inimigo', [l1[1], l1[5], l1[6], l1[7], l1[8]], [600, -225, -360, 450, 450]);
   check('o arquivo do raio existe (10 quadros de 150x150)', (() => { const i = png(path.join(base, CombatFx.SHEETS.lightning.file)); return i && i.w === 1500 && i.h === 150; })());
   CombatFx.setSheetState('lightning', 'error');
+  CombatFx.setSheetState('holy', 'ready');
+  CombatFx.drawOn(spy, 800, 600, { kind: 'holy', start: 0, from: 'party', targets: [{ x: 0.5, y: 0.5 }], big: false, seed: 1 }, 380); const h1 = calls.pop();
+  eq('luz: 5º quadro, 3x, o anel do impacto (70% da altura) fica no inimigo', [h1[1], h1[5], h1[6], h1[7], h1[8]], [600, -225, -315, 450, 450]);
+  check('o arquivo da luz existe (10 quadros de 150x150)', (() => { const i = png(path.join(base, CombatFx.SHEETS.holy.file)); return i && i.w === 1500 && i.h === 150; })());
+  CombatFx.setSheetState('holy', 'error');
   check('o arquivo da guilhotina existe (10 quadros de 150x150, 9 usados)', (() => { const i = png(path.join(base, CombatFx.SHEETS.guillotine.file)); return i && i.w === 1500 && i.h === 150; })());
   CombatFx.setSheetState('guillotine', 'error');
 }
