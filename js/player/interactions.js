@@ -84,6 +84,7 @@ function lootItemName(it) {
 // Rações e poções empilham. A raridade muda só o tom do aviso; nenhum número aparece.
 function collectItemByClick(it) {
   if (!it || it.collected) return;
+  if (it.lore && typeof Story !== 'undefined') { Story.readClue(it); updateInventoryHUD(); return; }     // página da história: lê na hora, não vai para a bolsa
   const item = ItemCatalog.resolve(it.ref);
   if (!item) return;
   const result = PartyInventory.receive(it.ref);

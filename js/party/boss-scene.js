@@ -1,7 +1,8 @@
 /**
  * js/party/boss-scene.js
- * As cenas dos chefes: a CHEGADA (antes da luta, com o botão "Enfrentar") e a QUEDA (depois, com "Seguir em frente"). A imagem
- * (assets/ui/boss_<id>.png e boss_<id>_fall.png, 640 x 400) fica no alto, com o título e duas falas (I18n boss.scene.<id>[.fall].1/.2) sobre ela.
+ * As cenas dos chefes, só na PRIMEIRA vez de cada um (Story): a CHEGADA, com a fala do chefe (botão "Enfrentar"), e a AMEAÇA DE RETORNO quando cai pela primeira vez
+ * ("Seguir em frente"). Nas outras vezes só aparece uma linha de texto (Bosses). A imagem
+ * (assets/ui/boss_<id>.png e boss_<id>_fall.png, 640 x 400) fica no alto, com o título e duas falas (I18n boss.scene.<id>.first.* ou .fall.*, título e três falas) sobre ela.
  * Usa o mesmo visual da cena do recruta. Sem a imagem, só os textos. Enquanto está aberta o teclado do jogo fica parado e a luta espera
  * (Turns pergunta BossScene.isOpen()). Todo texto usa textContent. Depende de I18n.
  */
@@ -52,14 +53,14 @@ const BossScene = (function () {
     ensure(doc);
     open = true; onClose = o.onClose || null;
     const fall = kind === 'fall';
-    const base = 'boss.scene.' + id + (fall ? '.fall' : '');
+    const base = 'boss.scene.' + id + (fall ? '.fall' : '.first');
     img.alt = I18n.t('boss.scene.imageAlt', { boss: EnemyCatalog.get(id).name });
     stage.className = 'recruit-stage';
     img.onerror = () => { img.onerror = null; stage.className = 'recruit-stage no-art'; img.removeAttribute('src'); };
     img.src = artOf(id, kind);
     titleEl.textContent = I18n.t(base + '.title');
     linesEl.textContent = '';
-    for (const k of [base + '.1', base + '.2']) linesEl.appendChild(el(doc, 'p', 'recruit-line', I18n.t(k)));
+    for (const k of [base + '.1', base + '.2', base + '.3']) linesEl.appendChild(el(doc, 'p', 'recruit-line', I18n.t(k)));
     actionsEl.textContent = '';
     const b = el(doc, 'button', 'recruit-btn join', I18n.t(fall ? 'boss.scene.continue' : 'boss.scene.fight'));
     b.setAttribute('type', 'button');

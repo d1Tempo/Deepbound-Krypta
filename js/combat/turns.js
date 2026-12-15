@@ -384,7 +384,7 @@ const Turns = (function () {
     doneAt = now + EnemyCatalog.duration(type.attack) + ENEMY_PAD_MS;
   }
 
-  function paused() { return (typeof BossScene !== 'undefined' && BossScene.isOpen()) || (typeof document !== 'undefined' && document && document.hidden === true) || (typeof GameSettings !== 'undefined' && GameSettings.isOpen()); }   // aba escondida ou janela de Configurações aberta: o relógio do turno para
+  function paused() { return (typeof BossScene !== 'undefined' && BossScene.isOpen()) || (typeof StoryScene !== 'undefined' && StoryScene.isOpen()) || (typeof document !== 'undefined' && document && document.hidden === true) || (typeof GameSettings !== 'undefined' && GameSettings.isOpen()); }   // aba escondida ou janela de Configurações aberta: o relógio do turno para
   function tick(now) {
     if (!active) return;
     const dt = now - lastTick; lastTick = now;

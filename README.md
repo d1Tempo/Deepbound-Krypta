@@ -691,3 +691,10 @@ Em telas de toque ou estreitas (até 980 px) o jogo troca de ordem: **a visão d
 - **GUI do Desenvolvedor:** esconder numa etapa mais avançada (teletransporte, revelar mapa, gerar nova masmorra, modos de desenho).
 - **Limite sem servidor:** o jogo roda inteiro no navegador; quem abre o Console (F12) pode alterar a própria partida. Só um servidor resolve.
 - **Retratos:** reduzidos pelo autor (hoje 1024×1024, ~490 KB cada).
+
+## História
+
+- **Abertura:** 4 cenas na primeira vez que se joga (Pedralume, o rei Teodorico, os heróis, a descida); dá para pular. Textos em `js/i18n/pt-BR-historia.js`, arte em `assets/ui/story_intro_1..4.png` (`docs/arte_historia.md`).
+- **Pistas:** a partir da 2ª masmorra, cerca de 60% delas têm um pergaminho no chão (sorteio pela semente do jogo). Clicar nele abre a página; são 7, sempre na mesma ordem, e revelam quem está por trás das aparições.
+- **Chefes:** na 1ª vez que cada um aparece há um diálogo antes da luta e, ao cair, uma cena de ameaça de retorno. Depois disso, só uma linha de texto na chegada e outra quando some.
+- O progresso da história entra no salvamento.

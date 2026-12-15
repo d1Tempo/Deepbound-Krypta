@@ -92,6 +92,14 @@ function loadMap(mapIndex, opts) {
     for (const d of generated.doorList) taken.add(`${d.x},${d.y}`);
     Bosses.setupForMap({ grid: dungeonMap, rooms: currentRooms, mapIndex, seed: Rng.gameSeed(), goal: GOAL_POS, taken });
   }
+  if (typeof Story !== 'undefined') {                                       // a próxima página da história, num salão (às vezes)
+    const taken = new Set(enemySpawns.map(e => `${e.x},${e.y}`));
+    for (const k of keysOnFloor) taken.add(`${k.x},${k.y}`);
+    for (const it of itemsOnFloor) taken.add(`${it.x},${it.y}`);
+    for (const t of trapPlan) taken.add(`${t.x},${t.y}`);
+    for (const d of generated.doorList) taken.add(`${d.x},${d.y}`);
+    Story.setupForMap({ grid: dungeonMap, rooms: currentRooms, mapIndex, seed: Rng.gameSeed(), taken });
+  }
   initFog();
   if (typeof showToast === 'function') {
     showToast(`Você adentrou ${currentTheme.name} (Mapa ${currentMapIndex}).`, 'portal');
@@ -121,6 +129,7 @@ function resetGame() {
     } else refill();
   }
   if (typeof ClassFeatures !== 'undefined') ClassFeatures.reset();
+  if (typeof Story !== 'undefined') Story.reset({ keepIntro: true });       // nova partida: as pistas e os chefes recomeçam (a abertura não repete)
   if (typeof Recruits !== 'undefined') Recruits.reset();          // nova partida: os recrutas voltam a esperar
   if (typeof LootRules !== 'undefined') LootRules.resetState();   // nova partida: a memória dos tesouros recomeça
   startRun();                                                     // e a semente da partida é nova

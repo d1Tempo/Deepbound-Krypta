@@ -34,6 +34,7 @@ const GameSave = (function () {
       party: { members: PartyState.getMembers().map(m => (m ? JSON.parse(JSON.stringify(m.character)) : null)), selected: PartyState.getSelectedIndex() },
       fallen: typeof PartyDeath !== 'undefined' ? PartyDeath.exportState() : [],
       recruits: typeof Recruits !== 'undefined' ? Recruits.exportState() : null,
+      story: typeof Story !== 'undefined' ? Story.exportState() : null,
       loot: typeof LootRules !== 'undefined' ? { mapsSinceTreasure: LootRules.state.mapsSinceTreasure } : null
     };
   }
@@ -70,6 +71,7 @@ const GameSave = (function () {
     if (typeof PartyDeath !== 'undefined') PartyDeath.importState(d.fallen);
     if (typeof Recruits !== 'undefined') Recruits.importState(d.recruits);
     if (typeof LootRules !== 'undefined') { LootRules.resetState(); if (d.loot && Number.isInteger(d.loot.mapsSinceTreasure)) LootRules.state.mapsSinceTreasure = d.loot.mapsSinceTreasure; }
+    if (typeof Story !== 'undefined') Story.importState(d.story);
     if (typeof ClassFeatures !== 'undefined') ClassFeatures.reset();
     return d.mapIndex;
   }
@@ -95,6 +97,7 @@ const GameSave = (function () {
     tryNow();
   }
   function disable() { enabled = false; }
+  function isDebug() { return urlDebug(); }
 
-  return { KEY, VERSION, capture, checkpoint, has, read, clear, apply, boot, resumeWhenReady, disable, setStorage };
+  return { KEY, VERSION, capture, checkpoint, has, read, clear, apply, boot, resumeWhenReady, disable, isDebug, setStorage };
 })();

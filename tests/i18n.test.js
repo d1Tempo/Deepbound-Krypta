@@ -9,7 +9,7 @@ const path = require('path');
 
 const root = path.join(__dirname, '..', 'js');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const source = read('i18n/i18n.js') + '\n' + read('i18n/pt-BR.js') + '\n' + read('items/item-catalog.js') +
+const source = read('i18n/i18n.js') + '\n' + read('i18n/pt-BR.js') + '\n' + read('i18n/pt-BR-historia.js') + '\n' + read('items/item-catalog.js') +
   '\nreturn { I18n, ItemCatalog, dictionary: (() => { const d = {}; const probe = { register: I18n.register }; return null; })() };';
 const { I18n, ItemCatalog } = new Function(source)();
 

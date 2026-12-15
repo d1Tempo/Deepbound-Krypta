@@ -145,14 +145,24 @@ const Bosses = (function () {
     const id = current.id;
     current = null;
     const finish = () => { say('boss.unsealed', {}, 'success'); say('boss.reward', {}, 'success'); };
-    if (typeof BossScene !== 'undefined' && BossScene.show(id, 'fall', { onClose: finish })) return id;     // a cena da queda, e depois os avisos
-    say('boss.fall.' + id, { boss: boss.name }, 'success');
+    const firstFall = typeof Story === 'undefined' || !Story.bossDefeated(id);
+    if (typeof Story !== 'undefined') Story.markBossDefeated(id);
+    if (firstFall && typeof BossScene !== 'undefined' && BossScene.show(id, 'fall', { onClose: finish })) return id;     // 1ª queda: a cena de ameaça de retorno, e depois os avisos
+    say(firstFall ? 'boss.fall.' + id : 'boss.vanish.' + id, { boss: boss.name }, 'success');     // nas outras vezes, só o texto: o chefe sumiu, mas pode voltar
     finish();
     return id;
   }
 
   function reset() { current = null; sealedAnnounced = false; }
-  function intro(e) { return typeof BossScene !== 'undefined' && e && e.boss && !e.introduced ? (e.introduced = true, BossScene.show(e.typeId, 'intro')) : false; }
+  // A chegada do chefe: na 1ª vez, a cena com a fala dele; nas outras, só uma linha de texto. Devolve true se já avisou (a luta não precisa avisar de novo).
+  function intro(e) {
+    if (!e || !e.boss || e.introduced) return false;
+    e.introduced = true;
+    const seen = typeof Story !== 'undefined' && Story.bossSeen(e.typeId);
+    if (typeof Story !== 'undefined') Story.markBossSeen(e.typeId);
+    if (seen) { say('boss.return.' + e.typeId, {}, 'danger'); return true; }
+    return typeof BossScene !== 'undefined' ? BossScene.show(e.typeId, 'intro') : false;
+  }
 
   return { FIRST, SURE, CHANCE, plan, isBossMap, pick, strength, spot, setupForMap, locked, alive, currentBoss, warnSealed, takeTurn, onBattleEnd, intro, reset };
 })();

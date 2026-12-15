@@ -6,7 +6,12 @@
 
 if (typeof GameSave !== 'undefined') GameSave.boot();         // há partida salva? então a equipe salva substitui a inicial assim que carregar
 loadMap(Rng.urlMap() || 1);
-if (typeof GameSave !== 'undefined') GameSave.resumeWhenReady(map => loadMap(map, map > 1 ? { fromExit: true, afterLevelUp: true } : undefined));   // continua do começo da masmorra em que parou          // ?seed=N&map=M abre direto o mapa M da partida de semente N
+if (typeof GameSave !== 'undefined') GameSave.resumeWhenReady(map => loadMap(map, map > 1 ? { fromExit: true, afterLevelUp: true } : undefined));   // continua do começo da masmorra em que parou
+if (typeof Story !== 'undefined' && !(typeof GameSave !== 'undefined' && GameSave.isDebug())) {      // partida nova: a abertura da história, assim que a equipe carregar
+  let introTried = false;
+  const tryIntro = () => { if (introTried || PartyState.getStatus() !== 'ready') return; introTried = true; setTimeout(() => { if (Story.playIntro() && typeof GameSave !== 'undefined') GameSave.checkpoint(currentMapIndex); }, 0); };
+  PartyState.onChange(tryIntro); tryIntro();
+}          // ?seed=N&map=M abre direto o mapa M da partida de semente N
 if (typeof SeedShare !== 'undefined') SeedShare.refresh();
 if (typeof PartyHud !== 'undefined' && PartyHud.bindTurns) PartyHud.bindTurns();   // marca de quem é a vez e flashes de golpe
 if (typeof PartyHud !== 'undefined' && PartyHud.render) PartyHud.render();             // agora que Skills e Turns existem
