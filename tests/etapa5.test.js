@@ -21,7 +21,7 @@ function renderFirstPerson() {}
 function tryMoveTo(x, y) { player.x = x; player.y = y; player.steps++; }
 const fxPlayed = []; const CombatFx = { play(kind, opts) { fxPlayed.push({ kind, opts }); }, stop() {} };
 const document = { hidden: false };
-const fatigueCalls = []; const PartyFatigue = { attackCost: item => (item && item.twoHanded ? 2 : 1), spendForAction(i, c) { fatigueCalls.push([i, c]); return { ok: true }; } };
+const fatigueCalls = []; const PartyFatigue = { strikeCost: item => (item && item.twoHanded ? 0.25 : 0.2), weaponStrike(i, w) { fatigueCalls.push([i, w && w.twoHanded ? 2 : 1]); return { ok: true }; }, spendForAction(i, c) { fatigueCalls.push([i, c]); return { ok: true }; } };
 function setInterval() { return 1; } function clearInterval() {}
 ${files.map(read).join('\n')}
 return { player, dungeonMap, document, PartyState, PartyInventory, ItemCatalog, Enemies, EnemyCatalog, CombatRules, SpellCatalog, Combat, Turns, Pursuit, Ambush, Poison, I18n, CharacterSchema, toasts, fxPlayed, fatigueCalls };`;

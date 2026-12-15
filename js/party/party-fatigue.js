@@ -82,9 +82,23 @@ const PartyFatigue = (function () {
     if (changed) PartyState.touch();
   }
 
-  // Custo de Fadiga de um ataque: 2 com arma pesada ou de duas mãos; senão 1.
-  function attackCost(item) {
-    return item && item.type === 'weapon' && (item.properties.includes('heavy') || item.twoHanded) ? 2 : 1;
+  // Golpes com arma gastam pouca Fadiga: 1 ponto a cada 5 golpes (arma leve, de uma mão, e golpe sem arma) ou a cada 4 (arma pesada ou de duas mãos,
+  // como o montante e os arcos). Cada personagem tem a sua contagem (zera ao gastar). Magias e poderes continuam gastando pela tabela própria.
+  const STRIKES_PER_FP = { normal: 5, heavy: 4 };
+  const strikeCounts = new WeakMap();
+  function strikesPerFp(item) {
+    return item && item.type === 'weapon' && ((item.properties || []).includes('heavy') || item.twoHanded) ? STRIKES_PER_FP.heavy : STRIKES_PER_FP.normal;
+  }
+  // Custo médio por golpe (para a dica de batalha): 1 ponto a cada N golpes.
+  function strikeCost(item) { return 1 / strikesPerFp(item); }
+  // Registra um golpe do personagem; no N-ésimo gasta 1 de Fadiga (sem Fadiga, 1 de Vida, como as demais ações). Devolve { ok, charged, fpSpent, hpLost }.
+  function weaponStrike(memberIndex, item) {
+    const m = PartyState.getMember(memberIndex);
+    if (!m) return { ok: false, reason: 'no_member' };
+    const n = (strikeCounts.get(m.character) || 0) + 1;
+    if (n < strikesPerFp(item)) { strikeCounts.set(m.character, n); return { ok: true, charged: false, fpSpent: 0, hpLost: 0 }; }
+    strikeCounts.set(m.character, 0);
+    return Object.assign({ charged: true }, spendForAction(memberIndex, 1));
   }
   // Gasta Fadiga numa ação de combate. Sem Fadiga, a ação custa 1 de Vida (que para em 1).
   function spendForAction(memberIndex, cost) {
@@ -259,7 +273,7 @@ const PartyFatigue = (function () {
     }
   }
 
-  return { AMBUSH_CHANCE, SOLO, DC_BY_PLACE, locationKind, FATIGUE, REST, stepsPerFp, onSteps, attackCost, spendForAction, canRest, rest, startRest, describeRest, watchSteps, init, getLastAmbush: () => lastAmbush };
+  return { AMBUSH_CHANCE, SOLO, DC_BY_PLACE, locationKind, FATIGUE, REST, stepsPerFp, onSteps, STRIKES_PER_FP, strikesPerFp, strikeCost, weaponStrike, spendForAction, canRest, rest, startRest, describeRest, watchSteps, init, getLastAmbush: () => lastAmbush };
 })();
 
 if (typeof document !== 'undefined' && document.getElementById && document.getElementById('partyPanel')) {

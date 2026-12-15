@@ -77,7 +77,7 @@ const Combat = (function () {
     const res = CombatRules.resolve(prof, type, rng);
     const turnBased = turns && Turns.isActive();
     if (!turnBased) lockedUntil[nameOf(member)] = clock() + ATTACK_LOCK_MS;     // sem turnos, só um intervalo entre golpes
-    if (typeof PartyFatigue !== 'undefined') PartyFatigue.spendForAction(memberIndex, PartyFatigue.attackCost(prof.weapon));   // atacar cansa
+    if (typeof PartyFatigue !== 'undefined') PartyFatigue.weaponStrike(memberIndex, prof.weapon);   // 1 de Fadiga a cada 4 ou 5 golpes
     Enemies.setTarget(target);
     const p = { name: nameOf(member), enemy: type.name, weapon: prof.weapon ? prof.weapon.name : '' };
 

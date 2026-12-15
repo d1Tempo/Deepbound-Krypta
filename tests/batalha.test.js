@@ -20,7 +20,7 @@ const DIRECTIONS = [{ dx: 0, dy: -1 }, { dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx:
 const toasts = []; function showToast(m, k) { toasts.push({ m, k }); }
 function renderFirstPerson() {}
 const fxPlayed = []; const CombatFx = { play(kind, opts) { fxPlayed.push({ kind, opts }); }, stop() {} };
-const fatigueCalls = []; const PartyFatigue = { attackCost: item => (item && item.twoHanded ? 2 : 1), spendForAction(i, c) { fatigueCalls.push([i, c]); return { ok: true }; } };
+const fatigueCalls = []; const PartyFatigue = { strikeCost: item => (item && item.twoHanded ? 0.25 : 0.2), weaponStrike(i, w) { fatigueCalls.push([i, w && w.twoHanded ? 2 : 1]); return { ok: true }; }, spendForAction(i, c) { fatigueCalls.push([i, c]); return { ok: true }; } };
 function setInterval() { return 1; } function clearInterval() {}
 function isOpaqueForVision(x, y) { return wallCells.has(x + ',' + y); } const wallCells = new Set();
 const sfxModes = []; const Sfx = { play() {}, setMode(m) { sfxModes.push(m); return true; } };

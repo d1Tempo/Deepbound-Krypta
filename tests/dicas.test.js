@@ -19,7 +19,7 @@ const toasts = []; function showToast(m, k) { toasts.push({ m, k }); }
 function renderFirstPerson() {}
 const fxPlayed = []; const CombatFx = { play(kind, opts) { fxPlayed.push({ kind, opts }); }, stop() {} };
 const document = { hidden: false };
-const fatigueCalls = []; const PartyFatigue = { attackCost: item => (item && item.twoHanded ? 2 : 1), spendForAction(i, c) { fatigueCalls.push([i, c]); return { ok: true }; } };
+const fatigueCalls = []; const PartyFatigue = { strikeCost: item => (item && item.twoHanded ? 0.25 : 0.2), weaponStrike(i, w) { fatigueCalls.push([i, w && w.twoHanded ? 2 : 1]); return { ok: true }; }, spendForAction(i, c) { fatigueCalls.push([i, c]); return { ok: true }; } };
 function setInterval() { return 1; } function clearInterval() {}
 ${files.map(read).join('\n')}
 return { player, PartyState, PartyInventory, CharacterPresets, Enemies, EnemyCatalog, CombatRules, SpellCatalog, Combat, Turns, PaladinPowers, BattleHints, CharacterRules, toasts, fxPlayed, fatigueCalls };`;
@@ -119,13 +119,13 @@ const hint = i => { PartyState.select(i); return BattleHints.forMember(i); };   
   BattleHints.setEnabled(true);
   check('dicas religadas voltam', BattleHints.isEnabled() === true);
 
-  // o ⚔ usa o custo real do golpe: arco (duas mãos) custa 2 de Fadiga, então a reserva baixa a nota quando a Fadiga está no fim
+  // o ⚔ custa pouco (1 de Fadiga a cada 4 ou 5 golpes): a reserva de Fadiga não o rebaixa
   await fresh(0);
   spawn('goblin', 5, 9);
   const atk = i => { const o = BattleHints.options(i).find(x => x.type === 'attack'); return o ? o.score : null; };
   prog(2).fp = 10; const rich = atk(2);
   prog(2).fp = 2; const poor = atk(2);
-  check('arco (duas mãos, custo 2): com a Fadiga no fim a nota do ⚔ cai (reserva)', rich !== null && poor !== null && Math.abs(poor / rich - 0.6) < 0.02, rich + ' ' + poor);
+  check('arco: com a Fadiga no fim a nota do ⚔ quase não muda (custo de 1 a cada 4 golpes)', rich !== null && poor !== null && poor / rich > 0.95, rich + ' ' + poor);
 
   console.log(`Testes das dicas de batalha aprovados: ${passed} | falhas: ${failures.length}`);
   if (failures.length) { console.log('\nFALHAS:'); for (const f of failures) console.log(' - ' + f); process.exit(1); }

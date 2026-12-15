@@ -113,7 +113,21 @@ async function initBare() {
   eq('30 passos gastam 1 de Fadiga', prog(3).fp, 12);
 
   // --- Ações de combate
-  eq('custo de ataque: 1 (leve ou uma mão) ou 2 (pesada ou duas mãos)', ['dagger', 'longsword', 'mace', 'greatsword', 'longbow', 'rapier', 'warhammer'].map(id => PF.attackCost(g.ItemCatalog.get(id))), [1, 1, 1, 2, 2, 1, 1]);
+  eq('golpes por ponto de Fadiga: 5 (leve ou uma mão) ou 4 (pesada ou duas mãos)', ['dagger', 'longsword', 'mace', 'greatsword', 'longbow', 'rapier', 'warhammer', 'shortbow'].map(id => PF.strikesPerFp(g.ItemCatalog.get(id))), [5, 5, 5, 4, 4, 5, 5, 4]);
+  eq('sem arma (soco): 5 golpes por ponto', PF.strikesPerFp(null), 5);
+  await initBare();
+  prog(0).fp = 10;
+  const sword = g.ItemCatalog.get('longsword');
+  const seq5 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(() => PF.weaponStrike(0, sword).charged);
+  eq('espada: gasta 1 de Fadiga só no 5º e no 10º golpes', [seq5.map(Boolean), prog(0).fp], [[false, false, false, false, true, false, false, false, false, true], 8]);
+  prog(0).fp = 10;
+  const big = g.ItemCatalog.get('greatsword');
+  const seq4 = [1, 2, 3, 4, 5, 6, 7, 8].map(() => PF.weaponStrike(0, big).charged);
+  eq('montante: 1 ponto a cada 4 golpes', [seq4.filter(Boolean).length, prog(0).fp], [2, 8]);
+  eq('cada personagem tem a sua contagem', [PF.weaponStrike(1, sword).charged, PF.weaponStrike(1, sword).charged], [false, false]);
+  prog(0).fp = 0; prog(0).hp = 13;
+  for (let k = 0; k < 4; k++) PF.weaponStrike(0, sword);
+  eq('sem Fadiga: nada até o golpe que cobra, e então 1 de Vida', [prog(0).hp, PF.weaponStrike(0, sword).hpLost, prog(0).hp], [13, 1, 12]);
   await initBare();
   prog(0).fp = 5;
   eq('gastar Fadiga na ação', [PF.spendForAction(0, 2).fpSpent, prog(0).fp], [2, 3]);
