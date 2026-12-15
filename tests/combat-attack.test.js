@@ -290,7 +290,7 @@ const spawn = (type, d, opts) => Enemies.create(type, 5, 10 - d, opts);
   check('o botão ⚔ só aparece em combate', /\.party-attack-btn\s*\{[^}]*display:\s*none/.test(css) && /\.in-combat \.party-attack-btn\s*\{\s*display:\s*block/.test(css));
   const fp = read('render/enemies.js');
   check('o desenho tem barra de vida, marca do alvo, piscar ao ferir e a queda', ['Enemies.getTarget() === enemy', 'isHurt', 'dyingProgress', "type: 'enemy'"].every(k => fp.includes(k)));
-  check('a barra de vida não escreve números', !/fillText/.test(fp));
+  check('a barra de vida não escreve números (o único texto desenhado é o ícone de estado)', (fp.match(/fillText/g) || []).length === 1 && /fillText\(icons\.join/.test(fp));
   const html = fs.readFileSync(path.join(base, 'index.html'), 'utf8');
   check('index.html carrega combat-rules.js e combat.js', html.includes('js/combat/combat-rules.js') && html.includes('js/combat/combat.js'));
 

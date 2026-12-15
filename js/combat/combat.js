@@ -165,22 +165,35 @@ const Combat = (function () {
     Enemies.setTarget(target);
 
     const hit = CombatRules.spellTargets(spell, target, Enemies.all(), e => distanceTo(e));
-    const rolls = CombatRules.resolveSpell(spell, { attackBonus: caster.attackBonus, saveDc: caster.saveDc }, spell.roll === 'save' ? hit : [target], o.rng);
+    const rolls = CombatRules.resolveSpell(spell, { attackBonus: caster.attackBonus, saveDc: caster.saveDc }, spell.roll === 'save' || spell.roll === 'control' ? hit : [target], o.rng);
     const p = { name: nameOf(member), spell: spell.name };
-    let hurtCount = 0, killed = 0;
+    let hurtCount = 0, killed = 0, affected = 0;
+    const isControl = spell.roll === 'control';
     for (const r of rolls) {
+      if (isControl) {                                                 // controle: sem dano; o estado vale se o inimigo não resistiu
+        if (r.applied && typeof Status !== 'undefined' && Status.apply(r.enemy, spell.control.kind, spell.control.dur)) { affected++; r.controlled = true; }
+        continue;
+      }
       if (!r.hit) continue;
       hurtCount++;
       if (Enemies.damage(r.enemy, r.damage).killed) { killed++; r.killed = true; }
+      else if (spell.control && typeof Status !== 'undefined' && Status.apply(r.enemy, spell.control.kind, spell.control.dur)) { affected++; r.controlled = true; }   // o Raio de Gelo também deixa lento
     }
     // a animação: um ponto da tela por inimigo atingido (ou por alvo, se ninguém foi)
     if (typeof CombatFx !== 'undefined') {
-      const spots = (rolls.some(r => r.hit) ? rolls.filter(r => r.hit) : rolls).map(r => r.enemy.screen || { x: 0.5, y: 0.5 });
+      const worked = r => r.hit || r.controlled;
+      const spots = (rolls.some(worked) ? rolls.filter(worked) : rolls).map(r => r.enemy.screen || { x: 0.5, y: 0.5 });
       CombatFx.play(spell.element, { from: 'party', targets: spots, big: spell.area !== 'single', ox: spots[0].x, oy: spots[0].y });
     }
     // o resultado em palavras
     toast(I18n.t('spell.cast', p), 'info');
-    if (spell.area === 'single') {
+    if (isControl) {
+      if (spell.area === 'single') {
+        const r = rolls[0];
+        const q = Object.assign({ enemy: EnemyCatalog.get(r.enemy.typeId).name }, p);
+        toast(I18n.t(r.controlled ? 'spell.control.' + spell.control.kind + '.one' : (r.immune ? 'spell.immune' : 'spell.resisted'), q), r.controlled ? 'success' : 'info');
+      } else toast(affected === 0 ? I18n.t('spell.control.none', p) : I18n.t(affected === 1 ? 'spell.control.' + spell.control.kind + '.one.area' : 'spell.control.' + spell.control.kind + '.many', { n: affected }), affected ? 'success' : 'info');
+    } else if (spell.area === 'single') {
       const r = rolls[0];
       const en = EnemyCatalog.get(r.enemy.typeId);
       const q = Object.assign({ enemy: en.name }, p);
@@ -188,13 +201,14 @@ const Combat = (function () {
         let msg = I18n.t('spell.hit', q) + ' ' + (r.killed ? I18n.t('combat.kill', q) : I18n.t('combat.wound.' + CombatRules.severity(r.damage, en.hp), q));
         if (r.affinity) msg += ' ' + I18n.t('combat.affinity.' + r.affinity, q);
         toast(msg, r.killed ? 'success' : 'info');
+        if (r.controlled) toast(I18n.t('spell.control.' + spell.control.kind + '.one', q), 'success');
       } else toast(I18n.t(r.saved ? 'spell.resisted' : 'spell.miss', q), 'info');
     } else if (hurtCount === 0) toast(I18n.t('spell.area.none', p), 'info');
     else {
       toast(I18n.t(hurtCount === 1 ? 'spell.area.one' : 'spell.area.many', { n: hurtCount }), 'info');
       if (killed > 0) toast(I18n.t(killed === 1 ? 'spell.area.kill.one' : 'spell.area.kill.many', { n: killed }), 'success');
     }
-    const result = { ok: true, spell: spellId, hit: hurtCount > 0, hurt: hurtCount, killed, kind: 'attack_spell', silent: true };
+    const result = { ok: true, spell: spellId, hit: hurtCount > 0 || affected > 0, hurt: hurtCount, affected, killed, kind: 'attack_spell', silent: true };
     for (const fn of listeners) fn(memberIndex, result);
     if (turnBased && (!o.scroll || !wasActive)) Turns.actionDone(memberIndex);     // o pergaminho já gasta o turno em PartyInventory.use
     if (typeof renderFirstPerson === 'function') renderFirstPerson();

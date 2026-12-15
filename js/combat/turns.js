@@ -276,6 +276,8 @@ const Turns = (function () {
     const e = enemyOf(current.id);
     if (!e) { doneAt = now; return; }
     const type = EnemyCatalog.get(e.typeId);
+    const st = typeof Status !== 'undefined' ? Status.startTurn(e, rng) : { skip: false, weakened: false };
+    if (st.skip) { toast(I18n.t('status.skip.' + st.kind, { enemy: type.name }), 'info'); doneAt = now + 700; return; }     // dormindo, atordoado, lento ou confuso: perde a vez
     const backBlocked = (e.slot >> 1) === 1 && Enemies.all().some(o => o !== e && o.x === e.x && o.y === e.y && (o.slot >> 1) === 0);
     if (backBlocked) { doneAt = now + 150; return; }                  // segunda fileira sem arma de alcance: espera a vez dela chegar
     if (!adjacent(e)) {
@@ -288,7 +290,9 @@ const Turns = (function () {
     const target = pickTarget(e);
     if (!target) { doneAt = now; return; }
     let natural = d20();
-    if (packTacticsApplies(e, type)) natural = Math.max(natural, d20());       // tática de matilha: vantagem (o melhor de dois dados)
+    const advantage = packTacticsApplies(e, type), disadvantage = st.weakened;
+    if (advantage && !disadvantage) natural = Math.max(natural, d20());         // tática de matilha: vantagem (o melhor de dois dados)
+    else if (disadvantage && !advantage) natural = Math.min(natural, d20());    // enfraquecido (Maldição): desvantagem (o pior de dois)
     const crit = natural === 20, fumble = natural === 1;
     const ac = target.member.derived.armorClass;
     const hit = crit || (!fumble && natural + type.attackBonus >= ac);

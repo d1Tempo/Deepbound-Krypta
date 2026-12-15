@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..', 'js');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
   'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/poison.js', 'combat/spells.js',
-  'combat/enemy-catalog.js', 'combat/enemy-world.js', 'combat/combat-rules.js', 'combat/turns.js', 'party/paladin-powers.js', 'combat/battle-hints.js', 'combat/combat.js'];
+  'combat/enemy-catalog.js', 'combat/enemy-world.js', 'combat/status.js', 'combat/combat-rules.js', 'combat/turns.js', 'party/paladin-powers.js', 'combat/battle-hints.js', 'combat/combat.js'];
 const source = `
 const TILE_FREE = 0, MAP_SIZE = 40;
 const dungeonMap = []; for (let y = 0; y < 40; y++) { dungeonMap.push(new Array(40).fill(0)); }
@@ -22,7 +22,7 @@ const document = { hidden: false };
 const fatigueCalls = []; const PartyFatigue = { strikeCost: item => (item && item.twoHanded ? 0.25 : 0.2), weaponStrike(i, w) { fatigueCalls.push([i, w && w.twoHanded ? 2 : 1]); return { ok: true }; }, spendForAction(i, c) { fatigueCalls.push([i, c]); return { ok: true }; } };
 function setInterval() { return 1; } function clearInterval() {}
 ${files.map(read).join('\n')}
-return { player, PartyState, PartyInventory, CharacterPresets, Enemies, EnemyCatalog, CombatRules, SpellCatalog, Combat, Turns, PaladinPowers, BattleHints, CharacterRules, toasts, fxPlayed, fatigueCalls };`;
+return { Status, player, PartyState, PartyInventory, CharacterPresets, Enemies, EnemyCatalog, CombatRules, SpellCatalog, Combat, Turns, PaladinPowers, BattleHints, CharacterRules, Status, toasts, fxPlayed, fatigueCalls };`;
 const G = new Function(source)();
 const { player, PartyState, CharacterPresets, Enemies, EnemyCatalog, SpellCatalog, Combat, Turns, PaladinPowers, BattleHints, CharacterRules, toasts, fxPlayed, fatigueCalls } = G;
 
@@ -126,6 +126,23 @@ const hint = i => { PartyState.select(i); return BattleHints.forMember(i); };   
   prog(2).fp = 10; const rich = atk(2);
   prog(2).fp = 2; const poor = atk(2);
   check('arco: com a Fadiga no fim a nota do ⚔ quase não muda (custo de 1 a cada 4 golpes)', rich !== null && poor !== null && poor / rich > 0.95, rich + ' ' + poor);
+
+  // magias de controle entram na conta: o dano que o inimigo deixa de causar
+  await fresh(0);
+  PartyState.select(3);
+  Enemies.create('goblin', 5, 9, { slot: 0 }); Enemies.create('goblin', 5, 9, { slot: 1 }); Enemies.create('goblin', 5, 9, { slot: 2 });
+  const opts3 = BattleHints.options(3);
+  const sleepOpt = opts3.find(o => o.id === 'sleep');
+  check('três goblins na mesma casa: o Sono vale pontos e aparece entre as opções da maga', sleepOpt && sleepOpt.score > 0, JSON.stringify(opts3.map(o => [o.id, Math.round(o.score * 10) / 10])));
+  check('com 3 goblins juntos, o Sono é a melhor jogada (adormece a casa inteira)', opts3[0].id === 'sleep', JSON.stringify(opts3.map(o => [o.id, Math.round(o.score * 10) / 10])));
+  Enemies.clear();
+  spawn('skeleton', 5, 9);
+  const sleepVsSkel = BattleHints.options(3).find(o => o.id === 'sleep');
+  check('contra esqueleto (imune a sono) o Sono não vale nada', !sleepVsSkel || sleepVsSkel.score === 0, JSON.stringify(sleepVsSkel));
+  Enemies.clear();
+  const sleepy = spawn('goblin', 5, 9); G.Status.apply(sleepy, 'asleep', 3);
+  const again = BattleHints.options(3).find(o => o.id === 'sleep');
+  check('inimigo que já dorme: o Sono não é recomendado de novo', !again || again.score === 0);
 
   console.log(`Testes das dicas de batalha aprovados: ${passed} | falhas: ${failures.length}`);
   if (failures.length) { console.log('\nFALHAS:'); for (const f of failures) console.log(' - ' + f); process.exit(1); }

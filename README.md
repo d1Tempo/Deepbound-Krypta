@@ -561,6 +561,12 @@ Arte provisória da runa: `python3 tools/gerar_runa_perigo.py` gera `assets/wall
 - Animais não carregam dobrões. Textos em `enemy.giant_rat` / `enemy.wolf`; sons previstos em `docs/sons.md`.
 - **Arte:** provisória, gerada por `python3 tools/gerar_animais.py`. Prompts e comandos para a sua arte em `docs/arte_animais.md`.
 
+## Estados dos inimigos e magias de controle
+
+`js/combat/status.js` (`Status`) guarda os estados de cada inimigo: **dormindo** 💤 (perde a vez; qualquer dano acorda), **atordoado** 💫 (perde a próxima vez), **lento** ❄️ (age em turnos alternados), **confuso** ❓ (metade das vezes perde a vez) e **enfraquecido** ⬇️ (ataca com desvantagem). O ícone aparece acima do inimigo. Inimigos podem ter `immuneStatus` no catálogo (o esqueleto é imune a Sono).
+
+Magias de controle (rolagem `control`, sem dano): mago — **Sono** (área; o total de Vida afetada vem de 5d8, começando pelos mais fracos), **Riso Incontrolável**, e o **Raio de Gelo** agora também deixa lento; clérigo — **Comando** (atordoa) e **Maldição** (área, enfraquece). As de teste de resistência usam a CD do conjurador contra o atributo do inimigo. A dica de batalha avalia essas magias pelo dano que o inimigo deixa de causar. Teste: `tests/controle.test.js`.
+
 ## Configurações (botão ⚙)
 
 O ⚙ no canto do painel da Equipe abre: **Dicas de batalha** (ligadas por padrão), **Som** (liga e desliga, como a tecla M) e os **volumes** geral, da música e dos efeitos. Com a janela aberta o teclado do jogo fica parado e o relógio do turno para. Código em `js/ui/settings.js`.

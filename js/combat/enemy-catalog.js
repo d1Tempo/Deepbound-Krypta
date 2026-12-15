@@ -5,6 +5,7 @@
  *   assets/enemies/<id>_idle.png    parado, em posição de ataque (balança no lugar)
  *   assets/enemies/<id>_attack.png  atacando (recua, avança e golpeia); "impact" é o índice (a partir de 0) do quadro em que o golpe acerta: 4 = o 5º quadro, o do meio de 10
  * "dex" (Destreza) entra na iniciativa; "coins" [mín, máx] são os dobrões achados nos corpos quando a equipe vence.
+ * "immuneStatus" (padrão []): estados das magias de controle a que é imune (asleep, stunned, slowed, confused, weakened); ver status.js.
  * "packTactics" (padrão false): o golpe do inimigo tem vantagem quando há outro inimigo na luta. "moves" (padrão 1): casas que anda por turno.
  * "size" (padrão 1): quantas das 4 posições da casa o inimigo ocupa (a aranha gigante ocupa as 4). "damageBonus": soma ao dano. "poison": { dc } a mordida pode envenenar.
  * "vulnerable"/"resistant": tipos de dano (slashing, piercing, bludgeoning, fire, cold, lightning, radiant, force) que ferem em dobro / pela metade.
@@ -24,7 +25,7 @@ const EnemyCatalog = (function () {
       idle:   { file: 'assets/enemies/skeleton_idle.png',   frames: 10, fps: 7, loop: true },
       attack: { file: 'assets/enemies/skeleton_attack.png', frames: 10, fps: 13, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/skeleton_death.png',  frames: 10, fps: 11, loop: false },
-      undead: true, vulnerable: ['bludgeoning'], resistant: ['piercing'] },
+      undead: true, immuneStatus: ['asleep'], vulnerable: ['bludgeoning'], resistant: ['piercing'] },
     // Animais (SRD 5.1). Não carregam dobrões (coins [0, 0]). "packTactics": o golpe tem vantagem (rola duas vezes e fica com o melhor) quando outro inimigo está na luta.
     // "moves": quantas casas anda por turno para chegar à equipe (o lobo é veloz: 2). Arte provisória gerada por tools/gerar_animais.py.
     { id: 'giant_rat', name: 'Rato Gigante', ac: 12, hp: 7, attackBonus: 4, damage: '1d4', damageBonus: 2, dex: 15, coins: [0, 0], scale: 0.95, ground: 0.95, packTactics: true,
@@ -47,7 +48,7 @@ const EnemyCatalog = (function () {
   ];
   const byId = {};
   for (const e of LIST) {
-    const copy = Object.assign({ ground: 1, size: 1, damageBonus: 0, vulnerable: [], resistant: [], moves: 1, packTactics: false, figure: { w: 0.46, h: 0.74 } }, e);
+    const copy = Object.assign({ ground: 1, size: 1, damageBonus: 0, vulnerable: [], resistant: [], immuneStatus: [], moves: 1, packTactics: false, figure: { w: 0.46, h: 0.74 } }, e);
     Object.defineProperty(copy, 'name', { enumerable: true, get: () => I18n.t('enemy.' + e.id) });
     byId[e.id] = Object.freeze(copy);
   }

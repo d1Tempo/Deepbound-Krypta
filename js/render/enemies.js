@@ -6,6 +6,7 @@
  * drawEnemyIn3D é chamada por renderFirstPerson, de trás para a frente, junto com os itens do chão.
  */
 const ENEMY_SHEETS = {};
+const STATUS_ICON = { asleep: '💤', stunned: '💫', slowed: '❄️', confused: '❓', weakened: '⬇️' };   // estado de controle sobre o inimigo (js/combat/status.js)
 const ENEMY_SMOOTHING = false;   // true se a SUA arte de inimigo não for pixel art (suaviza ao ampliar)
 let frameHasEnemy = false;   // verdadeiro se o último quadro desenhado mostrou algum inimigo (renderFirstPerson zera; Enemies.tick só redesenha se há algo a animar)
 let enemyScratch = null;
@@ -144,6 +145,19 @@ function drawEnemyIn3D(rx, rz, enemy, W, H) {
     fpCtx.fillStyle = enemy.hp / type.hp > 0.5 ? '#3fb950' : (enemy.hp / type.hp > 0.25 ? '#d29922' : '#f85149');
     fpCtx.fillRect(bx, by, bw * Math.max(0, enemy.hp / type.hp), bh);
     fpCtx.restore();
+  }
+
+  // estados das magias de controle: um ícone sobre o inimigo (sono, atordoado, lento, confuso, enfraquecido)
+  if (typeof Status !== 'undefined' && enemy.status) {
+    const icons = Status.list(enemy).map(k => STATUS_ICON[k]);
+    if (icons.length) {
+      const size = Math.max(12, r.frameH * 0.1), bob = Math.sin(Date.now() / 300) * size * 0.15;
+      fpCtx.save();
+      fpCtx.font = size + 'px sans-serif'; fpCtx.textAlign = 'center'; fpCtx.textBaseline = 'middle';
+      fpCtx.shadowColor = 'rgba(0, 0, 0, 0.9)'; fpCtx.shadowBlur = 4;
+      fpCtx.fillText(icons.join(' '), r.cx, r.footY - figH - r.frameH * 0.16 + bob);
+      fpCtx.restore();
+    }
   }
 
   // área de clique (para atacar com o personagem selecionado); os mais próximos são desenhados depois e têm prioridade

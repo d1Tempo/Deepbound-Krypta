@@ -51,8 +51,8 @@ const spawn = (type, d, opts) => Enemies.create(type, 5, 10 - d, opts);
   // ---------- Catálogo
   await fresh();
   const ids = i => SpellCatalog.forMember(m(i)).map(s => s.id);
-  eq('Aelindra (maga) conhece: Raio de Fogo, Raio de Gelo e Dardo Mágico', ids(3), ['fire_bolt', 'ray_of_frost', 'magic_missile']);
-  eq('Helga (clériga) conhece: Chama Sagrada, Raio Guia e Curar Ferimentos', ids(1), ['sacred_flame', 'guiding_bolt', 'cure_wounds']);
+  eq('Aelindra (maga) conhece: Raio de Fogo, Raio de Gelo, Dardo Mágico, Sono e Riso Incontrolável', ids(3), ['fire_bolt', 'ray_of_frost', 'magic_missile', 'sleep', 'hideous_laughter']);
+  eq('Helga (clériga) conhece: Chama Sagrada, Raio Guia, Comando, Maldição e Curar Ferimentos', ids(1), ['sacred_flame', 'guiding_bolt', 'command', 'bane', 'cure_wounds']);
   eq('quem não conjura (guerreiro, ladino) não tem magias', [ids(0), ids(2)], [[], []]);
   eq('as de pergaminho (nível 3) não entram na lista de ninguém', SpellCatalog.all().filter(s => s.scrollOnly).map(s => s.id), ['fireball', 'ice_ball', 'lightning_bolt']);
   check('custo de Fadiga: truque 1, 1º nível 1, nível 3 = 3', SpellCatalog.get('fire_bolt').cost === 1 && SpellCatalog.get('magic_missile').cost === 1 && SpellCatalog.get('fireball').cost === 3);

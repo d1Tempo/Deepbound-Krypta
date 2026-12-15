@@ -141,6 +141,20 @@ const CombatRules = (function () {
       for (let i = 0; i < (spell.darts || 1); i++) damage += dice(spell.dice) + (spell.bonus || 0);
       const aff = affinity(EnemyCatalog.get(e.typeId), spell.damageType);
       out.push({ enemy: e, hit: true, crit: false, fumble: false, saved: false, damage: applyAffinity(damage, aff), affinity: aff });
+    } else if (spell.roll === 'control') {
+      // Magia de controle: sem dano. Com pool (Sono) adormece os de menos Vida da lista enquanto o total de Vida couber; senão o inimigo resiste com um teste.
+      let pool = spell.pool ? dice(spell.pool) : null;
+      const order = spell.pool ? enemies.slice().sort((a, b) => a.hp - b.hp) : enemies;
+      for (const e of order) {
+        const type = EnemyCatalog.get(e.typeId);
+        const immune = Status.isImmune(e, spell.control.kind);
+        let saved = false, applied = false;
+        if (!immune) {
+          if (pool !== null) { if (e.hp <= pool) { pool -= e.hp; applied = true; } }
+          else { const mod = Math.floor(((type[spell.saveAbility] || 10) - 10) / 2); saved = 1 + Math.floor(random() * 20) + mod >= caster.saveDc; applied = !saved; }
+        }
+        out.push({ enemy: e, hit: false, crit: false, fumble: false, saved, immune, applied, damage: 0, affinity: null });
+      }
     } else {
       const base = dice(spell.dice);
       for (const e of enemies) {

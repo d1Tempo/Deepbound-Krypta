@@ -70,6 +70,7 @@ const Enemies = (function () {
     if (!e || e.hp <= 0 || !(amount > 0)) return { killed: false, hp: e ? e.hp : 0 };
     e.hp = Math.max(0, e.hp - amount);
     e.hurtSince = clock();
+    if (typeof Status !== 'undefined') Status.onDamage(e);                 // dano acorda quem dorme
     if (e.hp === 0) { if (typeof Sfx !== 'undefined') Sfx.play('enemy_die_' + e.typeId); e.diedAt = clock(); e.state = 'idle'; e.pending = null; if (target === e) target = null; ensureTimer(); changed(); return { killed: true, hp: 0 }; }
     ensureTimer();
     return { killed: false, hp: e.hp };

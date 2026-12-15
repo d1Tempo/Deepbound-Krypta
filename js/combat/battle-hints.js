@@ -13,8 +13,8 @@
  *   - quem está sem Fadiga para pagar a magia não a recebe; pouca Fadiga sobrando reduz a nota das caras; cada ponto de custo desconta um pouco;
  *   - CURA em emergência (aliado com Vida baixa, ou envenenado e já machucado) passa na frente de tudo.
  * Só ilumina quando há MAIS DE UMA opção e a melhor é claramente melhor (CLEAR_MARGIN) ou derruba alguém; a cura de emergência sempre ilumina.
- * Para magias de controle (enfraquecer, atordoar, confundir), quando existirem: declare no SpellCatalog `control: { enemies: n }` e o valor entra na conta
- * em controlValue() (ainda sem magias assim). Pode ser desligada por setEnabled(false) (opção de Configurações, js/ui/settings.js).
+ * Magias de controle (Sono, Riso Incontrolável, Comando, Maldição e o efeito lento do Raio de Gelo, declaradas no SpellCatalog com `control`): o valor é o dano
+ * que o inimigo deixa de causar enquanto neutralizado, vezes a chance de funcionar (controlValue()). Pode ser desligada por setEnabled(false) (opção de Configurações, js/ui/settings.js).
  * Depende de PartyState, SpellCatalog, CombatRules, EnemyCatalog, Enemies, Turns, PartyFatigue (opcional), DIRECTIONS e player.
  */
 const BattleHints = (function () {
@@ -46,6 +46,7 @@ const BattleHints = (function () {
     const type = EnemyCatalog.get(enemy.typeId);
     const m = mult(type, spell.damageType);
     if (spell.roll === 'attack') return pHit(caster.attackBonus, type.ac) * avg(spell.dice) * m;
+    if (spell.roll === 'control') return 0;                      // controle não causa dano; o valor vem de controlValue()
     if (spell.roll === 'auto') return (spell.darts || 1) * (avg(spell.dice) + (spell.bonus || 0)) * m;
     const dexMod = Math.floor(((type.dex || 10) - 10) / 2);
     const pSave = clamp((21 - (caster.saveDc - dexMod)) / 20, 0, 1);
@@ -53,11 +54,26 @@ const BattleHints = (function () {
     return ((1 - pSave) * base + pSave * (spell.onSave === 'half' ? Math.floor(base / 2) : 0)) * m;
   }
 
-  // Valor das magias de controle (enfraquecer, atordoar, confundir): por enquanto nenhuma existe. Cada inimigo neutralizado vale como o dano que ele
-  // causaria; spell.control = { enemies: n }. Fica o gancho para quando o SpellCatalog as tiver.
-  function controlValue(spell, targets) {
+  // Valor das magias de controle (enfraquecer, atordoar, confundir, adormecer, deixar lento): o dano que o inimigo deixa de causar enquanto está neutralizado,
+  // vezes a chance de funcionar (teste de resistência, ou o total de Vida do Sono). Inimigo imune ou já sob o mesmo estado não vale nada.
+  const TURNS_LOST = { asleep: 3, stunned: 1, slowed: 1.5, confused: 1.5, weakened: 1 };   // turnos de ataque que o estado tira do inimigo, em média
+  const AVG_PARTY_AC = 14;
+  function controlValue(spell, targets, caster) {
     if (!spell.control) return 0;
-    return targets.reduce((sum, e) => sum + e.hp * 0.6, 0) * (spell.control.chance === undefined ? 1 : spell.control.chance);
+    const kind = spell.control.kind;
+    let pool = spell.pool ? avg(spell.pool) : null;
+    let total = 0;
+    for (const e of targets.slice().sort((a, b) => a.hp - b.hp)) {
+      if (typeof Status !== 'undefined' && (Status.isImmune(e, kind) || Status.has(e, kind))) continue;
+      const type = EnemyCatalog.get(e.typeId);
+      let p;
+      if (spell.roll === 'attack') p = pHit(caster.attackBonus, type.ac);
+      else if (spell.pool) { if (e.hp <= pool) { pool -= e.hp; p = 1; } else p = 0; }
+      else { const mod = Math.floor(((type[spell.saveAbility] || 10) - 10) / 2); p = clamp((caster.saveDc - mod - 1) / 20, 0, 1); }
+      const threat = pHit(type.attackBonus, AVG_PARTY_AC) * (avg(type.damage) + (type.damageBonus || 0));
+      total += p * threat * TURNS_LOST[kind] * (type.size >= 4 ? 1.5 : 1);
+    }
+    return total;
   }
 
   // Fatores de custo: desconto por ponto e corte se a Fadiga que sobra é pouca.
@@ -120,7 +136,7 @@ const BattleHints = (function () {
           const hit = CombatRules.spellTargets(spell, target, enemies, distanceOf);
           let total = 0, kills = false;
           for (const e of hit) { const w = worth(spellDamage(spell, caster, e), e); total += w.value; kills = kills || w.kills; }
-          total += controlValue(spell, hit);
+          total += controlValue(spell, hit, caster);
           if (!best || total > best.value) best = { value: total, kills, targetId: target.id };
         }
         if (best) out.push({ type: 'spell', id: spell.id, score: best.value * costFactor(member, spell.cost), kills: best.kills, targetId: best.targetId });
