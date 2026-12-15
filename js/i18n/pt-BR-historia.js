@@ -2,7 +2,7 @@
  * js/i18n/pt-BR-historia.js
  * Os textos da HISTÓRIA (português do Brasil): as 4 cenas de abertura, as páginas achadas nas masmorras (pistas), as falas dos chefes na primeira vez
  * que aparecem e a cena de ameaça de retorno quando caem pela primeira vez. Mesma regra do pt-BR.js (junta-se a ele; chaves e {placeholders} iguais em outros idiomas).
- * Chaves: story.intro.<n>.title/.1/.2/.3; story.clue.<id>.title/.1/.2; boss.scene.<id>.first.* (chegada) e boss.scene.<id>.fall.* (ameaça de retorno).
+ * Chaves: story.intro.<n>.1 (uma frase por cena, 8 cenas; duas cenas por imagem); story.clue.<id>.title/.1/.2; boss.scene.<id>.first.* (chegada) e boss.scene.<id>.fall.* (ameaça de retorno).
  * O MOTE: o rei Teodorico, de Valdoria, manda a equipe às catacumbas sob a vila de Pedralume, onde o Irmão Aurélio viu vultos subirem. Lá embaixo está o Véu, a passagem
  * dos mortos, rachado por alguém de dentro. Três capitães o servem (Frei Mortimer, Lorde Valdrek e Morwenna), e um quarto, o Senhor do Véu, fala por todos.
  */
@@ -12,22 +12,14 @@ I18n.register('pt-BR', {
   "story.next": 'Continuar',
   "story.begin": 'Descer às catacumbas',
   "story.imageAlt": 'Cena da história.',
-  "story.intro.1.title": 'Pedralume, à meia-noite',
-  "story.intro.1.1": 'Há semanas a vila de Pedralume, aos pés do castelo do rei, não dorme em paz.',
-  "story.intro.1.2": 'Vultos pálidos sobem das catacumbas ao anoitecer, e quem os vê não volta o mesmo.',
-  "story.intro.1.3": 'O Irmão Aurélio, o velho homem santo da vila, jura que não são lendas: algo desperta lá embaixo.',
-  "story.intro.2.title": 'A convocação do rei',
-  "story.intro.2.1": 'O rei Teodorico ouve o relato do Irmão Aurélio e manda chamar quem não teme o escuro.',
-  "story.intro.2.2": 'Durgan Pedraforte, anão de barba trançada e machado pesado, que nunca recuou diante de uma porta fechada.',
-  "story.intro.2.3": 'Helga Forjaluz, clériga anã de fé teimosa como a pedra, que já enterrou mortos demais para aceitar que eles não descansem.',
-  "story.intro.3.title": 'Os que vieram dos bosques',
-  "story.intro.3.1": 'Pelo mesmo chamado chegam dois elfos, de caminhos diferentes e o mesmo olhar atento.',
-  "story.intro.3.2": 'Sylvar Ventofino, ladino de passos sem som, que não deixa escapar um detalhe.',
-  "story.intro.3.3": 'Aelindra Lúmen, maga de voz calma e livros demais, que reconhece nas aparições um saber antigo e proibido.',
-  "story.intro.4.title": 'A descida',
-  "story.intro.4.1": 'Diante da boca das catacumbas, o Irmão Aurélio abençoa os quatro.',
-  "story.intro.4.2": '"Descei, e lembrai: cada escada é um selo que se refaz. Descobri quem desperta os mortos, e fazei-os descansar."',
-  "story.intro.4.3": 'Os quatro acendem as tochas. Lá embaixo, algo sussurra os seus nomes.',
+  "story.intro.1.1": 'Há semanas, vultos pálidos sobem das catacumbas de Pedralume ao anoitecer.',
+  "story.intro.2.1": 'O Irmão Aurélio, velho homem santo da vila, jura que algo desperta lá embaixo.',
+  "story.intro.3.1": 'O rei Teodorico manda chamar quem não teme o escuro.',
+  "story.intro.4.1": 'Durgan Pedraforte, anão guerreiro, e Helga Forjaluz, clériga anã, atendem ao chamado.',
+  "story.intro.5.1": 'Dos bosques chega Sylvar Ventofino, ladino elfo de passos sem som.',
+  "story.intro.6.1": 'Com ele vem Aelindra Lúmen, maga élfica que reconhece nas aparições um saber proibido.',
+  "story.intro.7.1": 'Diante das catacumbas, o Irmão Aurélio abençoa os quatro: "Descei, e fazei os mortos descansarem."',
+  "story.intro.8.1": 'Os quatro acendem as tochas; lá embaixo, algo sussurra os seus nomes.',
 
   // --- Pistas achadas nas masmorras (uma página por vez, na ordem)
   "story.clue.found": 'Uma página antiga, quase apagada, jaz no chão. A equipe a lê.',

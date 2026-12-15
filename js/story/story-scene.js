@@ -54,7 +54,7 @@ const StoryScene = (function () {
       img.src = page.art;
       img.alt = I18n.t('story.imageAlt');
     } else { img.style.display = 'none'; img.removeAttribute('src'); }
-    titleEl.textContent = I18n.t(page.base + '.title');
+    titleEl.textContent = I18n.has(page.base + '.title') ? I18n.t(page.base + '.title') : '';
     linesEl.textContent = '';
     const n = page.lines || 3;
     for (let k = 1; k <= n; k++) if (I18n.has(page.base + '.' + k)) linesEl.appendChild(el(doc, 'p', 'recruit-line', I18n.t(page.base + '.' + k)));

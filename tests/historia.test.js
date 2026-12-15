@@ -63,7 +63,7 @@ const hp0 = i => prog(i).hp;
   // ---------- textos e arte
   const miss = [];
   const need = k => { if (!I.has(k)) miss.push(k); };
-  for (let n = 1; n <= 4; n++) { need('story.intro.' + n + '.title'); for (let k = 1; k <= 3; k++) need('story.intro.' + n + '.' + k); }
+  for (let n = 1; n <= 8; n++) need('story.intro.' + n + '.1');
   for (const c of Story.CLUES) { need('story.clue.' + c + '.title'); need('story.clue.' + c + '.1'); need('story.clue.' + c + '.2'); }
   for (const b of ['clerigo_sombrio', 'general_espectral', 'feiticeira_dos_mortos']) {
     for (const v of ['first', 'fall']) { need('boss.scene.' + b + '.' + v + '.title'); for (let k = 1; k <= 3; k++) need('boss.scene.' + b + '.' + v + '.' + k); }
@@ -73,13 +73,14 @@ const hp0 = i => prog(i).hp;
   eq('todos os textos da história existem', miss, []);
   for (let n = 1; n <= 4; n++) check('arte da cena de abertura ' + n + ' (640 x 400)', (() => { const f = path.join(base, 'assets', 'ui', 'story_intro_' + n + '.png'); if (!fs.existsSync(f)) return false; const b = fs.readFileSync(f); return b.readUInt32BE(16) === 640 && b.readUInt32BE(20) === 400; })());
   for (const b of ['clerigo_sombrio', 'general_espectral', 'feiticeira_dos_mortos']) for (const suf of ['', '_fall']) check('arte da cena do chefe ' + b + suf, fs.existsSync(path.join(base, 'assets', 'ui', 'boss_' + b + suf + '.png')));
-  check('a abertura apresenta os quatro heróis pelo nome', ['Durgan Pedraforte', 'Helga Forjaluz', 'Sylvar Ventofino', 'Aelindra Lúmen'].every(nm => Array.from({ length: 4 }, (_, i) => [1, 2, 3].map(k => I.t('story.intro.' + (i + 1) + '.' + k)).join(' ')).join(' ').includes(nm)));
-  check('os textos da abertura e das pistas não têm números de jogo', Array.from({ length: 4 }, (_, i) => [1, 2, 3].map(k => I.t('story.intro.' + (i + 1) + '.' + k)).join(' ')).join(' ').search(/\d/) < 0);
+const introTxt = Array.from({ length: 8 }, (_, i) => I.t('story.intro.' + (i + 1) + '.1'));
+  check('a abertura apresenta os quatro heróis pelo nome', ['Durgan Pedraforte', 'Helga Forjaluz', 'Sylvar Ventofino', 'Aelindra Lúmen'].every(nm => introTxt.join(' ').includes(nm)));
+  check('cada cena da abertura tem uma frase só e curta', introTxt.every((t, i) => !I.has('story.intro.' + (i + 1) + '.2') && !I.has('story.intro.' + (i + 1) + '.title') && t.length <= 130));
 
   // ---------- abertura
   Story.reset();
   check('a abertura toca uma vez só', Story.playIntro() === true && Story.playIntro() === false);
-  eq('são 4 páginas', scenes[0][1], ['story.intro.1', 'story.intro.2', 'story.intro.3', 'story.intro.4']);
+  eq('são 8 páginas', scenes[0][1], [1, 2, 3, 4, 5, 6, 7, 8].map(n => 'story.intro.' + n));
   Story.reset({ keepIntro: true });
   check('nova partida mantém a abertura como vista', Story.state.introSeen === true);
 

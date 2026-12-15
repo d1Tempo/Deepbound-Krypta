@@ -1,7 +1,7 @@
 /**
  * js/story/story.js
  * A HISTÓRIA: o que a partida já viu e as pistas achadas. O mote está em js/i18n/pt-BR-historia.js. O que a partida guarda (state, salvo junto com a partida):
- *   introSeen          a abertura (4 cenas) já passou;
+ *   introSeen          a abertura (8 cenas de uma frase, 4 imagens) já passou;
  *   clues              as pistas já lidas, na ordem (CLUES);
  *   bosses.seen        os chefes que já apareceram (a cena de chegada, com a fala, só vale na 1ª vez);
  *   bosses.defeated    os que já caíram (a cena de ameaça de retorno só vale na 1ª queda).
@@ -33,7 +33,8 @@ const Story = (function () {
   // ---------- Abertura
   function playIntro(opts) {
     if (state.introSeen || typeof StoryScene === 'undefined') return false;
-    const pages = [1, 2, 3, 4].map(n => ({ art: 'assets/ui/story_intro_' + n + '.png', base: 'story.intro.' + n }));
+    // 8 cenas de uma frase cada; cada imagem serve a duas cenas seguidas
+    const pages = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ art: 'assets/ui/story_intro_' + Math.ceil(n / 2) + '.png', base: 'story.intro.' + n, lines: 1 }));
     const o = opts || {};
     state.introSeen = true;
     return StoryScene.play(pages, { document: o.document, finalLabel: 'story.begin', onDone: o.onDone });

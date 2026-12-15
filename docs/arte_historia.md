@@ -1,6 +1,6 @@
 # Arte da história (cenas de abertura)
 
-Quatro imagens de **640 × 400 px** (PNG) em `assets/ui/`. O alto da imagem (cerca de 30%) deve ficar escuro e vazio: o jogo escreve ali o título e as falas.
+Quatro imagens (cada uma serve a **duas cenas seguidas** da abertura, de uma frase cada: 1-2 Pedralume e o Irmão Aurélio; 3-4 o rei e os anões; 5-6 os elfos; 7-8 a descida) de **640 × 400 px** (PNG) em `assets/ui/`. O alto da imagem (cerca de 30%) deve ficar escuro e vazio: o jogo escreve ali o título e as falas.
 A arte atual é provisória, gerada por `python3 tools/gerar_cenas_historia.py`. Para trocar, basta substituir os arquivos com o mesmo nome.
 
 | Arquivo | Cena | Prompt sugerido |
