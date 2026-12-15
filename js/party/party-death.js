@@ -84,6 +84,8 @@ const PartyDeath = (function () {
   }
   function list() { return fallen.slice(); }
   function reset() { fallen = []; }
+  function exportState() { return fallen.map(f => Object.assign({}, f)); }
+  function importState(list) { fallen = Array.isArray(list) ? list.map(f => Object.assign({}, f)) : []; }
 
-  return { kill, dismiss, downed, list, reset, belongings };
+  return { kill, dismiss, downed, list, reset, belongings, exportState, importState };
 })();

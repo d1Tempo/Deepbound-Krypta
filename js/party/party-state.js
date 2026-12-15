@@ -137,6 +137,20 @@ const PartyState = (function () {
     return { ok: true };
   }
 
+  // Recoloca a equipe inteira (carregar uma partida salva): rawList tem 4 posições (personagem ou null); selected é a posição selecionada.
+  // Valida cada personagem (CharacterProviders.build). Devolve { ok } ou { ok: false, errors }; em caso de erro a equipe atual não muda.
+  function restore(rawList, selected) {
+    if (!Array.isArray(rawList) || rawList.length !== SLOT_COUNT || !rawList.some(Boolean)) return { ok: false, errors: ['equipe inválida'] };
+    const built = rawList.map(r => (r ? CharacterProviders.build(r) : null));
+    const bad = built.find(b => b && !b.ok);
+    if (bad) return { ok: false, errors: bad.errors };
+    for (let i = 0; i < SLOT_COUNT; i++) members[i] = built[i] ? { character: built[i].character, derived: built[i].derived } : null;
+    selectedIndex = Number.isInteger(selected) && members[selected] ? selected : members.findIndex(Boolean);
+    sheetIndex = null; inBattle = false; status = 'ready'; errorMessage = '';
+    notify(); notifySelect();
+    return { ok: true };
+  }
+
   // Ficha do personagem: ocupa o lugar do painel da equipe até ser fechada.
   function openSheet(index) {
     if (status !== 'ready' || !Number.isInteger(index) || index < 0 || index >= SLOT_COUNT || !members[index]) return false;
@@ -183,5 +197,5 @@ const PartyState = (function () {
     return true;
   }
 
-  return { SLOT_COUNT, init, onChange, onSelect, touch, removeMember, replaceMember, canSwap, swap, openSheet, closeSheet, getSheetIndex, setBattle, isBattle, select, getSelectedIndex, getSelectedMember, getMember, getMembers, getStatus, getError, setVitals };
+  return { SLOT_COUNT, init, onChange, onSelect, touch, restore, removeMember, replaceMember, canSwap, swap, openSheet, closeSheet, getSheetIndex, setBattle, isBattle, select, getSelectedIndex, getSelectedMember, getMember, getMembers, getStatus, getError, setVitals };
 })();

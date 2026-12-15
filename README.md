@@ -610,6 +610,15 @@ Todos **gastam Fadiga**, como as magias, sem reserva nova de pontos. Estão no p
 - **Sentido Divino** (1 de Fadiga): fora de batalha, sente mortos-vivos (os inimigos com `undead: true`, hoje o esqueleto) a até 8 casas em qualquer direção, e diz em palavras a direção (à frente, atrás, à esquerda, à direita) e a distância (bem perto, não muito longe, ao longe) do mais próximo. Não depende do Mapa Encantado.
 - Teste: `node tests/paladino.test.js`. A **Acrobacia** saiu do jogo (nenhuma habilidade a usava).
 
+## Salvar e continuar
+
+O jogo **salva sozinho no começo de cada masmorra** (`js/core/save-game.js`, `localStorage` do navegador, uma partida só): a equipe inteira (níveis, XP, Vida, Fadiga, veneno, bolsas, equipamento, Vida máxima drenada), a semente da partida, o número da masmorra, os mortos, a espera dos recrutas e a memória dos tesouros. Ao reabrir, continua do **começo da masmorra em que parou**, com a equipe como entrou nela. O mapa sai da semente; o que se fez *dentro* da masmorra (portas abertas, inimigos derrotados, baús) não é guardado.
+
+- **Começar de novo:** Configurações (⚙) → "Nova partida" (dois cliques) apaga o salvamento e recarrega a página.
+- Com `?seed=` ou `?map=` na URL (modo de testes) não se salva nem se continua.
+- Dados quebrados, de outra versão ou de personagem inválido são ignorados (o jogo começa do zero em vez de travar). Se o navegador bloquear o armazenamento, o jogo segue sem salvar.
+- Se a equipe for derrotada e a página recarregada, volta ao começo da masmorra em que caiu. Teste: `node tests/save-game.test.js`.
+
 ## Chefes
 
 Um chefe guarda a sala do fim de algumas masmorras, de frente para a Porta Especial, que **não abre enquanto ele estiver vivo** (aviso: "A Porta Especial não se abre..."). O plano é montado em `loadMap` por `js/combat/bosses.js`, sem mexer no gerador de masmorras.

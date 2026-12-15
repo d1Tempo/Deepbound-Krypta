@@ -82,6 +82,22 @@ const GameSettings = (function () {
         box.appendChild(vrow);
       }
     }
+    if (typeof GameSave !== 'undefined') {       // Começar de novo: apaga o salvamento e recarrega (dois cliques, para não apagar sem querer)
+      const nrow = el(doc, 'div', 'settings-row');
+      const nlabel = el(doc, 'div', 'settings-label');
+      nlabel.appendChild(el(doc, 'div', 'settings-name', I18n.t('settings.newgame')));
+      nlabel.appendChild(el(doc, 'div', 'settings-help', I18n.t('settings.newgame.help')));
+      const nbtn = el(doc, 'button', 'settings-toggle', I18n.t('settings.newgame.button'));
+      nbtn.setAttribute('type', 'button');
+      let armed = false;
+      nbtn.addEventListener('click', () => {
+        if (!armed) { armed = true; nbtn.textContent = I18n.t('settings.newgame.confirm'); setTimeout(() => { armed = false; nbtn.textContent = I18n.t('settings.newgame.button'); }, 4000); return; }
+        GameSave.clear(); GameSave.disable();
+        if (typeof location !== 'undefined' && location.reload) location.reload();
+      });
+      nrow.appendChild(nlabel); nrow.appendChild(nbtn);
+      box.appendChild(nrow);
+    }
     const close = el(doc, 'button', 'settings-close', I18n.t('settings.close'));
     close.setAttribute('type', 'button');
     close.addEventListener('click', () => hide());

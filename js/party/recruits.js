@@ -33,6 +33,9 @@ const Recruits = (function () {
   let current = null;              // o recruta que espera neste mapa: { key, presetId, level, x, y, name, gender, portrait, state: 'waiting' }
 
   function reset() { resolved = new Set(); current = null; emptyMaps = 0; waitMaps = null; }
+  // Para salvar a partida: o que a partida lembra (quem já entrou ou foi dispensado e a contagem da espera).
+  function exportState() { return { resolved: [...resolved], emptyMaps, waitMaps }; }
+  function importState(s) { const o = s || {}; resolved = new Set(Array.isArray(o.resolved) ? o.resolved : []); current = null; emptyMaps = Number.isInteger(o.emptyMaps) ? o.emptyMaps : 0; waitMaps = Number.isInteger(o.waitMaps) ? o.waitMaps : null; }
   function resetWait() { emptyMaps = 0; waitMaps = null; }
   // Já passou tempo suficiente com a vaga vazia? Com a equipe cheia, nunca.
   function waitedEnough() { return waitMaps !== null && emptyMaps - 1 >= waitMaps; }
@@ -208,5 +211,5 @@ const Recruits = (function () {
     return RecruitScene.show(rec);
   }
 
-  return { onEnter, talk, WAIT_MIN, WAIT_MAX, getWait: () => ({ emptyMaps, waitMaps }), ROSTER, MIN_MAP, FAR_FRACTION, reset, candidateFor, pickSpot, setupForMap, getCurrent, at, makeCharacter, freeSlot, join, decline, entryOf };
+  return { onEnter, talk, WAIT_MIN, WAIT_MAX, getWait: () => ({ emptyMaps, waitMaps }), ROSTER, MIN_MAP, FAR_FRACTION, reset, exportState, importState, candidateFor, pickSpot, setupForMap, getCurrent, at, makeCharacter, freeSlot, join, decline, entryOf };
 })();

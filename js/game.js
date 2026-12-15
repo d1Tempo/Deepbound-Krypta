@@ -28,6 +28,7 @@ function loadMap(mapIndex, opts) {
       Leveling.applyPending();                                                // sem tela (testes): sobe direto
     }
   }
+  if (typeof GameSave !== 'undefined') GameSave.checkpoint(mapIndex);        // ponto de salvamento: o começo desta masmorra, com a equipe como chega a ela
   currentMapIndex = mapIndex;
   // Na primeira masmorra (ou se ainda não existir personagem), gera aleatoriamente o vigor e as 6 habilidades de combate
   if (mapIndex === 1 || !player.character) {
