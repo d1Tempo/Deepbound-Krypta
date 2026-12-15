@@ -64,6 +64,17 @@ function loadMap(mapIndex, opts) {
   buildDoorsAndWallButtons(generated.doorList);
   if (typeof Traps !== 'undefined') Traps.load(trapPlan);           // armadilhas do mapa (armadas, escondidas)
   if (typeof Guardians !== 'undefined') Guardians.spawnAll(enemySpawns);   // os inimigos do mapa ficam esperando nos salões e becos
+  if (typeof Recruits !== 'undefined') {                                    // a partir do mapa 3, um aventureiro espera numa sala do meio para o fim
+    const taken = new Set();
+    for (const k of keysOnFloor) taken.add(`${k.x},${k.y}`);
+    for (const c of coinsOnFloor) taken.add(`${c.x},${c.y}`);
+    for (const it of itemsOnFloor) taken.add(`${it.x},${it.y}`);
+    for (const d of generated.doorList) taken.add(`${d.x},${d.y}`);
+    for (const t of trapPlan) taken.add(`${t.x},${t.y}`);
+    const enemyCells = new Set(enemySpawns.map(e => `${e.x},${e.y}`));
+    for (const e of enemyCells) taken.add(e);
+    Recruits.setupForMap({ grid: dungeonMap, rooms: currentRooms, mapIndex, taken, enemyCells, seed: Rng.mapSeed(Rng.gameSeed(), mapIndex) });
+  }
   initFog();
   if (typeof showToast === 'function') {
     showToast(`Você adentrou ${currentTheme.name} (Mapa ${currentMapIndex}).`, 'portal');
@@ -92,6 +103,7 @@ function resetGame() {
       if (lostSomeone) PartyState.init().then(refill); else refill();
     } else refill();
   }
+  if (typeof Recruits !== 'undefined') Recruits.reset();          // nova partida: os recrutas voltam a esperar
   if (typeof LootRules !== 'undefined') LootRules.resetState();   // nova partida: a memória dos tesouros recomeça
   startRun();                                                     // e a semente da partida é nova
   if (typeof SeedShare !== 'undefined') SeedShare.refresh();

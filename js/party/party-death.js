@@ -22,6 +22,32 @@ const PartyDeath = (function () {
     return out;
   }
 
+  // Passa o que o membro levava para quem fica (mesma ordem de entrega da morte). Devolve { passed, lost }.
+  function handOver(member) {
+    let passed = 0, lost = 0;
+    for (const ref of belongings(member)) {
+      const refId = typeof ref === 'string' ? ref : ref.id;
+      let res;
+      if (refId === PartyInventory.COIN_ID) res = PartyInventory.receiveCoin(typeof ref === 'object' && Number.isInteger(ref.count) ? ref.count : 1);
+      else res = PartyInventory.receive(ref);
+      if (res && res.ok) passed++; else lost++;
+    }
+    return { passed, lost };
+  }
+
+  // O personagem da posição index deixa a equipe de vontade própria (dispensado para dar lugar a um recruta): não é morte, não entra na lista dos
+  // mortos e não toca o som de queda. Os itens passam aos que ficam; o que não couber nas bolsas se perde. A equipe nunca fica sem ninguém.
+  function dismiss(index) {
+    const member = PartyState.getMember(index);
+    if (!member) return { ok: false, reason: 'no_member' };
+    if (PartyState.getMembers().filter(Boolean).length <= 1) return { ok: false, reason: 'last' };
+    const name = member.character.identity.name;
+    PartyState.removeMember(index);
+    const r = handOver(member);
+    if (r.lost > 0) toast(I18n.t('recruit.lost', { name }), 'warn');
+    return { ok: true, name, passed: r.passed, lost: r.lost };
+  }
+
   // O personagem da posição index morre. Devolve { ok, name, passed, lost } ou { ok: false, reason: 'last' | 'no_member' }.
   function kill(index, opts) {
     const o = opts || {};
@@ -59,5 +85,5 @@ const PartyDeath = (function () {
   function list() { return fallen.slice(); }
   function reset() { fallen = []; }
 
-  return { kill, downed, list, reset, belongings };
+  return { kill, dismiss, downed, list, reset, belongings };
 })();

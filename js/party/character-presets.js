@@ -1,7 +1,7 @@
 /**
  * js/party/character-presets.js
  * Os 6 personagens fixos do início do jogo (dados puros, no formato do CharacterSchema). O jogador escolhe 4.
- * Todos são de nível 1, não evoluem e começam com 1 ração na bolsa (mais o que cada um já carregava) e, quem sabe usar arco ou besta (proficiência da classe), com a arma de disparo e uma aljava de 20 flechas ou virotes (Durgan e Cassian: arco longo; Helga e Sylvar: arco curto; Aelindra: besta leve; Elara já empunha o arco longo). Nomes provisórios. Os retratos (assets/portraits/) ainda serão criados.
+ * Todos são de nível 1 aqui e não evoluem (Cassian e Elara, quando recrutados no meio da jornada, entram em nível 2: veja Recruits) e começam com 1 ração na bolsa (mais o que cada um já carregava) e, quem sabe usar arco ou besta (proficiência da classe), com a arma de disparo e uma aljava de 20 flechas ou virotes (Durgan e Cassian: arco longo; Helga e Sylvar: arco curto; Aelindra: besta leve; Elara já empunha o arco longo). Nomes provisórios. Os retratos (assets/portraits/) ainda serão criados.
  * "hp": null e "fp": null significam "máximo"; as pontuações base são as anteriores aos bônus de raça.
  */
 const CharacterPresets = (function () {

@@ -198,6 +198,12 @@ function renderFirstPerson() {
         if (rz >= 1) for (const en of Enemies.drawable(mx, my)) drawEnemyIn3D(rx, rz, en, W, H);   // fileira de trás primeiro
       }
 
+      // O recruta que espera na casa (em pé, no centro)
+      if (typeof Recruits !== 'undefined' && typeof drawRecruitIn3D === 'function' && rz >= 1) {
+        const rc = Recruits.at(mx, my);
+        if (rc) drawRecruitIn3D(rx, rz, rc, W, H);
+      }
+
       // Desenha a chave caída no chão no final do beco sem saída (visível também em rz === 0 aos pés do jogador)
       for (const k of keysOnFloor) {
         if (!k.collected && k.x === mx && k.y === my && rz >= 0) {

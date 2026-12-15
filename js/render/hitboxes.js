@@ -30,7 +30,7 @@ function findHitboxAt(mx, my) {
   // 1. Prioridade máxima para chaves caídas no chão (evita que paredes/botões laterais em rz=0 interceptem o clique na chave)
   for (let i = interactiveHitboxes.length - 1; i >= 0; i--) {
     const item = interactiveHitboxes[i];
-    if (item.type === 'key' || item.type === 'coin' || item.type === 'item' || item.type === 'enemy') {
+    if (item.type === 'key' || item.type === 'coin' || item.type === 'item' || item.type === 'enemy' || item.type === 'recruit') {
       if (item.pts && pointInPolygon(mx, my, item.pts)) {
         return item;
       }
@@ -68,9 +68,9 @@ fpCanvas.addEventListener('mousemove', (e) => {
   const hit = findHitboxAt(mousePos.x, mousePos.y);
   const changed = (hit?.id !== hoveredHitbox?.id);
   hoveredHitbox = hit;
-  fpCanvas.style.cursor = (hit && (hit.type === 'button' || hit.type === 'key' || hit.type === 'coin' || hit.type === 'item')) ? 'pointer' : ((hit && hit.type === 'enemy') ? 'crosshair' : 'default');
+  fpCanvas.style.cursor = (hit && (hit.type === 'button' || hit.type === 'key' || hit.type === 'coin' || hit.type === 'item' || hit.type === 'recruit')) ? 'pointer' : ((hit && hit.type === 'enemy') ? 'crosshair' : 'default');
   // O nome do item aparece ao passar o mouse (dica do navegador); nenhum número.
-  fpCanvas.title = (hit && hit.type === 'item') ? lootItemName(hit.itemObj) : ((hit && hit.type === 'enemy') ? EnemyCatalog.get(hit.enemyObj.typeId).name : '');
+  fpCanvas.title = (hit && hit.type === 'item') ? lootItemName(hit.itemObj) : ((hit && hit.type === 'enemy') ? EnemyCatalog.get(hit.enemyObj.typeId).name : ((hit && hit.type === 'recruit') ? hit.recruitObj.name : ''));
   if (changed) {
     renderFirstPerson();
   }
@@ -88,6 +88,10 @@ fpCanvas.addEventListener('click', (e) => {
   const hit = findHitboxAt(coords.x, coords.y);
   if (!hit) return;
 
+  if (hit.type === 'recruit') {
+    Recruits.talk();
+    return;
+  }
   if (hit.type === 'enemy') {
     // Clicar no inimigo: o personagem SELECIONADO o ataca.
     Combat.attack((typeof Turns !== 'undefined' && Turns.activeIndex() !== null) ? Turns.activeIndex() : PartyState.getSelectedIndex(), hit.enemyObj);
