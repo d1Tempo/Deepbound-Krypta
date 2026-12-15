@@ -567,6 +567,14 @@ Arte provisória da runa: `python3 tools/gerar_runa_perigo.py` gera `assets/wall
 
 Magias de controle (rolagem `control`, sem dano): mago — **Sono** (área; o total de Vida afetada vem de 5d8, começando pelos mais fracos), **Riso Incontrolável**, e o **Raio de Gelo** agora também deixa lento; clérigo — **Comando** (atordoa) e **Maldição** (área, enfraquece). As de teste de resistência usam a CD do conjurador contra o atributo do inimigo. A dica de batalha avalia essas magias pelo dano que o inimigo deixa de causar. Teste: `tests/controle.test.js`.
 
+## Mortos-vivos (zumbi, carniçal, sombra)
+
+Primeira leva da Legião do Submundo (`docs/plano_inimigos_chefes_historia.md`), na tabela única de aparição: **zumbi** a partir do mapa 4 (sozinho, em grupo ou no bando misto), **carniçal** (grupo de 2 ou 3) e **sombra** (1 ou 2) a partir do mapa 5. Todos são imunes a Sono. Arte provisória (`tools/gerar_mortos_vivos.py`, troca em `docs/arte_mortos_vivos.md`), sons em `docs/sons.md`.
+- **Zumbi** (CA 8, 22 de Vida): lento (age em turnos alternados) e **Fortitude dos Mortos**: ao cair a 0, teste de Constituição (oculto, CD 5 + dano) para ficar com 1 de Vida. Não vale contra dano radiante, golpe crítico nem Punição Divina.
+- **Carniçal** (CA 12, 22 de Vida): as garras **paralisam**; quem falha no teste de Constituição perde a próxima vez (`js/party/paralysis.js`; cartão com a marca ⏸; acaba com a luta).
+- **Sombra** (CA 12, 16 de Vida): resiste a corte, perfuração e pancada (armas comuns) e é vulnerável a radiante; o toque **suga 2 de Fadiga** (o recurso único do jogo, sem reserva nova).
+Teste: `tests/mortos-vivos.test.js`.
+
 ## Configurações (botão ⚙)
 
 O ⚙ no canto do painel da Equipe abre: **Dicas de batalha** (ligadas por padrão), **Som** (liga e desliga, como a tecla M) e os **volumes** geral, da música e dos efeitos. Com a janela aberta o teclado do jogo fica parado e o relógio do turno para. Código em `js/ui/settings.js`.

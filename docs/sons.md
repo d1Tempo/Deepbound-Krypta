@@ -43,6 +43,12 @@ Como trabalhamos: **você** cria os sons (por exemplo no ElevenLabs, em "Sound E
 | Lobo rosna e morde | `enemy/wolf_attack_N` | 2 | wolf snarl and snapping bite as it lunges, short, aggressive | ⬜ falta |
 | Rato gigante morre | `enemy/rat_die_N` | 2 | giant rat dying squeal, short | ⬜ falta |
 | Lobo morre (ganido) | `enemy/wolf_die_N` | 2 | wolf whimper and howl cut short, dying, short | ⬜ falta |
+| Zumbi geme e golpeia | `enemy/zombie_attack_N` | 2 | zombie groan and a heavy wet swipe as it lunges, short, guttural | ⬜ falta |
+| Zumbi desaba | `enemy/zombie_die_N` | 2 | zombie dying groan and a heavy wet collapse, short | ⬜ falta |
+| Carniçal rosna e arranha | `enemy/ghoul_attack_N` | 2 | ghoul hissing snarl and claws slashing as it lunges, short, feral | ⬜ falta |
+| Carniçal morre | `enemy/ghoul_die_N` | 2 | ghoul dying shriek and rattling gasp, short | ⬜ falta |
+| Sombra sussurra e toca | `enemy/shadow_attack_N` | 2 | ghostly shadow whispering hiss and a cold draining touch as it lunges, short, ethereal | ⬜ falta |
+| Sombra se dissipa | `enemy/shadow_die_N` | 2 | shadow wraith dissolving with a fading ghostly wail, short, ethereal | ⬜ falta |
 | Mordida que envenena: estouro de gosma verde | `enemy/venom_splash_N` | 2 | toxic green slime splatter burst with a wet hiss | ⬜ falta |
 | Personagem cai desacordado | `party/fall_N` | 2 | adventurer groan and body falling to the ground, armor clatter | ⬜ falta |
 | Dardos saem da parede (armadilha) | `traps/dart_N` | 2 | several thin darts whizzing out of a stone wall and thudding into flesh and armor, short | ⬜ falta |

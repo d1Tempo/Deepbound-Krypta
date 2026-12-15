@@ -112,6 +112,7 @@ const Turns = (function () {
 
   function stop() {
     clearEngaged();
+    if (typeof Paralysis !== 'undefined') Paralysis.clearAll();
     if (typeof PartyState.setBattle === 'function') PartyState.setBattle(false);
     active = false; phase = 'idle'; current = null; order = [];
     if (timer !== null && typeof clearInterval === 'function') clearInterval(timer);
@@ -142,6 +143,7 @@ const Turns = (function () {
           const t = Poison.combatTick(idx);                 // o veneno age no começo do turno
           if (t.down) { if (allDown()) return finish('defeat'); pos = (pos + 1) % order.length; continue; }
         }
+        if (m && !isDown(m) && typeof Paralysis !== 'undefined' && Paralysis.consume(idx)) { pos = (pos + 1) % order.length; continue; }     // paralisado: perde a vez
         if (m && !isDown(m)) {
           current = { kind: 'party', index: idx, name: c.name };
           phase = 'party';
@@ -224,6 +226,7 @@ const Turns = (function () {
     if (!success) { toast(I18n.t('turn.flee.fail', { name: current.name }), 'warn'); nextTurn(); return { ok: true, fled: false }; }
     const chasers = foes();
     clearEngaged();
+    if (typeof Paralysis !== 'undefined') Paralysis.clearAll();
     if (typeof PartyState.setBattle === 'function') PartyState.setBattle(false);
     active = false; phase = 'idle'; current = null; order = [];
     if (timer !== null && typeof clearInterval === 'function') clearInterval(timer);
@@ -304,6 +307,11 @@ const Turns = (function () {
     if (hit && type.poison && typeof Poison !== 'undefined' && target.member.character.progress.hp - amount > 0 && !Poison.is(target.index)) {
       if (Poison.resists(target.member, type.poison.dc, rng)) resisted = true; else venom = true;
     }
+    // as garras do carniçal: o teste de Constituição também é rolado agora
+    let paralyzes = false, paralysisResisted = false;
+    if (hit && type.paralyze && typeof Paralysis !== 'undefined' && target.member.character.progress.hp - amount > 0 && !Paralysis.is(target.index)) {
+      if (Paralysis.resists(target.member, type.paralyze.dc, rng)) paralysisResisted = true; else paralyzes = true;
+    }
     e.fxKind = venom ? 'venom' : null;
     Enemies.startAttack(e, hit ? 'hit' : 'miss');
     e.onImpact = () => {
@@ -312,6 +320,9 @@ const Turns = (function () {
         hurt(target.index, amount, crit, type.name);
         if (venom) Poison.apply(target.index);
         else if (resisted) toast(I18n.tg('poison.resisted', target.member.character.identity.gender, { name: nameOf(target.member) }), 'info');
+        if (type.drain && typeof PartyFatigue !== 'undefined' && PartyFatigue.drain(target.index, type.drain.fatigue) > 0) toast(I18n.t('enemy.drain', p), 'warn');   // o toque da sombra suga a Fadiga
+        if (paralyzes && typeof Paralysis !== 'undefined') Paralysis.apply(target.index, type.paralyze.turns);
+        else if (paralysisResisted) toast(I18n.tg('paralysis.resisted', target.member.character.identity.gender, { name: nameOf(target.member) }), 'info');
       } else { toast(I18n.t('enemy.miss', p), 'info'); for (const fn of hitListeners) fn(target.index, false); }
     };
     doneAt = now + EnemyCatalog.duration(type.attack) + ENEMY_PAD_MS;
@@ -338,6 +349,7 @@ const Turns = (function () {
 
   function finish(result) {
     const wasActive = active;
+    if (typeof Paralysis !== 'undefined') Paralysis.clearAll();
     clearEngaged();
     if (typeof PartyState.setBattle === 'function') PartyState.setBattle(false);
     active = false; phase = 'idle'; current = null;

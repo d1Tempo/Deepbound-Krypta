@@ -6,8 +6,8 @@
  *
  * Lugares (place): 'room' (grupo parado no salão), 'dead_end' (guardião do beco sem saída) e 'ambush' (emboscada do descanso).
  * Cada entrada de GROUPS é um jeito de o grupo ser formado:
- *   band         bando misto: cada membro sorteado entre BAND (goblin e esqueleto, o esqueleto a partir do mapa 2);
- *   pack         matilha de um tipo só (rato gigante, lobo): o tamanho vem de size[lugar] = [mín, máx];
+ *   band         bando misto: cada membro sorteado entre BAND (goblin; esqueleto a partir do mapa 2; zumbi a partir do mapa 4);
+ *   pack         grupo de um tipo só (rato gigante, lobo, zumbi, carniçal, sombra): o tamanho vem de size[lugar] = [mín, máx];
  *   solo+chance  um bicho sozinho que ocupa a casa (aranha gigante): chance[lugar] de ser ele, a partir de minMap.
  * "weight" é o peso do sorteio entre as formas possíveis no lugar e no mapa. Nunca mais de 4 numa casa.
  * Depende de Rng (só para o sorteio padrão).
@@ -18,7 +18,8 @@ const SpawnTable = (function () {
   // Membros do bando misto (peso entre eles): nos primeiros mapas só goblins; do mapa 2 em diante, 4 de cada 10 são esqueletos.
   const BAND = [
     { type: 'goblin',   minMap: 1, weight: 6 },
-    { type: 'skeleton', minMap: 2, weight: 4 }
+    { type: 'skeleton', minMap: 2, weight: 4 },
+    { type: 'zombie',   minMap: 4, weight: 3 }
   ];
 
   const clamp4 = n => Math.max(1, Math.min(MAX_GROUP, n));
@@ -39,7 +40,16 @@ const SpawnTable = (function () {
       size: { room: [2, 4], dead_end: [1, 2], ambush: [2, 4] } },
     // Lobo: matilha de 2 ou 3, do mapa 2 (salão e emboscada; não guarda beco).
     { id: 'wolf', kind: 'pack', type: 'wolf', weight: 4, minMap: 2, places: ['room', 'ambush'],
-      size: { room: [2, 3], ambush: [2, 3] } }
+      size: { room: [2, 3], ambush: [2, 3] } },
+    // Mortos-vivos das masmorras fundas (a Legião que sobe pelas rachaduras do Véu). Zumbi: sozinho ou em grupo, do mapa 4 (e também entra no bando misto).
+    { id: 'zombie', kind: 'pack', type: 'zombie', weight: 3, minMap: 4, places: ['room', 'dead_end', 'ambush'],
+      size: { room: [1, 3], dead_end: [1, 1], ambush: [1, 3] } },
+    // Carniçal: grupo de 2 ou 3, do mapa 5 (paralisa).
+    { id: 'ghoul', kind: 'pack', type: 'ghoul', weight: 3, minMap: 5, places: ['room', 'ambush'],
+      size: { room: [2, 3], ambush: [2, 3] } },
+    // Sombra: 1 ou 2, do mapa 5 (só se luta bem contra ela com magia ou poder radiante).
+    { id: 'shadow', kind: 'pack', type: 'shadow', weight: 2, minMap: 5, places: ['room', 'dead_end', 'ambush'],
+      size: { room: [1, 2], dead_end: [1, 1], ambush: [1, 2] } }
   ];
 
   function pickWeighted(list, rng) {

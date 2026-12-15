@@ -82,14 +82,15 @@ const Combat = (function () {
     const p = { name: nameOf(member), enemy: type.name, weapon: prof.weapon ? prof.weapon.name : '' };
 
     if (typeof Sfx !== 'undefined') Sfx.play(prof.unarmed ? 'swing_unarmed' : ({ arrow: 'bow_shot', bolt: 'crossbow_shot', sling_bullet: 'sling_shot' }[prof.ammoType] || 'swing_melee'));
-    let killed = false, wear = null, ammoLeft = null;
+    let killed = false, wear = null, ammoLeft = null, fortified = false;
     if (prof.ammoType) ammoLeft = PartyInventory.spendAmmo(memberIndex, prof.ammoType).left;   // o disparo gasta a munição, acertando ou não
     let smite = null;
     if (res.hit && typeof PaladinPowers !== 'undefined') smite = PaladinPowers.consume(memberIndex, prof, type, rng);   // Punição Divina preparada: dano radiante extra
     const damage = res.damage + (smite ? smite.damage : 0);
     if (res.hit) {
-      const r = Enemies.damage(target, damage);
+      const r = Enemies.damage(target, damage, { rng, damageType: prof.unarmed ? 'bludgeoning' : (prof.weapon && prof.weapon.damageType), noFortitude: Boolean(smite) || res.crit });
       killed = r.killed;
+      if (r.fortified) fortified = true;
       if (prof.weapon) wear = PartyInventory.wearWeapon(memberIndex, prof.handId, 1);
     }
     // efeito na tela, saindo do inimigo: sangue se acertou, vento se errou
@@ -107,6 +108,7 @@ const Combat = (function () {
       else msg += ' ' + I18n.t('combat.kill', p);
       if (res.affinity) msg += ' ' + I18n.t('combat.affinity.' + res.affinity, p);
       if (smite) msg += ' ' + I18n.t('power.smite.hit', p);
+      if (fortified) msg += ' ' + I18n.t('undead.fortitude', p);
       toast(msg, killed ? 'success' : 'info');
     } else {
       toast(I18n.t(res.fumble ? 'combat.miss.fumble' : 'combat.miss', p), 'info');
@@ -176,7 +178,9 @@ const Combat = (function () {
       }
       if (!r.hit) continue;
       hurtCount++;
-      if (Enemies.damage(r.enemy, r.damage).killed) { killed++; r.killed = true; }
+      const dr = Enemies.damage(r.enemy, r.damage, { rng: o.rng, damageType: spell.damageType });
+      if (dr.fortified) toast(I18n.t('undead.fortitude', { enemy: EnemyCatalog.get(r.enemy.typeId).name }), 'info');
+      if (dr.killed) { killed++; r.killed = true; }
       else if (spell.control && typeof Status !== 'undefined' && Status.apply(r.enemy, spell.control.kind, spell.control.dur)) { affected++; r.controlled = true; }   // o Raio de Gelo também deixa lento
     }
     // a animação: um ponto da tela por inimigo atingido (ou por alvo, se ninguém foi)

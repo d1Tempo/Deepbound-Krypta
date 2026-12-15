@@ -32,8 +32,12 @@ const Status = (function () {
 
   function startTurn(enemy, rng) {
     const out = { skip: false, kind: null, weakened: has(enemy, 'weakened') };
-    if (!enemy || !enemy.status) return out;
+    if (!enemy) return out;
+    const type = EnemyCatalog.get(enemy.typeId);
+    if (type && type.sluggish) { enemy.sluggishFlip = !enemy.sluggishFlip; if (enemy.sluggishFlip) { out.skip = true; out.kind = 'sluggish'; } }   // o zumbi age em turnos alternados
+    if (!enemy.status) return out;
     const s = enemy.status;
+    if (out.skip) { for (const k of KINDS) if (s[k]) { s[k].dur -= 1; if (s[k].dur <= 0) delete s[k]; } return out; }
     if (s.asleep) { out.skip = true; out.kind = 'asleep'; }
     else if (s.stunned) { out.skip = true; out.kind = 'stunned'; }
     else if (s.slowed) { s.slowed.flip = !s.slowed.flip; if (s.slowed.flip) { out.skip = true; out.kind = 'slowed'; } }

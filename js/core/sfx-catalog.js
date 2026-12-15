@@ -38,6 +38,12 @@ const SFX_CATALOG = {
   enemy_attack_wolf:         { stem: 'enemy/wolf_attack',    variants: 2, volume: 0.9, pitch: 0.05, desc: 'Lobo rosna e morde', prompt: 'wolf snarl and snapping bite as it lunges, short, aggressive' },
   enemy_die_giant_rat:       { stem: 'enemy/rat_die',        variants: 2, volume: 0.8, pitch: 0.08, desc: 'Rato gigante morre', prompt: 'giant rat dying squeal, short' },
   enemy_die_wolf:            { stem: 'enemy/wolf_die',       variants: 2, volume: 0.9, pitch: 0.05, desc: 'Lobo morre (ganido)', prompt: 'wolf whimper and howl cut short, dying, short' },
+  enemy_attack_zombie:       { stem: 'enemy/zombie_attack', variants: 2, volume: 0.9, pitch: 0.05, desc: 'Zumbi geme e golpeia', prompt: 'zombie groan and a heavy wet swipe as it lunges, short, guttural' },
+  enemy_die_zombie:          { stem: 'enemy/zombie_die', variants: 2, volume: 0.9, pitch: 0.05, desc: 'Zumbi desaba', prompt: 'zombie dying groan and a heavy wet collapse, short' },
+  enemy_attack_ghoul:        { stem: 'enemy/ghoul_attack', variants: 2, volume: 0.9, pitch: 0.05, desc: 'Carniçal rosna e arranha', prompt: 'ghoul hissing snarl and claws slashing as it lunges, short, feral' },
+  enemy_die_ghoul:           { stem: 'enemy/ghoul_die', variants: 2, volume: 0.9, pitch: 0.05, desc: 'Carniçal morre', prompt: 'ghoul dying shriek and rattling gasp, short' },
+  enemy_attack_shadow:       { stem: 'enemy/shadow_attack', variants: 2, volume: 0.8, pitch: 0.05, desc: 'Sombra sussurra e toca', prompt: 'ghostly shadow whispering hiss and a cold draining touch as it lunges, short, ethereal' },
+  enemy_die_shadow:          { stem: 'enemy/shadow_die', variants: 2, volume: 0.8, pitch: 0.05, desc: 'Sombra se dissipa', prompt: 'shadow wraith dissolving with a fading ghostly wail, short, ethereal' },
   venom_splash:              { stem: 'enemy/venom_splash',   variants: 2, volume: 0.9, pitch: 0.04, desc: 'Mordida que envenena: estouro de gosma verde', prompt: 'toxic green slime splatter burst with a wet hiss' },
   // --- equipe ----------------------------------------------------------------------------------------------------------------
   party_fall:    { stem: 'party/fall',        variants: 2, volume: 0.8, pitch: 0.04, desc: 'Personagem cai desacordado', prompt: 'adventurer groan and body falling to the ground, armor clatter' },

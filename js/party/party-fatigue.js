@@ -100,6 +100,15 @@ const PartyFatigue = (function () {
     strikeCounts.set(m.character, 0);
     return Object.assign({ charged: true }, spendForAction(memberIndex, 1));
   }
+  // Dreno (toque da sombra): tira até n pontos de Fadiga do personagem (nunca abaixo de 0). Devolve quantos tirou.
+  function drain(memberIndex, n) {
+    const m = PartyState.getMember(memberIndex);
+    if (!m) return 0;
+    const prog = m.character.progress, lost = Math.min(n, prog.fp);
+    prog.fp -= lost;
+    PartyState.touch();
+    return lost;
+  }
   // Gasta Fadiga numa ação de combate. Sem Fadiga, a ação custa 1 de Vida (que para em 1).
   function spendForAction(memberIndex, cost) {
     const m = PartyState.getMember(memberIndex);
@@ -273,7 +282,7 @@ const PartyFatigue = (function () {
     }
   }
 
-  return { AMBUSH_CHANCE, SOLO, DC_BY_PLACE, locationKind, FATIGUE, REST, stepsPerFp, onSteps, STRIKES_PER_FP, strikesPerFp, strikeCost, weaponStrike, spendForAction, canRest, rest, startRest, describeRest, watchSteps, init, getLastAmbush: () => lastAmbush };
+  return { AMBUSH_CHANCE, SOLO, DC_BY_PLACE, locationKind, FATIGUE, REST, stepsPerFp, onSteps, STRIKES_PER_FP, strikesPerFp, strikeCost, weaponStrike, spendForAction, drain, canRest, rest, startRest, describeRest, watchSteps, init, getLastAmbush: () => lastAmbush };
 })();
 
 if (typeof document !== 'undefined' && document.getElementById && document.getElementById('partyPanel')) {

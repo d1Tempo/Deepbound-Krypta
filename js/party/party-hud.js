@@ -331,6 +331,7 @@ const PartyHud = (function () {
     slot.setAttribute('data-index', String(index));
     // Caído (Vida em 0): escurece e mostra a marca. De quem é a vez: borda dourada (só em combate por turnos).
     if (ch.progress.poison) { slot.className += ' poisoned'; slot.appendChild(el('div', 'party-poison-tag', '☠')); slot.setAttribute('title', I18n.t('poison.tag.title')); }
+    if (typeof Paralysis !== 'undefined' && Paralysis.is(index)) { slot.className += ' paralyzed'; slot.appendChild(el('div', 'party-paralysis-tag', '⏸')); slot.setAttribute('title', I18n.t('paralysis.tag.title')); }
     if (ch.progress.hp <= 0) { slot.className += ' fallen'; slot.appendChild(el('div', 'party-fallen-tag', I18n.t('combat.fallen.tag'))); }
     if (typeof Turns !== 'undefined' && Turns.activeIndex() === index) { slot.className += ' turn-active'; slot.appendChild(el('div', 'party-turn-tag', I18n.t('turn.tag'))); }
 

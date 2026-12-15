@@ -66,14 +66,22 @@ const Enemies = (function () {
   function getTarget() { if (target && target.hp <= 0) target = null; return target; }
 
   // Ferir o inimigo. Devolve { killed, hp }. Ao chegar a 0, ele cai (animação) e some depois.
-  function damage(e, amount) {
+  // opts (opcional): { damageType, rng, noFortitude }. Fortitude dos Mortos (zumbi): ao cair a 0 de Vida, teste de Constituição (CD 5 + dano); passando, fica com 1.
+  // Não vale contra dano radiante, golpe crítico ou Punição Divina (noFortitude). Devolve { killed, hp, fortified }.
+  function damage(e, amount, opts) {
     if (!e || e.hp <= 0 || !(amount > 0)) return { killed: false, hp: e ? e.hp : 0 };
+    const type = typeof EnemyCatalog !== 'undefined' ? EnemyCatalog.get(e.typeId) : null;
+    let fortified = false;
+    if (type && type.undeadFortitude && e.hp - amount <= 0 && !(opts && (opts.noFortitude || opts.damageType === 'radiant'))) {
+      const natural = 1 + Math.floor(((opts && opts.rng) || Rng.random)() * 20);
+      if (natural + Math.floor(((type.con || 10) - 10) / 2) >= 5 + amount) { amount = e.hp - 1; fortified = true; }
+    }
     e.hp = Math.max(0, e.hp - amount);
     e.hurtSince = clock();
     if (typeof Status !== 'undefined') Status.onDamage(e);                 // dano acorda quem dorme
     if (e.hp === 0) { if (typeof Sfx !== 'undefined') Sfx.play('enemy_die_' + e.typeId); e.diedAt = clock(); e.state = 'idle'; e.pending = null; if (target === e) target = null; ensureTimer(); changed(); return { killed: true, hp: 0 }; }
     ensureTimer();
-    return { killed: false, hp: e.hp };
+    return { killed: false, hp: e.hp, fortified };
   }
   function isHurt(e, now) { return e.hurtSince !== null && (now === undefined ? clock() : now) - e.hurtSince < HURT_MS; }
   // Progresso da queda (0 a 1), ou null se não está caindo.
