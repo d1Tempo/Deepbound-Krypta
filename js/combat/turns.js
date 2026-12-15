@@ -43,7 +43,7 @@ const Turns = (function () {
   function adjacent(e) { return typeof player !== 'undefined' && Math.abs(e.x - player.x) + Math.abs(e.y - player.y) <= 1; }
   // Quem entra na luta: os inimigos ao lado da equipe e os que estão em linha reta à sua frente, a poucas casas e à vista
   // (os do resto do mapa não entram; senão a batalha só acabaria depois de matar todos).
-  const ENGAGE_RANGE = 4;
+  const ENGAGE_RANGE = CombatRules.MAX_RANGE;     // a batalha pega os inimigos até onde a arma de longo alcance chega (uma constante só)
   function inLine(e) {
     if (typeof player === 'undefined' || (e.x !== player.x && e.y !== player.y)) return false;
     const dist = Math.abs(e.x - player.x) + Math.abs(e.y - player.y);
@@ -269,6 +269,8 @@ const Turns = (function () {
     if (typeof Sfx !== 'undefined') { if (crit) Sfx.play('impact_crit'); if (prog.hp === 0) Sfx.play('party_fall'); }
     if (prog.hp === 0) toast(I18n.t('combat.fallen', p), 'danger');     // cai (fica no slot, escurecido); morre de vez no fim da batalha (DeathScene)
   }
+  // Tática de matilha: o inimigo com packTactics tem vantagem quando há outro inimigo vivo na luta.
+  function packTacticsApplies(e, type) { return Boolean(type.packTactics) && foes().some(o => o !== e); }
   function act(now) {
     acted = true;
     const e = enemyOf(current.id);
@@ -277,13 +279,16 @@ const Turns = (function () {
     const backBlocked = (e.slot >> 1) === 1 && Enemies.all().some(o => o !== e && o.x === e.x && o.y === e.y && (o.slot >> 1) === 0);
     if (backBlocked) { doneAt = now + 150; return; }                  // segunda fileira sem arma de alcance: espera a vez dela chegar
     if (!adjacent(e)) {
-      doneAt = now + (stepToward(e) ? ENEMY_STEP_MS : 150);
+      let stepped = false;
+      for (let k = 0; k < (type.moves || 1) && !adjacent(e); k++) { if (stepToward(e)) stepped = true; else break; }     // o lobo anda 2 casas por turno
+      doneAt = now + (stepped ? ENEMY_STEP_MS : 150);
       if (typeof renderFirstPerson === 'function') renderFirstPerson();
       return;
     }
     const target = pickTarget(e);
     if (!target) { doneAt = now; return; }
-    const natural = d20();
+    let natural = d20();
+    if (packTacticsApplies(e, type)) natural = Math.max(natural, d20());       // tática de matilha: vantagem (o melhor de dois dados)
     const crit = natural === 20, fumble = natural === 1;
     const ac = target.member.derived.armorClass;
     const hit = crit || (!fumble && natural + type.attackBonus >= ac);

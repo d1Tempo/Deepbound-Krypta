@@ -42,7 +42,7 @@ const PartyState = (function () {
     sheetIndex = null;
     notify();
     try {
-      const wanted = ids || (await CharacterProviders.preset.list()).slice(0, SLOT_COUNT);
+      const wanted = ids || (typeof CharacterPresets !== 'undefined' && CharacterPresets.STARTING_GROUP ? CharacterPresets.STARTING_GROUP.slice() : (await CharacterProviders.preset.list()).slice(0, SLOT_COUNT));
       if (wanted.length !== SLOT_COUNT) throw new Error('A equipe precisa de ' + SLOT_COUNT + ' personagens.');
       const loaded = await Promise.all(wanted.map(id => CharacterProviders.preset.load(id)));
       for (let i = 0; i < SLOT_COUNT; i++) members[i] = loaded[i];

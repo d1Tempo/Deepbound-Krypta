@@ -300,6 +300,42 @@ const initPartyFirst = (nFoes) => queue(...Array(4).fill(nat(20)), ...Array(nFoe
   check('nova partida cura a equipe (depois da derrota todos estavam caídos)', /resetGame[\s\S]{0,400}progress\.hp = m\.derived\.maxHp/.test(fs.readFileSync(path.join(root, 'game.js'), 'utf8')));
   check('trocar de mapa encerra a batalha', /Turns\.stop\(\)/.test(fs.readFileSync(path.join(root, 'game.js'), 'utf8')));
 
+  // ---------- Animais: tática de matilha e o lobo veloz
+  await fresh();
+  const lone = spawn('wolf', 1);
+  Turns.setRng(initFoesFirst(1)); Turns.start();
+  Turns.setRng(queue(0.1, nat(1), nat(19), 0.6, 0.6));          // alvo; 1 natural; (se houvesse vantagem, o 19)
+  const wh0 = prog(0).hp;
+  run(Turns.ENEMY_WAIT_MS + 1100);
+  eq('lobo sozinho: sem vantagem, o 1 natural erra', prog(0).hp, wh0);
+  Turns.stop();
+  await fresh();
+  const w1 = spawn('wolf', 1), w2 = spawn('wolf', 1);
+  Turns.setRng(initFoesFirst(2)); Turns.start();
+  Turns.setRng(queue(0.1, nat(1), nat(19), 0.6, 0.6));
+  const wh1 = prog(0).hp;
+  run(Turns.ENEMY_WAIT_MS + 1100);
+  check('dois lobos: tática de matilha dá vantagem (o 19 vale mais que o 1) e o golpe acerta', prog(0).hp < wh1, prog(0).hp + ' de ' + wh1);
+  Turns.stop();
+  check('goblin não tem tática de matilha', EnemyCatalog.get('goblin').packTactics === false && EnemyCatalog.get('wolf').packTactics === true && EnemyCatalog.get('giant_rat').packTactics === true);
+  eq('o lobo anda 2 casas por turno; o goblin e o rato, 1', ['wolf', 'goblin', 'giant_rat'].map(t => EnemyCatalog.get(t).moves), [2, 1, 1]);
+  await fresh();
+  const runner = spawn('wolf', 3);                                // a 3 casas: precisa de 2 passos para chegar
+  Turns.setRng(initFoesFirst(1)); Turns.start();
+  Turns.setRng(queue(0.1, 0.5));
+  run(Turns.ENEMY_WAIT_MS + 700);
+  eq('o lobo chegou ao lado da equipe num turno só (2 passos)', [runner.x, runner.y], [5, 9]);
+  Turns.stop();
+  await fresh();
+  const plainGob = spawn('goblin', 3);
+  Turns.setRng(initFoesFirst(1)); Turns.start();
+  Turns.setRng(queue(0.1, 0.5));
+  run(Turns.ENEMY_WAIT_MS + 700);
+  eq('o goblin anda só 1 casa por turno', [plainGob.x, plainGob.y], [5, 8]);
+  Turns.stop();
+  check('animais não carregam dobrões', EnemyCatalog.get('wolf').coins.join() === '0,0' && EnemyCatalog.get('giant_rat').coins.join() === '0,0');
+  eq('SRD: rato CA 12, 7 de Vida; lobo CA 13, 11 de Vida', [['giant_rat', 12, 7], ['wolf', 13, 11]].map(([t]) => [EnemyCatalog.get(t).ac, EnemyCatalog.get(t).hp]), [[12, 7], [13, 11]]);
+
   console.log('\nTestes dos turnos (etapa 3) aprovados: ' + passed + ' | falhas: ' + failures.length);
   if (failures.length) { console.log('\nFALHAS:'); failures.forEach(f => console.log(' - ' + f)); process.exit(1); }
 })();

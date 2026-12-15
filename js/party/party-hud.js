@@ -611,10 +611,11 @@ const PartyHud = (function () {
       root.appendChild(CharacterSheet.build(members[sheetIndex], () => PartyState.closeSheet(), (kind, slotId, item) => stowFromSheet(sheetIndex, kind, slotId, item)));
       return;
     }
-    for (let row = 0; row < 2; row++) {
+    const rowSize = CombatRules.FRONT_ROW_SIZE;       // colunas por fileira (a frente tem rowSize personagens)
+    for (let row = 0; row < PartyState.SLOT_COUNT / rowSize; row++) {
       root.appendChild(el('div', 'party-row-label', ROW_LABELS[row]));
-      for (let col = 0; col < 2; col++) {
-        const index = row * 2 + col;
+      for (let col = 0; col < rowSize; col++) {
+        const index = row * rowSize + col;
         if (members[index]) root.appendChild(buildSlot(index, members[index]));
         else root.appendChild(buildEmptySlot(index));
       }

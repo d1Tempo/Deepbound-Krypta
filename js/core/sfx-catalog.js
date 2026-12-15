@@ -34,6 +34,10 @@ const SFX_CATALOG = {
   enemy_die_goblin:          { stem: 'enemy/goblin_die',     variants: 2, volume: 0.8, pitch: 0.05, desc: 'Goblin morre', prompt: 'goblin creature death cry and fall, short' },
   enemy_die_skeleton:        { stem: 'enemy/skeleton_die',   variants: 2, volume: 0.8, pitch: 0.05, desc: 'Esqueleto desmonta', prompt: 'skeleton collapsing into a pile of bones, rattling' },
   enemy_die_giant_spider:    { stem: 'enemy/spider_die',     variants: 2, volume: 0.9, pitch: 0.05, desc: 'Aranha gigante morre', prompt: 'giant spider dying screech and curling up, squelch' },
+  enemy_attack_giant_rat:    { stem: 'enemy/rat_attack',     variants: 2, volume: 0.8, pitch: 0.08, desc: 'Rato gigante morde (guincho)', prompt: 'giant rat shrill squeak and snarl as it lunges, short' },
+  enemy_attack_wolf:         { stem: 'enemy/wolf_attack',    variants: 2, volume: 0.9, pitch: 0.05, desc: 'Lobo rosna e morde', prompt: 'wolf snarl and snapping bite as it lunges, short, aggressive' },
+  enemy_die_giant_rat:       { stem: 'enemy/rat_die',        variants: 2, volume: 0.8, pitch: 0.08, desc: 'Rato gigante morre', prompt: 'giant rat dying squeal, short' },
+  enemy_die_wolf:            { stem: 'enemy/wolf_die',       variants: 2, volume: 0.9, pitch: 0.05, desc: 'Lobo morre (ganido)', prompt: 'wolf whimper and howl cut short, dying, short' },
   venom_splash:              { stem: 'enemy/venom_splash',   variants: 2, volume: 0.9, pitch: 0.04, desc: 'Mordida que envenena: estouro de gosma verde', prompt: 'toxic green slime splatter burst with a wet hiss' },
   // --- equipe ----------------------------------------------------------------------------------------------------------------
   party_fall:    { stem: 'party/fall',        variants: 2, volume: 0.8, pitch: 0.04, desc: 'Personagem cai desacordado', prompt: 'adventurer groan and body falling to the ground, armor clatter' },

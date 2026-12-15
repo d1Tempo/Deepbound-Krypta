@@ -22,9 +22,10 @@ const CombatRules = (function () {
     const a = member.derived.abilities[ability];
     return a ? a.mod : 0;
   }
+  // Uma só regra de proficiência com arma (a mesma da borda vermelha das mãos): EquipmentRules.isWeaponProficient.
   function proficient(member, weapon) {
     const p = member.derived.weaponProficiencies;
-    return Boolean(p && ((p.categories || []).includes(weapon.category) || (p.specific || []).includes(weapon.id)));
+    return Boolean(p) && EquipmentRules.isWeaponProficient({ categories: p.categories || [], specific: p.specific || [] }, weapon);
   }
 
   // O que o personagem usa para atacar: { weapon, handId, ranged, dice, attackBonus, damageBonus, unarmed, magic }.

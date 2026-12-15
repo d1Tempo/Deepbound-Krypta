@@ -18,7 +18,7 @@ const utilsStub = `
 function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
 function shuffleArray(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 `;
-const G = new Function(read('core/rng.js') + '\n' + utilsStub + read('core/config.js') + '\n' + read('dungeon/traps.js') + '\n' + read('dungeon/spawns.js') + '\n' + read('dungeon/generator.js') + '\n' + read('party/recruits.js') +
+const G = new Function(read('core/rng.js') + '\n' + utilsStub + read('core/config.js') + '\n' + read('dungeon/traps.js') + '\n' + read('dungeon/spawn-table.js') + '\n' + read('dungeon/spawns.js') + '\n' + read('dungeon/generator.js') + '\n' + read('party/recruits.js') +
   `\nreturn { Rng, Recruits, gen: generateProceduralDungeon, TILE_FREE, TILE_DOOR, TILE_ENTRANCE_DOOR, TILE_SPECIAL_DOOR,
     get spawns() { return enemySpawns; }, get traps() { return trapPlan; }, get keys() { return keysOnFloor; }, get coins() { return coinsOnFloor; }, get items() { return itemsOnFloor; },
     get start() { return START_POS; }, get goal() { return GOAL_POS; }, get arrival() { return ARRIVAL_POS; } };`)();

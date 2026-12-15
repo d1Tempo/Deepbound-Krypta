@@ -28,7 +28,7 @@ const DevEnemies = (function () {
     let e = null;
     if (o.x !== undefined && o.y !== undefined) { if (isFree(o.x, o.y)) e = Enemies.create(typeId, o.x, o.y); }
     else {
-      for (let dist = 1; dist <= 4 && !e; dist++) {
+      for (let dist = 1; dist <= CombatRules.MAX_RANGE && !e; dist++) {
         const x = player.x + d.dx * dist, y = player.y + d.dy * dist;
         if (!isOpen(x, y)) break;                       // parede ou porta fechada à frente: para
         if (dist >= (o.minDist || 1) && !Enemies.at(x, y)) e = Enemies.create(typeId, x, y);   // casa ocupada: tenta a seguinte
@@ -42,7 +42,7 @@ const DevEnemies = (function () {
     const ids = Array.isArray(types) ? types.slice(0, Enemies.MAX_PER_CELL) : Array(Math.max(1, Math.min(Enemies.MAX_PER_CELL, n || 4))).fill(types);
     if (!ids.length || !ids.every(id => EnemyCatalog.has(id))) return [];
     const d = DIRECTIONS[player.dir];
-    for (let dist = 1; dist <= 4; dist++) {
+    for (let dist = 1; dist <= CombatRules.MAX_RANGE; dist++) {
       const x = player.x + d.dx * dist, y = player.y + d.dy * dist;
       if (!isOpen(x, y)) break;
       if (Enemies.count(x, y) > 0) continue;

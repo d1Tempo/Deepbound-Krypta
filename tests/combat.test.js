@@ -9,7 +9,7 @@ const root = path.join(__dirname, '..', 'js');
 const base = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 
-const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'combat/enemy-catalog.js', 'combat/enemy-world.js', 'render/combat-fx.js', 'render/enemies.js', 'combat/dev-enemies.js'];
+const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'combat/enemy-catalog.js', 'combat/enemy-world.js', 'combat/combat-rules.js', 'render/combat-fx.js', 'render/enemies.js', 'combat/dev-enemies.js'];
 const queries = read('world/queries.js');
 const source = `
 const MAP_SIZE = 12, TILE_FREE = 0, TILE_WALL = 1;
@@ -50,8 +50,8 @@ CombatFx.setClock(() => now);
 const png = file => { const b = fs.readFileSync(file); return b.readUInt32BE(0) === 0x89504e47 ? { w: b.readUInt32BE(16), h: b.readUInt32BE(20) } : null; };
 
 // --- Catálogo
-eq('3 inimigos no catálogo', EnemyCatalog.all().map(e => e.id), ['goblin', 'skeleton', 'giant_spider']);
-eq('nomes em português vêm do arquivo de textos', EnemyCatalog.all().map(e => e.name), ['Goblin', 'Esqueleto', 'Aranha Gigante']);
+eq('5 inimigos no catálogo', EnemyCatalog.all().map(e => e.id), ['goblin', 'skeleton', 'giant_rat', 'wolf', 'giant_spider']);
+eq('nomes em português vêm do arquivo de textos', EnemyCatalog.all().map(e => e.name), ['Goblin', 'Esqueleto', 'Rato Gigante', 'Lobo', 'Aranha Gigante']);
 eq('números do SRD 5.1: Goblin CA 15, 7 PV; Esqueleto CA 13, 13 PV', [EnemyCatalog.get('goblin').ac, EnemyCatalog.get('goblin').hp, EnemyCatalog.get('skeleton').ac, EnemyCatalog.get('skeleton').hp], [15, 7, 13, 13]);
 check('id desconhecido: sem inimigo', !EnemyCatalog.has('dragao') && EnemyCatalog.get('dragao') === null);
 for (const e of EnemyCatalog.all()) {
@@ -243,7 +243,7 @@ DevEnemies.clear();
 eq('clear: sem inimigos', Enemies.all().length, 0);
 world.player.y = 2; world.player.dir = 0; world.setMap(corridor());
 eq('parede logo à frente: não coloca', DevEnemies.spawn('goblin'), null);
-eq('list', DevEnemies.list(), ['goblin', 'skeleton', 'giant_spider']);
+eq('list', DevEnemies.list(), ['goblin', 'skeleton', 'giant_rat', 'wolf', 'giant_spider']);
 
 // --- Grupos: até 4 inimigos na mesma casa (2x2)
 world.setMap(corridor()); Enemies.clear(); now = 20000;

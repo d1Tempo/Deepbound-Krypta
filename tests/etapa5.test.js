@@ -10,7 +10,7 @@ const base = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
   'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/poison.js', 'combat/spells.js',
-  'combat/enemy-catalog.js', 'combat/enemy-world.js', 'combat/combat-rules.js', 'combat/turns.js', 'combat/pursuit.js', 'combat/ambush.js', 'combat/combat.js'];
+  'combat/enemy-catalog.js', 'combat/enemy-world.js', 'combat/combat-rules.js', 'combat/turns.js', 'combat/pursuit.js', 'dungeon/spawn-table.js', 'combat/ambush.js', 'combat/combat.js'];
 const source = `
 const TILE_FREE = 0, MAP_SIZE = 40;
 const dungeonMap = []; for (let y = 0; y < 40; y++) { dungeonMap.push(new Array(40).fill(0)); }

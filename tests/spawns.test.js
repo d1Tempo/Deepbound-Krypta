@@ -10,8 +10,8 @@ const utilsStub = `
 function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
 function shuffleArray(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 `;
-const g = new Function(read('core/rng.js') + '\n' + utilsStub + read('core/config.js') + '\n' + read('dungeon/spawns.js') + '\n' + read('dungeon/generator.js') +
-  `\nreturn { gen: generateProceduralDungeon, EnemySpawns, TILE_FREE, TILE_DOOR, MAP_SIZE,
+const g = new Function(read('core/rng.js') + '\n' + utilsStub + read('core/config.js') + '\n' + read('dungeon/spawn-table.js') + '\n' + read('dungeon/spawns.js') + '\n' + read('dungeon/generator.js') +
+  `\nreturn { gen: generateProceduralDungeon, EnemySpawns, SpawnTable, TILE_FREE, TILE_DOOR, MAP_SIZE,
     get spawns() { return enemySpawns; }, get keys() { return keysOnFloor; }, get coins() { return coinsOnFloor; }, get items() { return itemsOnFloor; },
     get start() { return START_POS; }, get goal() { return GOAL_POS; }, get arrival() { return ARRIVAL_POS; } };`)();
 let passed = 0; const failures = [];
@@ -29,7 +29,8 @@ for (let i = 0; i < 600; i++) {
   const cells = new Map();
   for (const s of sp) {
     total++;
-    if (!['goblin', 'skeleton', 'giant_spider'].includes(s.type)) problems.push('tipo ' + s.type);
+    if (!g.SpawnTable.typesFor(s.place, mapIndex).includes(s.type)) problems.push('tipo ' + s.type + ' fora da tabela em ' + s.place + ' no mapa ' + mapIndex);   // só sai o que a tabela única permite
+    if (s.type === 'wolf' && mapIndex < 2) problems.push('lobo antes do mapa 2');
     if (s.type === 'giant_spider') { spiders++; if (mapIndex < 3) problems.push('aranha antes do mapa 3'); if (s.place !== 'room') problems.push('aranha fora de salão'); if (sp.filter(o => o.x === s.x && o.y === s.y).length !== 1) problems.push('aranha dividindo a casa'); }
     if (s.type === 'skeleton' && mapIndex === 1) anySkel1++;
     if (grid[s.y][s.x] !== g.TILE_FREE) problems.push('fora do chão');

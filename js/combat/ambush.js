@@ -5,22 +5,15 @@
  *   alert     a sentinela percebeu a tempo: os inimigos perdem o primeiro turno;
  *   normal    ninguém é surpreendido: iniciativa normal;
  *   surprised a equipe foi pega de surpresa: perde o primeiro turno de cada um.
- * O grupo depende da masmorra: nos primeiros mapas, goblins (e alguns esqueletos); a partir do mapa 3, às vezes uma Aranha Gigante.
+ * O grupo vem da tabela única de aparição (js/dungeon/spawn-table.js): goblins, esqueletos, ratos gigantes, lobos e, do mapa 3, às vezes uma Aranha Gigante.
  * Depende de Enemies, EnemyCatalog, Turns, player, dungeonMap, DIRECTIONS.
  */
 const Ambush = (function () {
-  const SPIDER_MIN_MAP = 3;
-  const SPIDER_CHANCE = 0.25;
+  const SPIDER_MIN_MAP = SpawnTable.SPIDER_MIN_MAP;
+  const SPIDER_CHANCE = SpawnTable.SPIDER_CHANCE_AMBUSH;
 
-  // Os tipos do grupo para a masmorra mapIndex (1, 2, ...). rng: 0..1.
-  function compose(mapIndex, rng) {
-    const random = rng || Rng.random;
-    if (mapIndex >= SPIDER_MIN_MAP && random() < SPIDER_CHANCE) return ['giant_spider'];
-    const count = Math.min(4, 2 + Math.floor(random() * 2) + (mapIndex >= 3 ? 1 : 0));
-    const out = [];
-    for (let i = 0; i < count; i++) out.push(mapIndex >= 2 && random() < 0.4 ? 'skeleton' : 'goblin');
-    return out;
-  }
+  // Os tipos do grupo para a masmorra mapIndex (1, 2, ...): quem decide é a tabela única (SpawnTable). rng: 0..1.
+  function compose(mapIndex, rng) { return SpawnTable.compose('ambush', mapIndex, rng); }
 
   function isOpen(x, y) {
     return typeof dungeonMap !== 'undefined' && y >= 0 && y < dungeonMap.length && x >= 0 && x < dungeonMap[y].length && dungeonMap[y][x] === TILE_FREE

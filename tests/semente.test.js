@@ -37,7 +37,7 @@ check('semente nova é imprevisível', Rng.freshSeed() !== Rng.freshSeed());
 
 // --- o gerador real
 const lootFiles = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/loot-tables.js', 'items/loot-rules.js'];
-const G = new Function(read('core/rng.js') + '\n' + read('core/utils.js') + '\n' + lootFiles.map(read).join('\n') + read('core/config.js') + '\n' + read('dungeon/traps.js') + '\n' + read('dungeon/spawns.js') + '\n' + read('dungeon/generator.js') + `
+const G = new Function(read('core/rng.js') + '\n' + read('core/utils.js') + '\n' + lootFiles.map(read).join('\n') + read('core/config.js') + '\n' + read('dungeon/traps.js') + '\n' + read('dungeon/spawn-table.js') + '\n' + read('dungeon/spawns.js') + '\n' + read('dungeon/generator.js') + `
 function genMap(gameSeed, n) {          // o mesmo caminho do loadMap (js/game.js)
   Rng.newGameSeed(gameSeed);
   const res = generateDungeonForGame(n);

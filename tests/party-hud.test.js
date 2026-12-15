@@ -8,7 +8,7 @@ const path = require('path');
 
 const root = path.join(__dirname, '..', 'js');
 const files = ['i18n/i18n.js', 'i18n/pt-BR.js', 'items/item-catalog.js', 'items/equipment-rules.js', 'party/character-rules.js', 'party/character-schema.js',
-  'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'party/character-sheet.js', 'party/party-hud.js'];
+  'party/character-presets.js', 'party/character-provider.js', 'party/party-state.js', 'party/party-inventory.js', 'combat/combat-rules.js', 'party/character-sheet.js', 'party/party-hud.js'];
 
 // DOM mínimo: innerHTML é proibido (lança erro), pois o HUD deve usar apenas textContent.
 const domStub = `

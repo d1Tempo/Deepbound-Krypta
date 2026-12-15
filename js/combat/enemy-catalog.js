@@ -5,6 +5,7 @@
  *   assets/enemies/<id>_idle.png    parado, em posição de ataque (balança no lugar)
  *   assets/enemies/<id>_attack.png  atacando (recua, avança e golpeia); "impact" é o índice (a partir de 0) do quadro em que o golpe acerta: 4 = o 5º quadro, o do meio de 10
  * "dex" (Destreza) entra na iniciativa; "coins" [mín, máx] são os dobrões achados nos corpos quando a equipe vence.
+ * "packTactics" (padrão false): o golpe do inimigo tem vantagem quando há outro inimigo na luta. "moves" (padrão 1): casas que anda por turno.
  * "size" (padrão 1): quantas das 4 posições da casa o inimigo ocupa (a aranha gigante ocupa as 4). "damageBonus": soma ao dano. "poison": { dc } a mordida pode envenenar.
  * "vulnerable"/"resistant": tipos de dano (slashing, piercing, bludgeoning, fire, cold, lightning, radiant, force) que ferem em dobro / pela metade.
  * "death" (opcional): folha da animação de morte (toca uma vez; o último quadro fica no chão por um instante e o corpo some). Sem ela, o inimigo derrotado desaba e some por efeito de código.
@@ -24,6 +25,18 @@ const EnemyCatalog = (function () {
       attack: { file: 'assets/enemies/skeleton_attack.png', frames: 10, fps: 13, loop: false, impact: 4 },
       death:  { file: 'assets/enemies/skeleton_death.png',  frames: 10, fps: 11, loop: false },
       undead: true, vulnerable: ['bludgeoning'], resistant: ['piercing'] },
+    // Animais (SRD 5.1). Não carregam dobrões (coins [0, 0]). "packTactics": o golpe tem vantagem (rola duas vezes e fica com o melhor) quando outro inimigo está na luta.
+    // "moves": quantas casas anda por turno para chegar à equipe (o lobo é veloz: 2). Arte provisória gerada por tools/gerar_animais.py.
+    { id: 'giant_rat', name: 'Rato Gigante', ac: 12, hp: 7, attackBonus: 4, damage: '1d4', damageBonus: 2, dex: 15, coins: [0, 0], scale: 0.95, ground: 0.95, packTactics: true,
+      figure: { w: 0.42, h: 0.5 },
+      idle:   { file: 'assets/enemies/giant_rat_idle.png',   frames: 10, fps: 9, loop: true },
+      attack: { file: 'assets/enemies/giant_rat_attack.png', frames: 10, fps: 16, loop: false, impact: 4 },
+      death:  { file: 'assets/enemies/giant_rat_death.png',  frames: 10, fps: 12, loop: false } },
+    { id: 'wolf', name: 'Lobo', ac: 13, hp: 11, attackBonus: 4, damage: '2d4', damageBonus: 2, dex: 15, coins: [0, 0], scale: 1.1, ground: 0.95, packTactics: true, moves: 2,
+      figure: { w: 0.52, h: 0.64 },
+      idle:   { file: 'assets/enemies/wolf_idle.png',   frames: 10, fps: 8, loop: true },
+      attack: { file: 'assets/enemies/wolf_attack.png', frames: 10, fps: 15, loop: false, impact: 4 },
+      death:  { file: 'assets/enemies/wolf_death.png',  frames: 10, fps: 11, loop: false } },
     // Aranha Gigante (SRD 5.1): ocupa a casa INTEIRA (size 4 = as quatro posições) e aparece grande, no centro. A mordida pode envenenar
     // (poison.dc: teste de Constituição de quem foi mordido). As teias queimam: vulnerável a fogo. "figure" é a parte do quadro que o corpo ocupa.
     { id: 'giant_spider', name: 'Aranha Gigante', ac: 14, hp: 26, attackBonus: 5, damage: '1d8', damageBonus: 3, dex: 16, coins: [4, 8], scale: 1.2, size: 4, ground: 0.915,
@@ -34,7 +47,7 @@ const EnemyCatalog = (function () {
   ];
   const byId = {};
   for (const e of LIST) {
-    const copy = Object.assign({ ground: 1, size: 1, damageBonus: 0, vulnerable: [], resistant: [], figure: { w: 0.46, h: 0.74 } }, e);
+    const copy = Object.assign({ ground: 1, size: 1, damageBonus: 0, vulnerable: [], resistant: [], moves: 1, packTactics: false, figure: { w: 0.46, h: 0.74 } }, e);
     Object.defineProperty(copy, 'name', { enumerable: true, get: () => I18n.t('enemy.' + e.id) });
     byId[e.id] = Object.freeze(copy);
   }

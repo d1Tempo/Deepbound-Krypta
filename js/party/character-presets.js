@@ -5,6 +5,8 @@
  * "hp": null e "fp": null significam "máximo"; as pontuações base são as anteriores aos bônus de raça.
  */
 const CharacterPresets = (function () {
+  // Os 4 do grupo inicial, em ordem de formação (frente: guerreiro e clériga; trás: ladino e maga). Os outros presets (Cassian, Elara) só entram por recrutamento.
+  const STARTING_GROUP = ['preset-guerreiro-anao-m', 'preset-clerigo-anao-f', 'preset-ladino-elfo-m', 'preset-mago-elfo-f'];
   const PRESETS = [
     {
       schemaVersion: 1, id: 'preset-guerreiro-anao-m',
@@ -61,5 +63,5 @@ const CharacterPresets = (function () {
     const p = PRESETS.find(x => x.id === id);
     return p ? clone(p) : null;
   }
-  return { all, get };
+  return { all, get, STARTING_GROUP: STARTING_GROUP.slice() };
 })();

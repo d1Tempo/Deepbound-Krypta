@@ -1,15 +1,18 @@
 /**
  * js/ui/settings.js
  * Configurações do jogador: um botão ⚙ no canto do painel da Equipe abre uma janelinha com as opções.
- * Por enquanto: "Dicas de batalha" (o brilho no botão da melhor jogada e o contorno no inimigo recomendado), ligada por padrão.
- * A escolha fica guardada no navegador (localStorage). Enquanto a janela está aberta o teclado do jogo fica parado; Esc fecha.
- * Todo texto vem do I18n e usa textContent. Depende de I18n e BattleHints.
+ * Opções: "Dicas de batalha" (o brilho no botão da melhor jogada e o contorno no inimigo recomendado; ligada por padrão), "Som" (liga e desliga,
+ * como a tecla M) e os volumes geral, da música e dos efeitos (deslizadores; o áudio guarda os seus próprios valores).
+ * A escolha das dicas fica guardada no navegador (localStorage). Enquanto a janela está aberta o teclado do jogo fica parado; Esc fecha.
+ * Todo texto vem do I18n e usa textContent. Depende de I18n, BattleHints e (para o som) Sfx.
  */
 const GameSettings = (function () {
   const STORE_KEY = 'deepbound.settings.v1';
   const DEFAULTS = { hints: true };
   const values = Object.assign({}, DEFAULTS);
-  let overlay = null, toggleBtn = null, gearBtn = null;
+  let overlay = null, toggleBtn = null, gearBtn = null, soundBtn = null;
+  const sliders = {};          // volume: { master, music, sfx } -> <input type=range>
+  const VOLUMES = ['master', 'music', 'sfx'];
   let open = false;
 
   try {
@@ -33,6 +36,13 @@ const GameSettings = (function () {
     toggleBtn.textContent = I18n.t(values.hints ? 'settings.hints.on' : 'settings.hints.off');
     toggleBtn.className = 'settings-toggle' + (values.hints ? ' on' : '');
     toggleBtn.setAttribute('aria-pressed', values.hints ? 'true' : 'false');
+    if (typeof Sfx !== 'undefined' && Sfx.getSettings && soundBtn) {
+      const st = Sfx.getSettings();
+      soundBtn.textContent = I18n.t(st.muted ? 'settings.sound.off' : 'settings.sound.on');
+      soundBtn.className = 'settings-toggle' + (st.muted ? '' : ' on');
+      soundBtn.setAttribute('aria-pressed', st.muted ? 'false' : 'true');
+      for (const k of VOLUMES) if (sliders[k]) sliders[k].value = String(Math.round(st[k] * 100));
+    }
   }
   function ensure(doc) {
     if (overlay) return;
@@ -50,6 +60,28 @@ const GameSettings = (function () {
     toggleBtn.addEventListener('click', () => set('hints', !values.hints));
     row.appendChild(label); row.appendChild(toggleBtn);
     box.appendChild(row);
+    if (typeof Sfx !== 'undefined' && Sfx.setVolume) {
+      const srow = el(doc, 'div', 'settings-row');
+      const slabel = el(doc, 'div', 'settings-label');
+      slabel.appendChild(el(doc, 'div', 'settings-name', I18n.t('settings.sound')));
+      slabel.appendChild(el(doc, 'div', 'settings-help', I18n.t('settings.sound.help')));
+      soundBtn = el(doc, 'button', 'settings-toggle');
+      soundBtn.setAttribute('type', 'button');
+      soundBtn.addEventListener('click', () => { Sfx.setMuted(!Sfx.getSettings().muted); refresh(); });
+      srow.appendChild(slabel); srow.appendChild(soundBtn);
+      box.appendChild(srow);
+      for (const k of VOLUMES) {
+        const vrow = el(doc, 'div', 'settings-row settings-slider-row');
+        vrow.appendChild(el(doc, 'label', 'settings-name', I18n.t('settings.volume.' + k)));
+        const input = el(doc, 'input', 'settings-slider');
+        input.setAttribute('type', 'range'); input.setAttribute('min', '0'); input.setAttribute('max', '100'); input.setAttribute('step', '5');
+        input.setAttribute('aria-label', I18n.t('settings.volume.' + k));
+        input.addEventListener('input', () => Sfx.setVolume(k, Number(input.value) / 100));
+        sliders[k] = input;
+        vrow.appendChild(input);
+        box.appendChild(vrow);
+      }
+    }
     const close = el(doc, 'button', 'settings-close', I18n.t('settings.close'));
     close.setAttribute('type', 'button');
     close.addEventListener('click', () => hide());
@@ -80,7 +112,8 @@ const GameSettings = (function () {
       if (!open) return;
       if (ev.key === 'Escape') hide();
       ev.stopImmediatePropagation();
-      ev.preventDefault();
+      const onSlider = ev.target && ev.target.tagName === 'INPUT';          // as setas movem o deslizador, não a equipe
+      if (!onSlider) ev.preventDefault();
     }, true);
     if (typeof document !== 'undefined' && document.addEventListener) {
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountButton); else mountButton();

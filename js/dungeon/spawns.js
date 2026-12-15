@@ -5,22 +5,20 @@
  *   - salões: um grupo parado no meio de alguns salões (nunca no salão inicial nem no da saída);
  *   - becos sem saída: um guardião (às vezes dois) uma casa antes do fim, onde estão chaves, moedas e tesouros;
  *   - nunca perto de portas, do início, da saída ou da curva de chegada; poucos no mapa 1, mais nos seguintes;
- *   - esqueletos a partir do mapa 2; a aranha gigante (casa inteira, sozinha) num salão a partir do mapa 3;
+ *   - quem aparece vem da tabela única (SpawnTable): goblins, esqueletos (mapa 2+), ratos gigantes, lobos (mapa 2+) e a aranha gigante (mapa 3+);
  *   - uma parte dos grupos dos salões é "desperta" (awake): vigia e vem atrás da equipe ao vê-la (js/combat/guardians.js).
  * Depende de config.js (constantes de tile, START_POS, GOAL_POS, ARRIVAL_POS, DIRECTIONS).
  */
 const EnemySpawns = (function () {
   const AWAKE_CHANCE = 0.35;
   const MIN_DOOR_DIST = 2;
-  const SPIDER_MIN_MAP = 3;     // a aranha gigante ocupa a casa inteira: sozinha, num salão, a partir do mapa 3
-  const SPIDER_CHANCE = 0.2;    // chance de cada grupo de salão ser a aranha (no máximo maxSpiders por mapa)
-  function maxSpiders(mapIndex) { return mapIndex >= 6 ? 2 : (mapIndex >= SPIDER_MIN_MAP ? 1 : 0); }
+  // Quem aparece (tipos, tamanhos, aranha, ratos, lobos) vem todo de SpawnTable (spawn-table.js): aqui só se decide ONDE.
+  const SPIDER_MIN_MAP = SpawnTable.SPIDER_MIN_MAP, SPIDER_CHANCE = SpawnTable.SPIDER_CHANCE;
+  const maxSpiders = SpawnTable.maxSpiders;
 
   function groupsForMap(mapIndex) { return Math.min(6, 1 + mapIndex); }         // mapa 1: 2 grupos nos salões; mapa 2: 3...
   function maxGuards(mapIndex) { return mapIndex <= 1 ? 2 : Math.min(5, 1 + mapIndex); }   // guardiões de beco por mapa
   function guardChance(mapIndex) { return mapIndex <= 1 ? 0.5 : 0.8; }
-
-  function pickType(mapIndex, rng) { return mapIndex >= 2 && rng() < 0.4 ? 'skeleton' : 'goblin'; }
 
   // opts: { grid, rooms, mapIndex, deadEnds, taken: Set("x,y") de casas com chave/moeda/item, skipRooms: [sala...], rng }
   function plan(opts) {
@@ -62,15 +60,10 @@ const EnemySpawns = (function () {
       if (!best) continue;
       used.add(`${best.x},${best.y}`);
       const group = ++groupId;
-      if (spiders < maxSpiders(mapIndex) && rng() < SPIDER_CHANCE) {
-        spiders++;
-        out.push({ type: 'giant_spider', x: best.x, y: best.y, group, place: 'room', awake: rng() < AWAKE_CHANCE });
-        made++;
-        continue;
-      }
-      const size = Math.min(4, 1 + Math.floor(rng() * 2) + (mapIndex >= 2 ? 1 : 0) + (mapIndex >= 4 && rng() < 0.5 ? 1 : 0));
+      const types = SpawnTable.compose('room', mapIndex, rng, { spidersLeft: maxSpiders(mapIndex) - spiders });
+      if (types[0] === 'giant_spider') spiders++;
       const awake = rng() < AWAKE_CHANCE;
-      for (let i = 0; i < size; i++) out.push({ type: pickType(mapIndex, rng), x: best.x, y: best.y, group, place: 'room', awake });
+      for (const type of types) out.push({ type, x: best.x, y: best.y, group, place: 'room', awake });
       made++;
     }
 
@@ -89,8 +82,7 @@ const EnemySpawns = (function () {
       used.add(`${gx},${gy}`);
       guards++;
       const group = ++groupId;
-      const count = mapIndex >= 3 && rng() < 0.4 ? 2 : 1;
-      for (let i = 0; i < count; i++) out.push({ type: pickType(mapIndex, rng), x: gx, y: gy, group, place: 'dead_end', awake: false });
+      for (const type of SpawnTable.compose('dead_end', mapIndex, rng)) out.push({ type, x: gx, y: gy, group, place: 'dead_end', awake: false });
     }
     return out;
   }
